@@ -60,29 +60,24 @@
         };
       };
 
-      scratch = {
+      # Holds nothing that survives a reboot: the root subvolume is recreated
+      # empty in the initrd on every boot (see ephemeral-root.nix), so this
+      # drive stays out of the RAID0 and losing it loses no data.
+      ephemeral = {
         type = "disk";
         device = "/dev/disk/by-id/nvme-SKHynix_HFS256GD9TNI-L2B0B_CS04N5942136C771T";
         content = {
           type = "gpt";
           partitions = {
-            scratch = {
+            root = {
               size = "100%";
               content = {
                 type = "btrfs";
                 extraArgs = [ "-f" ];
                 subvolumes = {
-                  "builds" = {
-                    mountpoint = "/scratch/builds";
-                    mountOptions = [ "noatime" "ssd" "nofail" ];
-                  };
-                  "vms" = {
-                    mountpoint = "/var/lib/libvirt";
-                    mountOptions = [ "noatime" "ssd" "nofail" ];
-                  };
-                  "misc" = {
-                    mountpoint = "/scratch/misc";
-                    mountOptions = [ "noatime" "ssd" "nofail" ];
+                  "root" = {
+                    mountpoint = "/";
+                    mountOptions = [ "compress=zstd" "noatime" "ssd" ];
                   };
                 };
               };

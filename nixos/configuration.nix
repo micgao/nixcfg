@@ -313,8 +313,6 @@
     };
   };
 
-  systemd.services.libvirtd.unitConfig.RequiresMountsFor = [ "/var/lib/libvirt" ];
-
   security = {
     pam.services = {
       greetd.oo7.enable = true;
