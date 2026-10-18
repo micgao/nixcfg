@@ -1,6 +1,7 @@
 # The SK Hynix on its own, so disko can (re)format it without touching the
 # RAID0 in disko-config.nix:
-#   sudo nix run github:nix-community/disko/latest -- --mode destroy,format nixos/disko-ephemeral.nix
+#   sudo nix run github:nix-community/disko/latest -- --mode destroy nixos/disko-ephemeral.nix
+#   sudo nix run github:nix-community/disko/latest -- --mode format nixos/disko-ephemeral.nix
 {
   disko.devices = {
     disk = {
