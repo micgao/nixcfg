@@ -5,6 +5,7 @@
     [
       ./hardware-configuration.nix
       ./disko-config.nix
+      ./disko-ephemeral.nix
       ./ephemeral-root.nix
       ./cachix.nix
       ./nix.nix
