@@ -1,10 +1,33 @@
+{ config, utils, ... }:
+
+let
+  # The "root" subvolume on the ephemeral disk, defined in disko-config.nix.
+  rootDevice = config.fileSystems."/".device;
+  rootDeviceUnit = "${utils.escapeSystemdPath rootDevice}.device";
+in
 {
   imports = [ ./persist.nix ];
 
-  fileSystems."/" = {
-    device = "none";
-    fsType = "tmpfs";
-    options = [ "size=4G" "mode=755" ];
+  # Start every boot from an empty root subvolume, before sysroot.mount mounts
+  # it. Delete recursively: systemd creates nested subvolumes such as
+  # /var/lib/machines and /var/lib/portables, which a plain delete refuses.
+  boot.initrd.systemd.services.wipe-root = {
+    description = "Recreate the root subvolume empty";
+    wantedBy = [ "initrd-root-device.target" ];
+    requires = [ rootDeviceUnit ];
+    after = [ rootDeviceUnit ];
+    before = [ "sysroot.mount" ];
+    unitConfig.DefaultDependencies = false;
+    serviceConfig.Type = "oneshot";
+    script = ''
+      mkdir -p /wipe-root
+      mount -t btrfs -o subvolid=5 ${rootDevice} /wipe-root
+      if [ -e /wipe-root/root ]; then
+        btrfs subvolume delete --recursive /wipe-root/root
+      fi
+      btrfs subvolume create /wipe-root/root
+      umount /wipe-root
+    '';
   };
 
   # Mount /persist in the initrd so it is already there when the real system

@@ -5,6 +5,7 @@
     [
       ./hardware-configuration.nix
       ./disko-config.nix
+      ./disko-ephemeral.nix
       ./ephemeral-root.nix
       ./cachix.nix
       ./nix.nix
@@ -312,8 +313,6 @@
       };
     };
   };
-
-  systemd.services.libvirtd.unitConfig.RequiresMountsFor = [ "/var/lib/libvirt" ];
 
   security = {
     pam.services = {
