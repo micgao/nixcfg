@@ -76,8 +76,9 @@ generates use GPT partition labels named `disk-<disk>-<partition>`, as
 
 btrfs finds its RAID0 members itself. Kernel names like `/dev/nvme0n1` are
 not stable between machines (or boots), so nothing should refer to them.
-Renaming a disk or partition in a disko file changes its label, so the
-system would no longer find it without reformatting.
+Renaming a disk or partition in a disko file changes the label the config
+expects, so the real partition has to be relabelled to match (for example
+`sgdisk -c`) or the system won't find it at boot.
 
 On the new machine:
 
