@@ -66,8 +66,18 @@ desktop booted from them without reformatting or reinstalling.
 
 That works because nothing on the disks is tied to the old machine.
 `/dev/disk/by-id` paths only matter when disko runs. The mounts disko
-generates use partition labels (this is from how disko works, not checked
-against the generated config), and btrfs finds its RAID0 members itself.
+generates use GPT partition labels named `disk-<disk>-<partition>`, as
+`/etc/fstab` shows:
+
+```
+/dev/disk/by-partlabel/disk-disk1-esp  /boot  vfat  umask=0077 0 2
+/dev/disk/by-partlabel/disk-disk2-root /home  btrfs compress=zstd,noatime,ssd,subvol=home 0 0
+```
+
+btrfs finds its RAID0 members itself. Kernel names like `/dev/nvme0n1` are
+not stable between machines (or boots), so nothing should refer to them.
+Renaming a disk or partition in a disko file changes its label, so the
+system would no longer find it without reformatting.
 
 On the new machine:
 
