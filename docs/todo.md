@@ -92,7 +92,7 @@ gets flagged".
 - Keep the previous root as a snapshot for a few boots instead of deleting
   it in `wipe-root`, so a file lost at reboot can be recovered, and the two
   roots can be diffed to find state worth persisting.
-- 
+- (add ideas here)
 
 ## Done
 

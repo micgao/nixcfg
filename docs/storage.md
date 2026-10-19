@@ -49,7 +49,12 @@ saves space and writes, `noatime` avoids a metadata write on every read, and
 
 RAID0 has no redundancy. If either Samsung dies, `/home`, `/nix` and
 `/persist` are all gone, and the ESP lives only on disk1. Backups are a TODO
-(see [todo.md](todo.md)).
+(see [todo.md](todo.md)). Recovery is a [fresh install](install.md#fresh-install-on-this-hardware)
+plus restoring from backup.
+
+If the SK Hynix dies, no data is lost but there is no `/`, so the system
+won't boot. Replace it, put the new id in `disko-ephemeral.nix`, and
+[reformat it](install.md#reformatting-the-ephemeral-disk).
 
 ### Why the SK Hynix is separate
 
@@ -65,7 +70,8 @@ every boot it:
 
 1. waits for the root device (`after`/`requires` on its `.device` unit),
 2. mounts the top level of that btrfs (`subvolid=5`) at `/wipe-root`,
-3. deletes the `root` subvolume with `btrfs subvolume delete --recursive`,
+3. deletes the `root` subvolume, if it exists, with
+   `btrfs subvolume delete --recursive`,
 4. creates a new, empty `root` subvolume, and unmounts,
 
 all before `sysroot.mount` mounts `/`. The delete is recursive because
@@ -81,9 +87,10 @@ What this means in practice:
 - `/etc` is a mutable overlay (`system.etc.overlay.mutable`). Its writable
   layer is on `/`, so manual edits to `/etc` disappear at reboot.
 - `/tmp` is on `/` and starts empty, so `boot.tmp.cleanOnBoot` does nothing.
-- `/var/lib/*` is wiped. Saved Wi-Fi networks (`/var/lib/iwd`), bluetooth
-  pairings, systemd timer stamps and system-level libvirt VMs are not
-  persisted, on purpose. Reconnecting to Wi-Fi after a reboot is accepted as
+- `/var/lib/*` is wiped. Saved Wi-Fi networks (`/var/lib/iwd`), systemd
+  timer stamps and system-level libvirt VMs are not persisted, on purpose,
+  and the same would go for bluetooth pairings if bluetooth were enabled
+  (it isn't). Reconnecting to Wi-Fi after a reboot is accepted as
   the cost. VMs that must survive go in the user session
   (`~/.local/share/libvirt`).
 
@@ -204,8 +211,14 @@ Then `sudo nixos-rebuild boot --flake .` and reboot, because the binds are
 made in the initrd and `switch` does not apply them. Existing data is not
 copied: move it into `/persist<path>` first if it should be kept.
 
-For a path owned by a service user, give that user a fixed `uid`/`gid` and
-use those numbers in the entry.
+For a path owned by a service user, pin that user's ids in the config
+(`users.users.<name>.uid` and `users.groups.<name>.gid`) and use the same
+numbers in the entry. userborn keeps ids stable across boots, but the
+`persist` entry needs the number at build time.
+
+Services using systemd's `DynamicUser` keep their `StateDirectory` in
+`/var/lib/private/<name>`. Persist `/var/lib/private` (mode `0700`) or the
+specific subdirectory; systemd fixes the ownership itself.
 
 ### Finding state that will be lost
 
@@ -214,8 +227,9 @@ list it without crossing into `/home`, `/nix`, `/persist`, the binds or the
 `/etc` overlay:
 
 ```sh
-sudo find / -xdev -type f -newermt '-1 hour'   # recently written files on /
-sudo ls -la /.rw-etc/upper                     # manual changes to /etc
+sudo find / -xdev -type f                       # everything on /
+sudo find / -xdev -type f -newermt '-1 hour'    # only recent writes
+sudo ls -la /.rw-etc/upper                      # changes to /etc (the overlay's writable layer)
 ```
 
 If something important shows up, persist it.

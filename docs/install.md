@@ -24,11 +24,11 @@ To roll back, pick an older generation in the systemd-boot menu (it keeps 5,
 
 ## Fresh install on this hardware
 
-This wipes all three disks. Do it from the NixOS unstable minimal ISO,
-booted in UEFI mode.
+This wipes all three disks, `/home` and `/persist` included: back them up
+first. Do it from the NixOS unstable minimal ISO, booted in UEFI mode.
 
-1. Get online. Wi-Fi on the ISO: `iwctl`, then
-   `station wlan0 connect <SSID>`.
+1. Get online. Wi-Fi on the ISO: `iwctl`, `device list` for the interface
+   name, then `station <interface> connect <SSID>`.
 2. Get the repo:
    ```sh
    nix-shell -p git
@@ -76,8 +76,9 @@ On the new machine:
    firmware's boot menu finds it even without a boot entry. Running
    `sudo nixos-rebuild boot --flake . --install-bootloader` once afterwards
    adds a proper entry.
-2. Boot, then fix anything hardware-specific (next section) and
-   `sudo nixos-rebuild boot --flake .`.
+2. If the hardware differs (next section), make those changes and build
+   them on the old machine before moving, so the first boot on the new one
+   already has the right drivers.
 
 ## Reformatting the ephemeral disk
 
@@ -109,7 +110,7 @@ What is tied to this machine, and where:
 | Disk count and sizes | Both disko files | Not exactly two drives for the RAID0, or none for `/`. Dropping the RAID0 means removing the `extraArgs` device and the raid flags. |
 | CPU vendor | `nixos/hardware-configuration.nix`: `kvm-amd`, `hardware.cpu.amd.updateMicrocode` | Intel: `kvm-intel` and `hardware.cpu.intel.updateMicrocode` |
 | initrd drivers | `boot.initrd.availableKernelModules` in `hardware-configuration.nix` | New motherboard or storage controller. Regenerate with `nixos-generate-config --show-hardware-config --no-filesystems` and merge by hand; keep filesystems out, disko owns them. |
-| NVIDIA | `nixos/nvidia.nix`, the `nvidia*` modules in `boot.initrd.kernelModules`, `services.xserver.videoDrivers`, `nixpkgs.config.cudaSupport` (all in `configuration.nix`) | A non-NVIDIA GPU: drop `nvidia.nix` from `imports`, the modules, the video driver, and `cudaSupport` (which otherwise rebuilds a lot of packages with CUDA). |
+| NVIDIA | `nixos/nvidia.nix`, the `nvidia*` modules in `boot.initrd.kernelModules`, `services.xserver.videoDrivers`, `nixpkgs.config.cudaSupport` (all in `configuration.nix`), `nixos/cachix/cuda.nix` | A non-NVIDIA GPU: drop `nvidia.nix` from `imports`, the modules, the video driver, `cudaSupport` (which otherwise rebuilds a lot of packages with CUDA) and the CUDA cache file. For AMD, put `amdgpu` in `boot.initrd.kernelModules` for early KMS and `videoDrivers = [ "amdgpu" ]`. |
 | Hostname | `networking.hostName` and `nixosConfigurations.XDDD` in `flake.nix` | Optional. Keep them equal so `--flake .` keeps working. |
 | Audio ports | `nixos/audirvana.nix`, `nixos/rygel.nix` | Only if the network setup changes. |
 

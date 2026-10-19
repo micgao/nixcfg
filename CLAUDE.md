@@ -10,7 +10,7 @@ Full documentation is in [`docs/`](docs/README.md). Read [`docs/README.md`](docs
 
 ## Rules
 
-- Any `nix` or `nixos-rebuild` command is fine. Never run `disko` without asking first.
+- Any `nix` or `nixos-rebuild` command is fine. Never run `disko` or other disk-changing commands (partitioning, `mkfs`, `btrfs subvolume` create/delete) without asking first.
 - Explanations go in `docs/`, not long code comments. Update the relevant doc in the same commit as the change.
 - Anything outside `/home`, `/nix`, `/persist` is lost on reboot unless it has a `persist` entry in `nixos/ephemeral-root.nix`.
 

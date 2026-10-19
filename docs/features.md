@@ -28,13 +28,13 @@ of them.
 
 - Hyprland from its own flake, with its portal.
 - greetd with tuigreet as the login screen.
-- Portals: hyprland and gtk, with the file chooser handled by
-  `xdg-desktop-portal-termfilechooser` (a terminal file picker) and secrets
-  by oo7.
+- Portals: hyprland and gtk (plus the base `xdg-desktop-portal`), with the
+  file chooser handled by `xdg-desktop-portal-termfilechooser` (a terminal
+  file picker) and secrets by `oo7-portal`.
 - dunst for notifications, `hyprpolkitagent` as a user service
   (`nixos/polkitagent.nix`).
-- Fonts: Inter (sans), Besley (serif), Iosevka SS04 (mono), Noto Emoji,
-  Nerd Font symbols, Material Symbols. Default font packages are off;
+- Fonts: Inter (sans), Besley (serif), Iosevka SS04 (mono, default),
+  Ioskeley Mono, Noto Emoji, Nerd Font symbols, Material Symbols. Default font packages are off;
   hinting medium, RGB subpixel.
 - Keyboard layouts `us` and `ca`.
 
@@ -59,7 +59,9 @@ the source, quantum 1024 (512 to 8192).
 iwd handles Wi-Fi and IP configuration itself (dhcpcd off, no
 NetworkManager), with MAC randomization `once`. systemd-resolved for DNS.
 Saved networks are not persisted, so Wi-Fi is reconnected after each reboot.
-The firewall is on with only the audio ports above opened.
+The firewall is on. The only openings are the audio ports above and mDNS
+(UDP 5353, from `services.avahi.openFirewall` in `audirvana.nix`).
+Bluetooth is not enabled.
 
 ## Security and identity
 
@@ -74,12 +76,14 @@ The firewall is on with only the audio ports above opened.
 zsh is the login shell, nushell installed. Neovim nightly is the default
 editor (`vi` alias), `ov` the pager. nix-index-database with `comma` runs
 programs that aren't installed (`, <program>`). Firefox Nightly and Helium
-(Wayland flags set) as browsers. User packages, terminals (wezterm, ghostty,
-kitty, foot) and CLI tools are in `users.users.micgao.packages`.
+(Wayland flags set) as browsers. Terminals: wezterm, ghostty and kitty in
+`users.users.micgao.packages`, foot through `programs.foot`. Other user
+packages and CLI tools are in `users.users.micgao.packages`.
 
 ## Virtualisation and gaming
 
-- libvirtd with QEMU/KVM, swtpm, not started at boot, plus virt-manager.
+- libvirtd with QEMU/KVM and swtpm, plus virt-manager. Guests are not
+  autostarted (`onBoot = "ignore"`).
   System VMs live in `/var/lib/libvirt` and are wiped at reboot; user-session
   VMs in `~/.local/share/libvirt` persist.
 - `nixos/gaming.nix`: Steam with gamescope and MangoHud, gamescope with WSI

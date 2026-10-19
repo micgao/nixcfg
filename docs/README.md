@@ -18,8 +18,11 @@ to `/home`; user services are NixOS `systemd.user.services` in
 
 ## Working in this repo (agents)
 
-- Any `nix` or `nixos-rebuild` command is fine to run.
-- Never run `disko` without asking first. It formats disks.
+- Any `nix` or `nixos-rebuild` command is fine to run. `switch` and `boot`
+  need the wheel password, so when you can't run them, give the exact
+  command for the owner to run.
+- Never run `disko`, or any other command that changes disks (partitioning,
+  `mkfs`, `btrfs subvolume` create/delete), without asking first.
 - Check a change before calling it done:
   `nix build .#nixosConfigurations.XDDD.config.system.build.toplevel`, or at
   least `nix flake check`. There are no tests or formatter.
