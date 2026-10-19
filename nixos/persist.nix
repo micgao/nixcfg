@@ -1,19 +1,11 @@
 { config, lib, ... }:
 
-# Opt-in persistence for the tmpfs root, built only from initrd units so it
-# works with system.nixos-init and the /etc overlay (no activation scripts).
-#
-# Every entry lives under /persist and is bind-mounted over its real path in
-# the initrd, before switch-root. Sources are created by systemd-tmpfiles in
-# the initrd, which has no passwd database, so ownership must be numeric.
+# Opt-in persistence for the ephemeral root. See docs/storage.md#persistence-persistnix
 let
   cfg = config.persist;
   inherit (lib) mkOption types;
 
-  # tmpfiles runs after initrd-fs.target, so the binds are ordered behind it
-  # rather than being part of initrd-fs.target themselves. Ordering only: the
-  # tmpfiles unit conflicts with initrd-switch-root.target, so a Requires= on
-  # it would unmount the binds right before switch-root.
+  # See docs/storage.md#bind-mounts
   tmpfiles = "systemd-tmpfiles-setup-sysroot.service";
 
   common = {
@@ -69,7 +61,6 @@ let
     where = target entry.path;
     what = store entry.path;
     type = "none";
-    # x-initrd.mount: an initrd mount, left alone by stage 2 at shutdown.
     options = "bind,x-initrd.mount";
     after = [ tmpfiles ];
     before = [ "initrd.target" ];
@@ -109,7 +100,6 @@ in
 
     boot.initrd.systemd = {
       tmpfiles.settings.persist =
-        # Parents of persisted files, unless a directory entry already covers them.
         lib.listToAttrs (
           map (f: lib.nameValuePair (store (dirOf f.path)) { d.mode = "0755"; }) cfg.files
         )
