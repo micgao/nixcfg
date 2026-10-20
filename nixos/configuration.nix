@@ -7,6 +7,7 @@
       ./disko-config.nix
       ./disko-ephemeral.nix
       ./ephemeral-root.nix
+      ./secrets.nix
       ./cachix.nix
       ./nix.nix
       ./nvidia.nix
@@ -15,6 +16,7 @@
       ./rygel.nix
       ./polkitagent.nix
       inputs.disko.nixosModules.disko
+      inputs.sops-nix.nixosModules.sops
       inputs.nix-index-database.nixosModules.default
       inputs.hyprland.nixosModules.default
       inputs.helium.nixosModules.default
@@ -98,11 +100,11 @@
     mutableUsers = false;
     users = {
       root = {
-        hashedPassword = "$y$j9T$kvfE7IWNwj6Q35eNI935c.$GWB.H6eDzZRr0YqTSYOscvEt0cQyfbHHC6Y.Zog1L69";
+        hashedPasswordFile = config.sops.secrets."passwords/root".path;
       };
       micgao = {
         isNormalUser = true;
-        hashedPassword = "$y$j9T$UZzeAZSqdDr3TC5IFlDu9/$QBaTYz2fGwsBDw69Xo2ELV1mAlSkD1bTcisUJdsA3i2";
+        hashedPasswordFile = config.sops.secrets."passwords/micgao".path;
         shell = pkgs.zsh;
         extraGroups = [
           "wheel"
@@ -170,7 +172,7 @@
       enable = true;
       static = false;
       importLegacyState = false;
-      passwordFilesLocation = "/persist/userborn";
+      passwordFilesLocation = "/etc/userborn";
     };
     greetd = {
       enable = true;

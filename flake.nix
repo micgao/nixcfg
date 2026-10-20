@@ -10,6 +10,10 @@
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     hyprland.url = "github:hyprwm/Hyprland";
     wezterm.url = "github:wez/wezterm/?dir=nix";
     ghostty.url = "github:ghostty-org/ghostty";

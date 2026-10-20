@@ -48,21 +48,17 @@ Suggested path, one step at a time:
 
 ### Secrets management
 
-Password hashes for root and micgao are committed in `configuration.nix`.
-They are yescrypt hashes, which are slow to crack but can be attacked
-offline by anyone who clones the repo, and backups (above) will add real
-secrets.
+Decided 2026-10-20: sops-nix with age keys, wired up in
+`nixos/secrets.nix` and described in [secrets.md](secrets.md). Left to do:
+make the two keys, put their public halves in `.sops.yaml`, create
+`secrets/secrets.yaml` with new password hashes (the old ones stay in git
+history), then `nixos-rebuild boot` and reboot. Move this to Done after.
 
-Options, simplest first:
-
-- `hashedPasswordFile` pointing into `/persist` for the two users, with the
-  files created by hand. No new tooling, but they are not in the repo (to
-  confirm: userborn reads `hashedPasswordFile`).
-- sops-nix or agenix: secrets are committed encrypted and decrypted at boot
-  with a key on the machine. Either works with flakes. The decryption key
-  must itself be persisted (e.g. an SSH host key in `/persist`), and with
-  `nixos-init` the decryption must not depend on activation scripts, so
-  check each tool's support for that before choosing.
+Considered and not picked: agenix (same boot path with userborn, but one
+file per secret and no templates), hand-made `hashedPasswordFile`s in
+`/persist` (nothing in the repo to recover from), and systemd-creds with
+TPM2 (blobs stop decrypting if the disks move to another machine, as they
+did once, or the fTPM is cleared).
 
 ### CI to replace Garnix
 
@@ -87,5 +83,7 @@ gets flagged".
 
 ## Done
 
+- 2026-10-19: small cleanups: removed `boot.tmp.cleanOnBoot` (`/tmp` is on
+  the wiped root) and the unused `networkmanager` and `vboxusers` groups.
 - 2026-10-18: `/` moved from tmpfs to a wiped btrfs subvolume on the SK
   Hynix.
