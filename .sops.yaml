@@ -1,6 +1,6 @@
 keys:
-  - &personal age1REPLACE_WITH_PERSONAL_PUBLIC_KEY
-  - &xddd age1REPLACE_WITH_MACHINE_PUBLIC_KEY
+  - &personal age14p0um7z24kpqqyj8c58j2wu47ht5skgthchfcg5e4wjvp2v2furs8p8qet
+  - &xddd age1erm73tswyy2c98hc5yywsqr6pyayll73qx7c8mwrczjszrrqjpxq85cvnt
 creation_rules:
   - path_regex: ^secrets/[^/]+\.yaml$
     key_groups:
