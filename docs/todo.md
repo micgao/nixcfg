@@ -48,21 +48,43 @@ Suggested path, one step at a time:
 
 ### Secrets management
 
-Password hashes for root and micgao are committed in `configuration.nix`.
-They are yescrypt hashes, which are slow to crack but can be attacked
-offline by anyone who clones the repo, and backups (above) will add real
-secrets.
+Password hashes for root and micgao are committed in `configuration.nix`,
+and also end up world-readable in the store (in userborn's generated
+`userborn.json`). They are yescrypt hashes, slow to crack but open to an
+offline attack by anyone with the repo, and backups (above) will add real
+secrets. Choosing an approach is open; checked 2026-10-20 against the
+sources:
 
-Options, simplest first:
+- userborn supports `hashedPasswordFile` and reads it when
+  `userborn.service` runs. A missing or unreadable file makes that run
+  fail, so whatever provides the file must run before it.
+- `system.nixos-init.enable` silently ignores `system.activationScripts`;
+  only its assertions (initrd systemd, `/etc` overlay, userborn or
+  sysusers) are enforced. A secrets tool must therefore run as systemd units.
+- sops-nix: with userborn enabled, `sops.useSystemdActivation` defaults to
+  on. User secrets (`neededForUsers`) are decrypted by
+  `sops-install-secrets-for-users.service` into `/run/secrets-for-users`,
+  ordered before `systemd-sysusers.service`, which userborn aliases. Other
+  secrets go to `/run/secrets` after userborn, so they can be owned by
+  dynamic users. Without openssh, the key is an age key file
+  (`sops.age.keyFile`), kept in `/persist` (`/persist` is `neededForBoot`,
+  so it is mounted in time). `sops.age.generateKey` is an activation script,
+  so the key has to be created by hand.
+- agenix: the same systemd path with userborn (`agenix-install-secrets`
+  before sysusers, `agenix-chown` after). Identities default to the openssh
+  host keys, so `age.identityPaths` has to point into `/persist`. One file
+  per secret, no templating.
+- Plain `hashedPasswordFile` in `/persist`, created by hand: no tooling,
+  but the hashes aren't in the repo, so a reinstall or a lost `/persist`
+  needs them recreated, and restic keys later would be handled the same way.
+- systemd-creds (`LoadCredentialEncrypted=` with a TPM2-bound blob that can
+  sit in the repo): no extra input, but the blobs only decrypt on this
+  machine's TPM, so moving the disks (as was done once) or clearing the
+  fTPM breaks them.
 
-- `hashedPasswordFile` pointing into `/persist` for the two users, with the
-  files created by hand. No new tooling, but they are not in the repo (to
-  confirm: userborn reads `hashedPasswordFile`).
-- sops-nix or agenix: secrets are committed encrypted and decrypted at boot
-  with a key on the machine. Either works with flakes. The decryption key
-  must itself be persisted (e.g. an SSH host key in `/persist`), and with
-  `nixos-init` the decryption must not depend on activation scripts, so
-  check each tool's support for that before choosing.
+Leaning: sops-nix with two age recipients, the machine key in `/persist`
+and a personal key kept outside the machine, so secrets can be edited and
+recovered without the host.
 
 ### CI to replace Garnix
 
@@ -87,5 +109,7 @@ gets flagged".
 
 ## Done
 
+- 2026-10-19: small cleanups: removed `boot.tmp.cleanOnBoot` (`/tmp` is on
+  the wiped root) and the unused `networkmanager` and `vboxusers` groups.
 - 2026-10-18: `/` moved from tmpfs to a wiped btrfs subvolume on the SK
   Hynix.

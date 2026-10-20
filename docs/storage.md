@@ -86,7 +86,8 @@ What this means in practice:
 
 - `/etc` is a mutable overlay (`system.etc.overlay.mutable`). Its writable
   layer is on `/`, so manual edits to `/etc` disappear at reboot.
-- `/tmp` is on `/` and starts empty, so `boot.tmp.cleanOnBoot` does nothing.
+- `/tmp` is on `/` and starts empty every boot, so `boot.tmp.cleanOnBoot`
+  isn't needed.
 - `/var/lib/*` is wiped. Saved Wi-Fi networks (`/var/lib/iwd`), systemd
   timer stamps and system-level libvirt VMs are not persisted, on purpose,
   and the same would go for bluetooth pairings if bluetooth were enabled

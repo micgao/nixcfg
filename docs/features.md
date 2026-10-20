@@ -75,7 +75,8 @@ Bluetooth is not enabled.
 
 zsh is the login shell, nushell installed. Neovim nightly is the default
 editor (`vi` alias), `ov` the pager. nix-index-database with `comma` runs
-programs that aren't installed (`, <program>`). Firefox Nightly and Helium
+programs that aren't installed (`, <program>`). direnv with nix-direnv
+loads per-project dev shells (`programs.direnv`). Firefox Nightly and Helium
 (Wayland flags set) as browsers. Terminals: wezterm, ghostty and kitty in
 `users.users.micgao.packages`, foot through `programs.foot`. Other user
 packages and CLI tools are in `users.users.micgao.packages`.
