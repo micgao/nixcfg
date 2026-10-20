@@ -42,23 +42,9 @@ Suggested path, one step at a time:
 2. **Layer 3 with restic.** NixOS has `services.restic.backups`. Point it at
    the latest btrbk snapshot (a consistent, read-only view) and an external
    drive or a cloud bucket such as Backblaze B2. Its repository password and
-   cloud keys are secrets, so this step depends on the next TODO.
+   cloud keys are secrets, so sops-nix (see [secrets.md](secrets.md)) holds them.
 3. **Test a restore** of a file and of a whole snapshot, and write the steps
    here.
-
-### Secrets management
-
-Decided 2026-10-20: sops-nix with age keys, wired up in
-`nixos/secrets.nix` and described in [secrets.md](secrets.md). Left to do:
-make the two keys, put their public halves in `.sops.yaml`, create
-`secrets/secrets.yaml` with new password hashes (the old ones stay in git
-history), then `nixos-rebuild boot` and reboot. Move this to Done after.
-
-Considered and not picked: agenix (same boot path with userborn, but one
-file per secret and no templates), hand-made `hashedPasswordFile`s in
-`/persist` (nothing in the repo to recover from), and systemd-creds with
-TPM2 (blobs stop decrypting if the disks move to another machine, as they
-did once, or the fTPM is cleared).
 
 ### CI to replace Garnix
 
@@ -83,6 +69,14 @@ gets flagged".
 
 ## Done
 
+- 2026-10-20: secrets with sops-nix and age keys (see
+  [secrets.md](secrets.md)); user passwords now come from it. Not picked:
+  agenix (one file per secret, no templates), hand-made hash files in
+  `/persist` (nothing in the repo to recover from), systemd-creds with TPM2
+  (breaks if the disks move machines or the fTPM is cleared).
+- 2026-10-20: persisted paths mirror the system path under `/persist`;
+  userborn's files moved from `/persist/userborn` to `/etc/userborn`
+  (see [storage.md](storage.md#userborn)).
 - 2026-10-19: small cleanups: removed `boot.tmp.cleanOnBoot` (`/tmp` is on
   the wiped root) and the unused `networkmanager` and `vboxusers` groups.
 - 2026-10-18: `/` moved from tmpfs to a wiped btrfs subvolume on the SK
