@@ -36,7 +36,8 @@ in
     directories = [
       { path = "/var/log"; }
       { path = "/root"; mode = "0700"; }
-      { path = "/userborn"; bind = false; }
+      # See docs/storage.md#userborn
+      { path = "/etc/userborn"; }
     ];
     # See docs/storage.md#machine-id-first-boot
     files = [

@@ -67,7 +67,7 @@ Bluetooth is not enabled.
 
 - sudo-rs instead of sudo, and run0; both need the wheel password.
 - Users are fully declarative (`mutableUsers = false`, password hashes from
-  sops-nix, see [secrets.md](secrets.md)), created by userborn with its state in `/persist/userborn`.
+  sops-nix, see [secrets.md](secrets.md)), created by userborn with its state in `/etc/userborn` (persisted).
 - oo7 as the secret service, unlocked at login through PAM (greetd, login).
 - SSH agent and GnuPG agent.
 

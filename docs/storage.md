@@ -134,7 +134,7 @@ Besides `/home` and `/nix`, which are their own subvolumes:
 | --- | --- |
 | `/var/log` (directory) | Logs and the journal survive reboots |
 | `/root` (directory, `0700`) | root's home |
-| `/userborn` (directory, `bind = false`) | userborn reads `/persist/userborn` directly (`services.userborn.passwordFilesLocation`), which keeps uid/gid allocation stable across boots |
+| `/etc/userborn` (directory) | userborn's `passwd`, `group`, `shadow`, `subuid`, `subgid` (`services.userborn.passwordFilesLocation`), which keeps uid/gid allocation stable across boots (see [userborn](#userborn)) |
 | `/etc/machine-id` (file, `0444`) | A stable machine id (see below) |
 | `/var/lib/sops-nix` (directory, `0700`, `bind = false`) | The sops-nix machine key, read from `/persist` directly (see [secrets.md](secrets.md)) |
 
@@ -177,6 +177,18 @@ Two supporting pieces:
   `ConditionPathIsMountPoint=/etc/machine-id`. Upstream only checks that
   `/etc` is writable, which would rerun the commit on every boot. The empty
   first value resets upstream's conditions.
+
+### userborn
+
+`passwordFilesLocation` is `/etc/userborn`, a bind-mounted directory,
+rather than the default `/etc` with each file bind-mounted. userborn writes
+a temporary file and renames it over the old one, which a bind-mounted file
+refuses (`EBUSY`), and with `mutableUsers = false` its `ExecStartPre`
+unmounts the top mount on each file, which would remove a persist bind. A
+directory bind has neither problem. The nixpkgs module then symlinks
+`/etc/passwd`, `group` and `shadow` into it and bind-mounts `subuid` and
+`subgid` (newuidmap rejects symlinks). `nixos-rebuild switch` carries mounts
+under `/etc` over to the new overlay.
 
 ### Journal without copy-on-write
 

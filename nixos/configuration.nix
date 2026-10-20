@@ -172,7 +172,7 @@
       enable = true;
       static = false;
       importLegacyState = false;
-      passwordFilesLocation = "/persist/userborn";
+      passwordFilesLocation = "/etc/userborn";
     };
     greetd = {
       enable = true;
