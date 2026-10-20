@@ -1,5 +1,3 @@
-# The SK Hynix, holding /. See docs/storage.md#why-the-sk-hynix-is-separate
-# and docs/install.md#reformatting-the-ephemeral-disk
 {
   disko.devices = {
     disk = {

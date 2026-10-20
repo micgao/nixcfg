@@ -20,7 +20,6 @@
       inputs.helium.nixosModules.default
     ];
   boot = {
-    tmp.cleanOnBoot = true;
     kernelPackages = pkgs.linuxPackages_latest;
     loader = {
       systemd-boot = {
@@ -110,12 +109,10 @@
           "video"
           "audio"
           "i2c"
-          "networkmanager"
           "rtkit"
           "plugdev"
           "input"
           "kvm"
-	  "vboxusers"
         ];
         packages = with pkgs; [
           inputs.wezterm.packages.${pkgs.stdenv.hostPlatform.system}.default
@@ -266,6 +263,10 @@
     zoxide.enable = true;
     vivid.enable = true;
     bat.enable = true;
+    direnv = {
+      enable = true;
+      nix-direnv.enable = true;
+    };
     foot.enable = true;
     obs-studio.enable = true;
     nix-index-database = {

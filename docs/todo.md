@@ -79,20 +79,11 @@ gets flagged".
 - Self-hosted: a GitHub runner on this desktop, or a hosted Nix builder.
   Look for a free Garnix replacement first.
 
-### Small cleanups
-
-- Remove `boot.tmp.cleanOnBoot`: `/tmp` is on the wiped root.
-- `networkmanager` and `vboxusers` in micgao's `extraGroups` refer to
-  services that aren't enabled.
-- The long explanatory comments in the storage modules now live in
-  [storage.md](storage.md); keep the two in sync.
-
 ## Ideas
 
 - Keep the previous root as a snapshot for a few boots instead of deleting
   it in `wipe-root`, so a file lost at reboot can be recovered, and the two
   roots can be diffed to find state worth persisting.
-- (add ideas here)
 
 ## Done
 
