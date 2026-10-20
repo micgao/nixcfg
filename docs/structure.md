@@ -10,6 +10,7 @@ nixos/
   disko-ephemeral.nix     SK Hynix, holds /            (see storage.md)
   ephemeral-root.nix      wipe / at boot, what persists (see storage.md)
   persist.nix             the local `persist` module    (see storage.md)
+  secrets.nix             sops-nix secrets              (see secrets.md)
   nix.nix                 nix daemon settings
   cachix.nix              binary caches, auto-imports cachix/*.nix
   cachix/*.nix            one file per cache
@@ -18,6 +19,7 @@ nixos/
   audirvana.nix           Audirvāna Studio as a user service
   rygel.nix               Rygel UPnP renderer as a user service
   polkitagent.nix         hyprpolkitagent as a user service
+secrets/secrets.yaml      encrypted secrets, recipients in .sops.yaml
 pkgs/
   default.nix             packagesFromDirectoryRecursive over by-name/
   by-name/<name>/package.nix
@@ -35,6 +37,7 @@ pkgs/
 | `neovim` | Neovim nightly overlay | no |
 | `yazi` | File manager, from upstream | no |
 | `fsel` | Terminal app launcher, from upstream | no |
+| `sops-nix` | Secrets (see [secrets.md](secrets.md)) | yes |
 | `helium` | Helium browser and its NixOS module | yes |
 | `firefox-nightly` | `firefox-nightly-bin` | no |
 | `claude-desktop` | Claude Desktop for Linux | no |
@@ -56,7 +59,7 @@ means building it locally.
 
 `nixos/configuration.nix` is the only module listed in `flake.nix`. It
 imports every other file in `nixos/` plus the upstream modules for disko,
-nix-index-database, Hyprland and Helium, and holds most settings itself:
+sops-nix, nix-index-database, Hyprland and Helium, and holds most settings itself:
 boot, networking, users, services, programs, security, portals, fonts. See
 [features.md](features.md) for what those do.
 
