@@ -26,6 +26,7 @@
     };
     firefox-nightly.url = "github:nix-community/flake-firefox-nightly";
     claude-desktop.url = "github:patrickjaja/claude-desktop-extra";
+    hermes-agent.url = "github:NousResearch/hermes-agent";
   };
 
   outputs = { self, nixpkgs, ... }@inputs:

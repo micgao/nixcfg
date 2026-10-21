@@ -103,6 +103,89 @@ loads per-project dev shells (`programs.direnv`). Firefox Nightly and Helium
 `users.users.micgao.packages`, foot through `programs.foot`. Other user
 packages and CLI tools are in `users.users.micgao.packages`.
 
+## Hermes Agent
+
+[Hermes Agent](https://github.com/NousResearch/hermes-agent) runs as two
+user services for `micgao`, with its state in `~/.hermes` (in `/home`, so
+nothing to persist). `nixos/hermes-agent.nix` holds the settings;
+`nixos/modules/hermes-agent.nix` is the module.
+
+Upstream offers four routes: `nix run`/`nix profile` (just the CLI, no
+service), a Home Manager module (user service), a NixOS module (system
+service as a `hermes` user in `/var/lib/hermes`, hardened) and the same
+NixOS module in container mode (Docker, so the agent can `apt install`).
+The NixOS routes are system services with state in `/var/lib`, which here
+would need `persist` entries and a separate user; container mode also needs
+Docker. The Home Manager module is the right shape, but this repo has no
+Home Manager. So the local module is a port of it: it declares the same
+`services.hermes-agent` options (upstream examples work unchanged) and
+reuses upstream's shared code, `nix/moduleCommon.nix` from the
+`hermes-agent` input, for the options, `config.yaml`, `.env`, documents and
+plugins. What changes:
+
+| Home Manager | Here |
+| --- | --- |
+| `home.activation` writes the state | `hermes-agent-setup.service`, a oneshot user unit that the others `Require`, so it runs on every (re)start |
+| `systemd.user.services` in `~/.config` | NixOS `systemd.user.services`, with `ConditionUser=micgao` so other users' managers (greeter) skip them |
+| `programs.hermes-agent` | the CLI goes into `users.users.micgao.packages`; `HERMES_HOME` is not exported because the CLI defaults to `~/.hermes` too |
+
+Units, started by hand like the audio services (`autoStart = true` adds
+`wantedBy = default.target`):
+
+- `hermes-agent`: `hermes gateway`, the messaging gateway and cron
+  scheduler. Cron jobs run as `systemd-run --user --scope`, so they stop
+  with the user manager at logout (no linger).
+- `hermes-backend`: `hermes dashboard` on `127.0.0.1:9119`, the web UI and
+  the backend Hermes Desktop connects to.
+
+```sh
+systemctl --user start hermes-agent hermes-backend
+systemctl --user restart hermes-agent   # after a rebuild that changed settings
+```
+
+A rebuild does not restart user units, so restart them to pick up new
+settings. `settings` is merged into `~/.hermes/config.yaml` at each start;
+keys Nix does not set survive. `HERMES_MANAGED` and `~/.hermes/.managed` put
+the CLI in managed mode: `hermes setup` and `hermes config set` refuse, so
+change settings here.
+
+The model is local Ollama through its OpenAI API
+(`http://127.0.0.1:11434/v1`), so no API key is needed. Hermes refuses
+contexts under 64k tokens and Ollama defaults lower, so Ollama needs
+`OLLAMA_CONTEXT_LENGTH=65536` (or a Modelfile with `num_ctx`).
+
+### API keys
+
+For a hosted provider or a messaging platform, put the keys in sops as one
+dotenv blob and point `environmentFiles` at it. Merged into `~/.hermes/.env`
+(mode 0600) at each start; never use `environment` or `settings` for secrets,
+those land in the store.
+
+```yaml
+# sops secrets/secrets.yaml
+hermes:
+  env: |
+    OPENROUTER_API_KEY=...
+    TELEGRAM_BOT_TOKEN=...
+```
+
+```nix
+# nixos/secrets.nix
+sops.secrets."hermes/env".owner = "micgao";
+# nixos/hermes-agent.nix
+services.hermes-agent.environmentFiles = [ config.sops.secrets."hermes/env".path ];
+```
+
+Messaging platforms also need their dependency group:
+`extraDependencyGroups = [ "messaging" ];` (rebuilds the package).
+
+### Updating
+
+`nix flake update hermes-agent`. There is no binary cache, so the package
+(about 700 MB, Python env plus TUI and web UI) builds locally. The module
+imports upstream's internal `nix/moduleCommon.nix`; if an update breaks
+evaluation, compare with upstream's `nix/homeManagerModules.nix`.
+
 ## Virtualisation and gaming
 
 - libvirtd with QEMU/KVM and swtpm, plus virt-manager. Guests are not

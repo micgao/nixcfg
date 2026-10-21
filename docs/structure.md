@@ -19,6 +19,9 @@ nixos/
   audirvana.nix           Audirvāna Studio as a user service
   rygel.nix               Rygel UPnP renderer as a user service
   polkitagent.nix         hyprpolkitagent as a user service
+  hermes-agent.nix        Hermes Agent settings         (see features.md)
+  modules/                local modules with options, imported by the file using them
+    hermes-agent.nix      Hermes Agent as user services
 secrets/secrets.yaml      encrypted secrets, recipients in .sops.yaml
 pkgs/
   default.nix             packagesFromDirectoryRecursive over by-name/
@@ -41,6 +44,7 @@ pkgs/
 | `helium` | Helium browser and its NixOS module | yes |
 | `firefox-nightly` | `firefox-nightly-bin` | no |
 | `claude-desktop` | Claude Desktop for Linux | no |
+| `hermes-agent` | Hermes Agent package and shared module code | no |
 
 Inputs that don't follow nixpkgs bring their own, which is what lets their
 binary caches (in `nixos/cachix/`) hit. Making one follow nixpkgs usually
@@ -66,7 +70,8 @@ boot, networking, users, services, programs, security, portals, fonts. See
 There is no home-manager, on purpose. Per-user packages are in
 `users.users.micgao.packages`, and user services are NixOS
 `systemd.user.services`, which land in `/etc/systemd/user` without touching
-`/home` (examples: `audirvana.nix`, `rygel.nix`, `polkitagent.nix`).
+`/home` (examples: `audirvana.nix`, `rygel.nix`, `polkitagent.nix`,
+`hermes-agent.nix`).
 
 ## Local packages
 
