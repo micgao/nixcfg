@@ -113,8 +113,9 @@ which needed a hand-picked plugin directory.
 upmpdcli and its two libraries are local packages (`upmpdcli`, `libupnpp`,
 `libnpupnp`); nixpkgs has none of them. They are built from the release
 tarballs. Upstream (lesbonscomptes.com, framagit.org/medoc92) was
-unreachable or under construction when packaged, so each `fetchurl` also
-lists OpenWrt's source mirror; the hashes match the ones OpenWrt and
+unreachable or under construction when packaged, so each `fetchurl` tries
+OpenWrt's source mirror first (upstream first made builds hang retrying)
+and upstream second; the hashes match the ones OpenWrt and
 Homebrew publish. The GitHub repo `triplem/upmpdcli` is the old autotools
 tree and not used.
 

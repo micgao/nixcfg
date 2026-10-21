@@ -13,11 +13,11 @@ stdenv.mkDerivation (finalAttrs: {
   pname = "libnpupnp";
   version = "6.3.0";
 
-  # lesbonscomptes.com is upstream; OpenWrt's mirror keeps the same tarballs.
+  # OpenWrt's mirror first: upstream lesbonscomptes.com hangs when it's down.
   src = fetchurl {
     urls = [
-      "https://www.lesbonscomptes.com/upmpdcli/downloads/libnpupnp-${finalAttrs.version}.tar.gz"
       "https://sources.openwrt.org/libnpupnp-${finalAttrs.version}.tar.gz"
+      "https://www.lesbonscomptes.com/upmpdcli/downloads/libnpupnp-${finalAttrs.version}.tar.gz"
     ];
     hash = "sha256-CC2ZkXgpHtRa4kw/2eeBEg0+yU1h0REh5brJDGk2XNo=";
   };

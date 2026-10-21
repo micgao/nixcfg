@@ -15,8 +15,8 @@ stdenv.mkDerivation (finalAttrs: {
 
   src = fetchurl {
     urls = [
-      "https://www.lesbonscomptes.com/upmpdcli/downloads/libupnpp-${finalAttrs.version}.tar.gz"
       "https://sources.openwrt.org/libupnpp-${finalAttrs.version}.tar.gz"
+      "https://www.lesbonscomptes.com/upmpdcli/downloads/libupnpp-${finalAttrs.version}.tar.gz"
     ];
     hash = "sha256-Rzihm+UcCb1Zomso4wUXLiBSwOlwsvrZIyCi188RV8U=";
   };
