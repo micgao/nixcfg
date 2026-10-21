@@ -14,6 +14,7 @@
       ./gaming.nix
       ./audirvana.nix
       ./rygel.nix
+      ./ollama.nix
       ./polkitagent.nix
       inputs.disko.nixosModules.disko
       inputs.sops-nix.nixosModules.sops

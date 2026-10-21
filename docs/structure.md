@@ -18,6 +18,7 @@ nixos/
   gaming.nix              Steam, gamescope
   audirvana.nix           Audirvāna Studio as a user service
   rygel.nix               Rygel UPnP renderer as a user service
+  ollama.nix              Ollama LLM server (CUDA) as a user service
   polkitagent.nix         hyprpolkitagent as a user service
 secrets/secrets.yaml      encrypted secrets, recipients in .sops.yaml
 pkgs/
@@ -66,7 +67,7 @@ boot, networking, users, services, programs, security, portals, fonts. See
 There is no home-manager, on purpose. Per-user packages are in
 `users.users.micgao.packages`, and user services are NixOS
 `systemd.user.services`, which land in `/etc/systemd/user` without touching
-`/home` (examples: `audirvana.nix`, `rygel.nix`, `polkitagent.nix`).
+`/home` (examples: `audirvana.nix`, `rygel.nix`, `ollama.nix`, `polkitagent.nix`).
 
 ## Local packages
 
