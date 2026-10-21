@@ -17,6 +17,7 @@
       ./mpd.nix
       ./upmpdcli.nix
       ./polkitagent.nix
+      ./hermes-agent.nix
       inputs.disko.nixosModules.disko
       inputs.sops-nix.nixosModules.sops
       inputs.nix-index-database.nixosModules.default
