@@ -89,9 +89,20 @@ command line, so nothing is written to `~/.config`.
 ### UPnP renderer
 
 `nixos/upmpdcli.nix` runs upmpdcli, a UPnP AV and OpenHome renderer that
-hands playback to mpd, so Audirvāna (or any UPnP control point) can play to
-this machine. It shows up twice: "XDDD" (OpenHome) and "XDDD-UPnP/AV"
-(plain UPnP AV, what Audirvāna uses). Port 30802 for UPnP and UDP 1900 for SSDP are open.
+hands playback to mpd, so Audirvāna can play to this machine. It appears
+as "XDDD-UPnP/AV", a plain UPnP AV renderer, which is what Audirvāna
+looks for. OpenHome is off (`openhome = 0`): only OpenHome apps (Kazoo,
+BubbleUPnP, Lumin) use it, and it adds a playlist, radio and a
+streaming-credentials service that aren't needed here.
+
+UPnP has no authentication: while upmpdcli runs, anything on the network can
+control playback and make mpd fetch any HTTP URL. To limit that, port 30802
+(UPnP) and UDP 1900 (SSDP) are open only on Wi-Fi interfaces
+(`networking.firewall.interfaces."wl+"`, an iptables wildcard; switching the
+firewall to nftables needs the exact interface name instead), since the
+Audirvāna remote on the phone always reaches it over Wi-Fi. Nothing here
+does UPnP port mapping on the router (IGD).
+
 It is started by hand like Audirvāna (`systemctl --user start upmpdcli`);
 starting it pulls in `mpd.socket`. Its cache (`~/.cache/upmpdcli`) is where
 upmpdcli puts it when not run as root.
@@ -112,7 +123,7 @@ tree and not used.
 iwd handles Wi-Fi and IP configuration itself (dhcpcd off, no
 NetworkManager), with MAC randomization `once`. systemd-resolved for DNS.
 Saved networks are not persisted, so Wi-Fi is reconnected after each reboot.
-The firewall is on. The only openings are the audio ports above and mDNS
+The firewall is on. The only openings are the audio ports above (upmpdcli's on Wi-Fi only) and mDNS
 (UDP 5353, from `services.avahi.openFirewall` in `audirvana.nix`).
 Bluetooth is not enabled.
 

@@ -7,7 +7,7 @@ let
     ohproductroom = XDDD
     upnpport = ${toString upnpPort}
     upnpav = 1
-    openhome = 1
+    openhome = 0
     mpdhost = 127.0.0.1
     mpdport = 6600
   '';
@@ -26,7 +26,8 @@ in
     };
   };
 
-  networking.firewall = {
+  # Wi-Fi only; "wl+" is an iptables wildcard for any wl* interface.
+  networking.firewall.interfaces."wl+" = {
     allowedTCPPorts = [ upnpPort ];
     allowedUDPPorts = [ 1900 ];
   };
