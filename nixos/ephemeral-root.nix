@@ -1,7 +1,6 @@
 { config, utils, ... }:
 
 let
-  # The "root" subvolume on the SK Hynix, defined in disko-ephemeral.nix.
   rootDevice = config.fileSystems."/".device;
   rootDeviceUnit = "${utils.escapeSystemdPath rootDevice}.device";
 in
@@ -36,8 +35,8 @@ in
     directories = [
       { path = "/var/log"; }
       { path = "/root"; mode = "0700"; }
-      # See docs/storage.md#userborn
-      { path = "/etc/userborn"; }
+      { path = "/userborn"; bind = false; }
+      { path = "/sops-nix"; mode = "0700"; bind = false; }
     ];
     # See docs/storage.md#machine-id-first-boot
     files = [
@@ -57,7 +56,6 @@ in
     mode = "0444";
   };
 
-  # See docs/storage.md#machine-id-first-boot
   systemd.services.systemd-machine-id-commit.unitConfig = {
     ConditionFirstBoot = [ "" "true" ];
     ConditionPathIsMountPoint = "/etc/machine-id";

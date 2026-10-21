@@ -11,7 +11,7 @@ Two age keys can decrypt every secret (listed in `.sops.yaml`):
 
 | Key | Where | Used for |
 | --- | --- | --- |
-| machine | `/persist/var/lib/sops-nix/key.txt`, root `0600` | decrypting at boot |
+| machine | `/persist/sops-nix/key.txt`, root `0600` | decrypting at boot |
 | personal | off the machine (password manager or YubiKey), and in `~/.config/sops/age/keys.txt` while editing | editing secrets, recovery |
 
 The personal key is what makes a reinstall or a lost `/persist` recoverable:
@@ -36,7 +36,7 @@ plugins (age-plugin-yubikey, age-plugin-tpm) can be added later through
 - sops-nix picks these systemd units itself when userborn is enabled
   (`sops.useSystemdActivation`).
 - `/persist` is `neededForBoot`, so the key is there before either unit
-  runs. `/persist/var/lib/sops-nix` is a `persist` entry with
+  runs. `/persist/sops-nix` is a `persist` entry with
   `bind = false`: it is only created, not bind-mounted.
 - If decryption fails, userborn fails to read the hash file and errors out
   for that boot. Test changes to the keys with `nixos-rebuild boot` and keep
@@ -49,9 +49,9 @@ nix shell nixpkgs#age nixpkgs#sops nixpkgs#mkpasswd
 # personal key: store keys.txt in the password manager too
 mkdir -p ~/.config/sops/age && age-keygen -o ~/.config/sops/age/keys.txt
 # machine key
-sudo install -d -m 0700 /persist/var/lib/sops-nix
-sudo sh -c 'umask 077; age-keygen -o /persist/var/lib/sops-nix/key.txt'
-sudo age-keygen -y /persist/var/lib/sops-nix/key.txt   # prints its public key
+sudo install -d -m 0700 /persist/sops-nix
+sudo sh -c 'umask 077; age-keygen -o /persist/sops-nix/key.txt'
+sudo age-keygen -y /persist/sops-nix/key.txt   # prints its public key
 ```
 
 Put both public keys in `.sops.yaml`, then create the secrets:

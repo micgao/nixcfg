@@ -129,9 +129,7 @@
 	  zed-editor
 	  discord
 	  protonplus
-	  gitbutler
 	  gitui
-          gpg-tui
           wiremix
           obsidian
           feather
@@ -172,7 +170,7 @@
       enable = true;
       static = false;
       importLegacyState = false;
-      passwordFilesLocation = "/etc/userborn";
+      passwordFilesLocation = "/persist/userborn";
     };
     greetd = {
       enable = true;
@@ -261,7 +259,6 @@
     zsh.enable = true;
     nushell.enable = true;
     ssh.startAgent = true;
-    gnupg.agent.enable = true;
     zoxide.enable = true;
     vivid.enable = true;
     bat.enable = true;

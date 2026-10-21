@@ -134,9 +134,9 @@ Besides `/home` and `/nix`, which are their own subvolumes:
 | --- | --- |
 | `/var/log` (directory) | Logs and the journal survive reboots |
 | `/root` (directory, `0700`) | root's home |
-| `/etc/userborn` (directory) | userborn's `passwd`, `group`, `shadow`, `subuid`, `subgid` (`services.userborn.passwordFilesLocation`), which keeps uid/gid allocation stable across boots (see [userborn](#userborn)) |
+| `/persist/userborn` (directory) | userborn's `passwd`, `group`, `shadow`, `subuid`, `subgid` (`services.userborn.passwordFilesLocation`), which keeps uid/gid allocation stable across boots (see [userborn](#userborn)) |
 | `/etc/machine-id` (file, `0444`) | A stable machine id (see below) |
-| `/var/lib/sops-nix` (directory, `0700`, `bind = false`) | The sops-nix machine key, read from `/persist` directly (see [secrets.md](secrets.md)) |
+| `/persist/sops-nix` (directory, `0700`, `bind = false`) | The sops-nix machine key, read from `/persist` directly (see [secrets.md](secrets.md)) |
 
 Users themselves are declarative: `users.mutableUsers = false`, with the
 password hashes in sops-nix secrets (see [secrets.md](secrets.md)).
