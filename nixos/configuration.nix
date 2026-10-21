@@ -13,6 +13,7 @@
       ./nvidia.nix
       ./gaming.nix
       ./audirvana.nix
+      ./ollama.nix
       ./mpd.nix
       ./upmpdcli.nix
       ./polkitagent.nix
