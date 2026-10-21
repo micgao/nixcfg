@@ -15,6 +15,7 @@
       ./audirvana.nix
       ./mpd.nix
       ./upmpdcli.nix
+      ./ollama.nix
       ./polkitagent.nix
       ./hermes-agent.nix
       inputs.disko.nixosModules.disko

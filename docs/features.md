@@ -252,6 +252,31 @@ evaluation, compare with upstream's `nix/homeManagerModules.nix`.
 - `nixos/gaming.nix`: Steam with gamescope and MangoHud, gamescope with WSI
   and `cap_sys_nice`.
 
+## Local LLMs
+
+### Ollama
+
+`nixos/ollama.nix`: the Ollama server as a user service, adapted from the
+home-manager module rather than the NixOS `services.ollama`, which runs as
+a system `DynamicUser` with models in `/var/lib/ollama` (wiped at reboot
+here unless persisted). As a user service it runs as `micgao` with
+Ollama's defaults, so models and keys live in `~/.ollama` on the stateful
+`/home`.
+
+- Package `pkgs.ollama-cuda`. With `cudaSupport = true` this is the same
+  derivation as `pkgs.ollama`; naming it makes the CUDA build explicit. It
+  comes from the CUDA binary cache.
+- Listens on `127.0.0.1:11434` only (no firewall opening).
+- `OLLAMA_CONTEXT_LENGTH = 65536`: the Hermes agent refuses contexts under
+  64k tokens, and Ollama's default is lower. A larger context uses more
+  VRAM per loaded model.
+- Starts with the user session (`wantedBy = default.target`). Idle, it holds
+  no VRAM; a model is unloaded 5 minutes after its last request
+  (`OLLAMA_KEEP_ALIVE`).
+- The `ollama` CLI is in `systemPackages` and talks to the service:
+  `ollama pull <model>`, `ollama run <model>`, `ollama ps`. Logs:
+  `journalctl --user -u ollama`.
+
 ## Nix
 
 `nixos/nix.nix`: flakes on, channels off, store auto-optimised, XDG base
