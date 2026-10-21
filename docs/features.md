@@ -24,6 +24,28 @@ branch, modesetting on, VA-API (`videoAcceleration`), no nvidia-settings.
 packages with CUDA where they support it; the CUDA binary cache covers most
 of them.
 
+### nvidia-smi workaround
+
+Since nixpkgs moved to patchelf 0.19, the driver's `bin/` tools
+(`nvidia-smi`, `nvidia-powerd`, the MPS tools) segfault on start: patching
+the interpreter and rpath in one patchelf call leaves a read-only segment
+over `.dynamic` ([nixpkgs#576412](https://github.com/NixOS/nixpkgs/issues/576412),
+[patchelf#674](https://github.com/NixOS/patchelf/issues/674)). The fix,
+[nixpkgs#576397](https://github.com/NixOS/nixpkgs/pull/576397), splits the
+call in two; it was merged to master on 2026-10-21.
+
+Until it reaches `nixos-unstable`, `nvidia.nix` builds a separate
+`nvidia-smi`: it takes the driver's unpatched copy (`origBin/nvidia-smi`),
+re-applies the same rpath and interpreter in two patchelf calls, and puts it
+in `systemPackages` with `hiPrio` so it shadows the broken one. The driver
+package itself, and with it every GL/Vulkan library, is left untouched;
+an earlier attempt that overrode the driver package itself was followed by
+dota2 crashing inside `libnvidia-glcore` at Vulkan init.
+
+Once the pinned nixpkgs contains the fix (detected by the comment it adds
+to `nvidia-x11/builder.sh`), the workaround turns itself off and evaluation
+prints a warning to delete it.
+
 ## Desktop
 
 - Hyprland from its own flake, with its portal.
