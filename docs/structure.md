@@ -17,6 +17,7 @@ nixos/
   nvidia.nix              NVIDIA driver
   gaming.nix              Steam, gamescope
   audirvana.nix           Audirvāna Studio as a user service
+  ollama.nix              Ollama LLM server (CUDA) as a user service
   mpd.nix                 mpd as a socket-activated user service
   upmpdcli.nix            upmpdcli UPnP renderer as a user service
   polkitagent.nix         hyprpolkitagent as a user service
@@ -73,8 +74,7 @@ boot, networking, users, services, programs, security, portals, fonts. See
 There is no home-manager, on purpose. Per-user packages are in
 `users.users.micgao.packages`, and user services are NixOS
 `systemd.user.services`, which land in `/etc/systemd/user` without touching
-`/home` (examples: `audirvana.nix`, `polkitagent.nix`,
-`hermes-agent.nix`).
+`/home` (examples: `audirvana.nix`, `mpd.nix`, `upmpdcli.nix` `ollama.nix`, `polkitagent.nix`).
 
 ## Local packages
 
