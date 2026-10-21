@@ -13,7 +13,8 @@
       ./nvidia.nix
       ./gaming.nix
       ./audirvana.nix
-      ./rygel.nix
+      ./mpd.nix
+      ./upmpdcli.nix
       ./polkitagent.nix
       inputs.disko.nixosModules.disko
       inputs.sops-nix.nixosModules.sops
