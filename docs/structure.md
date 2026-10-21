@@ -17,8 +17,9 @@ nixos/
   nvidia.nix              NVIDIA driver
   gaming.nix              Steam, gamescope
   audirvana.nix           Audirvāna Studio as a user service
-  rygel.nix               Rygel UPnP renderer as a user service
   ollama.nix              Ollama LLM server (CUDA) as a user service
+  mpd.nix                 mpd as a socket-activated user service
+  upmpdcli.nix            upmpdcli UPnP renderer as a user service
   polkitagent.nix         hyprpolkitagent as a user service
 secrets/secrets.yaml      encrypted secrets, recipients in .sops.yaml
 pkgs/
@@ -54,7 +55,9 @@ means building it locally.
 - `overlays.default`: adds every package in `pkgs/by-name` to `pkgs`. The
   system applies it in `nixpkgs.overlays`, so they are plain `pkgs.<name>`.
 - `packages.x86_64-linux`: the same packages, buildable on their own with
-  `nix build .#<name>` (unfree allowed).
+  `nix build .#<name>` (unfree allowed). They are taken from a nixpkgs with
+  the overlay applied, so a local package can depend on another one
+  (`upmpdcli` on `libupnpp` on `libnpupnp`).
 
 ## Module map
 
@@ -67,7 +70,7 @@ boot, networking, users, services, programs, security, portals, fonts. See
 There is no home-manager, on purpose. Per-user packages are in
 `users.users.micgao.packages`, and user services are NixOS
 `systemd.user.services`, which land in `/etc/systemd/user` without touching
-`/home` (examples: `audirvana.nix`, `rygel.nix`, `ollama.nix`, `polkitagent.nix`).
+`/home` (examples: `audirvana.nix`, `mpd.nix`, `upmpdcli.nix` `ollama.nix`, `polkitagent.nix`).
 
 ## Local packages
 
@@ -75,6 +78,8 @@ There is no home-manager, on purpose. Per-user packages are in
 | --- | --- | --- |
 | `audirvana-studio` | Audirvāna Studio, repackaged from its `.deb` | `pkgs/by-name/audirvana-studio/update.sh` (bash via nix-shell) |
 | `unsloth-nix` | Unsloth Desktop, from its GitHub release `.deb`, in an FHS env | `pkgs/by-name/unsloth-nix/update.nu` (nushell) |
+| `upmpdcli` | UPnP renderer for mpd (see [features.md](features.md#upnp-renderer)) | By hand: version and hash in `package.nix` |
+| `libupnpp`, `libnpupnp` | UPnP libraries for `upmpdcli` | By hand, together with `upmpdcli` |
 
 Each script finds the newest upstream version and rewrites the version and
 hash in its `package.nix`.

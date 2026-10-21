@@ -34,13 +34,16 @@
     forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f (import nixpkgs {
       inherit system;
       config.allowUnfree = true;
+      overlays = [ self.overlays.default ];
     }));
   in {
     overlays.default = final: prev: import ./pkgs {
       inherit (prev) lib;
       inherit (final) callPackage;
     };
-    packages = forAllSystems (pkgs: import ./pkgs { inherit (pkgs) lib callPackage; });
+    # Taken from the overlaid pkgs so local packages can depend on each other.
+    packages = forAllSystems (pkgs:
+      nixpkgs.lib.genAttrs (builtins.attrNames (builtins.readDir ./pkgs/by-name)) (name: pkgs.${name}));
     nixosConfigurations.XDDD = nixpkgs.lib.nixosSystem {
       specialArgs = { inherit inputs; };
       modules = [
