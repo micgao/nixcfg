@@ -20,7 +20,6 @@ nixos/
   ollama.nix              Ollama LLM server (CUDA) as a user service
   mpd.nix                 mpd as a socket-activated user service
   upmpdcli.nix            upmpdcli UPnP renderer as a user service
-  ollama.nix              Ollama LLM server (CUDA) as a user service
   polkitagent.nix         hyprpolkitagent as a user service
   hermes-agent.nix        Hermes Agent settings         (see features.md)
   modules/                local modules with options, imported by the file using them
