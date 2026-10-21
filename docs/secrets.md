@@ -49,9 +49,9 @@ nix shell nixpkgs#age nixpkgs#sops nixpkgs#mkpasswd
 # personal key: store keys.txt in the password manager too
 mkdir -p ~/.config/sops/age && age-keygen -o ~/.config/sops/age/keys.txt
 # machine key
-sudo install -d -m 0700 /persist/var/lib/sops-nix
-sudo sh -c 'umask 077; age-keygen -o /persist/var/lib/sops-nix/key.txt'
-sudo age-keygen -y /persist/var/lib/sops-nix/key.txt   # prints its public key
+sudo install -d -m 0700 /persist/sops-nix
+sudo sh -c 'umask 077; age-keygen -o /persist/sops-nix/key.txt'
+sudo age-keygen -y /persist/sops-nix/key.txt   # prints its public key
 ```
 
 Put both public keys in `.sops.yaml`, then create the secrets:
