@@ -138,6 +138,18 @@ Units, started by hand like the audio services (`autoStart = true` adds
 - `hermes-backend`: `hermes dashboard` on `127.0.0.1:9119`, the web UI and
   the backend Hermes Desktop connects to.
 
+Hermes Desktop (`desktop.enable`, Electron, in the app launcher as Hermes)
+is the Home Manager module's `programs.hermes-agent.desktop`, ported the
+same way: its wrapper carries `HERMES_HOME` and `HERMES_MANAGED`, because a
+launcher reads no shell profile. Upstream's NixOS module has no desktop
+option since its state belongs to the `hermes` system user, which a desktop
+session can't share; here the app, CLI and services are all `micgao`.
+`generateSessionToken` makes the setup unit write a random token to
+`~/.hermes/dashboard-token` once; the backend reads it at start and the app
+presents it, so the app attaches to the running `hermes-backend` and shares
+its sessions. The launcher starts `hermes-backend` (and so the setup unit)
+first; if the token is still unreadable it starts a backend of its own.
+
 ```sh
 systemctl --user start hermes-agent hermes-backend
 systemctl --user restart hermes-agent   # after a rebuild that changed settings

@@ -8,6 +8,8 @@
     user = "micgao";
     gateway.enable = true;
     backend.mode = "dashboard";
+    generateSessionToken = true;
+    desktop.enable = true;
     settings = {
       model = {
         provider = "custom";
