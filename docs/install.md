@@ -54,8 +54,8 @@ first. Do it from the NixOS unstable minimal ISO, booted in UEFI mode.
    in (see [secrets.md](secrets.md)). Either restore the old one, or make
    a new one and re-encrypt with the personal key first:
    ```sh
-   sudo install -d -m 0700 /mnt/persist/var/lib/sops-nix
-   sudo install -m 0600 key.txt /mnt/persist/var/lib/sops-nix/key.txt
+   sudo install -d -m 0700 /mnt/persist/sops-nix
+   sudo install -m 0600 key.txt /mnt/persist/sops-nix/key.txt
    ```
 6. Reboot. `/` is wiped on this first boot like any other, which is fine:
    the system lives in `/nix` and the bootloader in `/boot`.

@@ -3,7 +3,7 @@
   sops = {
     defaultSopsFile = ../secrets/secrets.yaml;
     age = {
-      keyFile = "/persist/var/lib/sops-nix/key.txt";
+      keyFile = "/persist/sops-nix/key.txt";
       sshKeyPaths = [ ];
     };
     gnupg.sshKeyPaths = [ ];
@@ -12,8 +12,4 @@
       "passwords/micgao".neededForUsers = true;
     };
   };
-
-  persist.directories = [
-    { path = "/var/lib/sops-nix"; mode = "0700"; bind = false; }
-  ];
 }
