@@ -18,4 +18,11 @@
       toolsets = [ "all" ];
     };
   };
+
+  systemd.user.services = {
+    hermes-agent.wants = [ "ollama.service" ];
+    hermes-agent.after = [ "ollama.service" ];
+    hermes-backend.wants = [ "ollama.service" ];
+    hermes-backend.after = [ "ollama.service" ];
+  };
 }

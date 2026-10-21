@@ -152,7 +152,9 @@ change settings here.
 The model is local Ollama through its OpenAI API
 (`http://127.0.0.1:11434/v1`), so no API key is needed. Hermes refuses
 contexts under 64k tokens and Ollama defaults lower, so Ollama needs
-`OLLAMA_CONTEXT_LENGTH=65536` (or a Modelfile with `num_ctx`).
+`OLLAMA_CONTEXT_LENGTH=65536` (or a Modelfile with `num_ctx`). Both Hermes
+units `Want` and order after the `ollama` user service, which starts it with
+them. The model is pulled once by hand: `ollama pull qwen3-coder:30b`.
 
 ### API keys
 
