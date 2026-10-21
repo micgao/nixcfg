@@ -13,7 +13,8 @@
       ./nvidia.nix
       ./gaming.nix
       ./audirvana.nix
-      ./rygel.nix
+      ./mpd.nix
+      ./upmpdcli.nix
       ./polkitagent.nix
       ./hermes-agent.nix
       inputs.disko.nixosModules.disko

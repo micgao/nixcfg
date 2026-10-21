@@ -71,17 +71,60 @@ the source, quantum 1024 (512 to 8192).
   `cap_sys_nice`. Its remote and UPnP ports (30800, 30801) are fixed through
   a generated `adminconfig.json` and opened in the firewall. Avahi publishes
   it on the network.
-- `nixos/rygel.nix`: a Rygel UPnP renderer (port 30802, SSDP on UDP 1900) so
-  Audirvāna can play to this machine through PipeWire, keeping the DAC shared
-  with desktop audio. Only the Playbin plugin is loaded, because Rygel's
-  bundled example server plugins crash at startup. Also started by hand.
+
+### Music Player Daemon
+
+`nixos/mpd.nix` runs mpd as a user service, adapted from home-manager's
+`services.mpd` (the NixOS `services.mpd` module is a system service, which
+this config avoids). The config is generated in the store and passed on the
+command line, so nothing is written to `~/.config`.
+
+- Music in `~/Music`; database, state, stickers and playlists in
+  `~/.local/state/mpd` (the unit's `StateDirectory`, created by systemd).
+- Output to PipeWire, so it shares the DAC with desktop audio.
+- Socket-activated: `mpd.socket` listens on `127.0.0.1:6600` from login, and
+  the first client starts `mpd.service`. Not reachable from the network; the
+  port is not in the firewall, and zeroconf publishing is off.
+
+### UPnP renderer
+
+`nixos/upmpdcli.nix` runs upmpdcli, a UPnP AV and OpenHome renderer that
+hands playback to mpd, so Audirvāna can play to this machine. It appears
+as "XDDD-UPnP/AV", a plain UPnP AV renderer, which is what Audirvāna
+looks for. OpenHome is off (`openhome = 0`): only OpenHome apps (Kazoo,
+BubbleUPnP, Lumin) use it, and it adds a playlist, radio and a
+streaming-credentials service that aren't needed here.
+
+UPnP has no authentication: while upmpdcli runs, anything on the network can
+control playback and make mpd fetch any HTTP URL. To limit that, port 30802
+(UPnP) and UDP 1900 (SSDP) are open only on Wi-Fi interfaces
+(`networking.firewall.interfaces."wl+"`, an iptables wildcard; switching the
+firewall to nftables needs the exact interface name instead), since the
+Audirvāna remote on the phone always reaches it over Wi-Fi. Nothing here
+does UPnP port mapping on the router (IGD).
+
+It is started by hand like Audirvāna (`systemctl --user start upmpdcli`);
+starting it pulls in `mpd.socket`. Its cache (`~/.cache/upmpdcli`) is where
+upmpdcli puts it when not run as root.
+
+It replaced Rygel (2026-10-21), whose bundled server plugins crashed and
+which needed a hand-picked plugin directory.
+
+upmpdcli and its two libraries are local packages (`upmpdcli`, `libupnpp`,
+`libnpupnp`); nixpkgs has none of them. They are built from the release
+tarballs. Upstream (lesbonscomptes.com, framagit.org/medoc92) was
+unreachable or under construction when packaged, so each `fetchurl` tries
+OpenWrt's source mirror first (upstream first made builds hang retrying)
+and upstream second; the hashes match the ones OpenWrt and
+Homebrew publish. The GitHub repo `triplem/upmpdcli` is the old autotools
+tree and not used.
 
 ## Networking
 
 iwd handles Wi-Fi and IP configuration itself (dhcpcd off, no
 NetworkManager), with MAC randomization `once`. systemd-resolved for DNS.
 Saved networks are not persisted, so Wi-Fi is reconnected after each reboot.
-The firewall is on. The only openings are the audio ports above and mDNS
+The firewall is on. The only openings are the audio ports above (upmpdcli's on Wi-Fi only) and mDNS
 (UDP 5353, from `services.avahi.openFirewall` in `audirvana.nix`).
 Bluetooth is not enabled.
 
