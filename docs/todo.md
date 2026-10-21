@@ -5,6 +5,13 @@ what was decided, so later readers know why things are the way they are.
 
 ## TODO
 
+### Drop the nvidia-smi workaround
+
+When `nix flake update nixpkgs` brings in nixpkgs#576397, evaluation warns;
+then delete `nvidia-smi`, `upstreamFixed` and the two lines using them from
+`nixos/nvidia.nix`, and the section in
+[features.md](features.md#nvidia-smi-workaround).
+
 ### Backups for `/home` and `/persist`
 
 Today there are none, and the RAID0 means one dead Samsung loses `/home`,
