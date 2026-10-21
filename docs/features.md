@@ -71,10 +71,41 @@ the source, quantum 1024 (512 to 8192).
   `cap_sys_nice`. Its remote and UPnP ports (30800, 30801) are fixed through
   a generated `adminconfig.json` and opened in the firewall. Avahi publishes
   it on the network.
-- `nixos/rygel.nix`: a Rygel UPnP renderer (port 30802, SSDP on UDP 1900) so
-  Audirvāna can play to this machine through PipeWire, keeping the DAC shared
-  with desktop audio. Only the Playbin plugin is loaded, because Rygel's
-  bundled example server plugins crash at startup. Also started by hand.
+
+### Music Player Daemon
+
+`nixos/mpd.nix` runs mpd as a user service, adapted from home-manager's
+`services.mpd` (the NixOS `services.mpd` module is a system service, which
+this config avoids). The config is generated in the store and passed on the
+command line, so nothing is written to `~/.config`.
+
+- Music in `~/Music`; database, state, stickers and playlists in
+  `~/.local/state/mpd` (the unit's `StateDirectory`, created by systemd).
+- Output to PipeWire, so it shares the DAC with desktop audio.
+- Socket-activated: `mpd.socket` listens on `127.0.0.1:6600` from login, and
+  the first client starts `mpd.service`. Not reachable from the network; the
+  port is not in the firewall, and zeroconf publishing is off.
+
+### UPnP renderer
+
+`nixos/upmpdcli.nix` runs upmpdcli, a UPnP AV and OpenHome renderer that
+hands playback to mpd, so Audirvāna (or any UPnP control point) can play to
+this machine. It shows up twice: "XDDD" (OpenHome) and "XDDD-UPnP/AV"
+(plain UPnP AV, what Audirvāna uses). Port 30802 for UPnP and UDP 1900 for SSDP are open.
+It is started by hand like Audirvāna (`systemctl --user start upmpdcli`);
+starting it pulls in `mpd.socket`. Its cache (`~/.cache/upmpdcli`) is where
+upmpdcli puts it when not run as root.
+
+It replaced Rygel (2026-10-21), whose bundled server plugins crashed and
+which needed a hand-picked plugin directory.
+
+upmpdcli and its two libraries are local packages (`upmpdcli`, `libupnpp`,
+`libnpupnp`); nixpkgs has none of them. They are built from the release
+tarballs. Upstream (lesbonscomptes.com, framagit.org/medoc92) was
+unreachable or under construction when packaged, so each `fetchurl` also
+lists OpenWrt's source mirror; the hashes match the ones OpenWrt and
+Homebrew publish. The GitHub repo `triplem/upmpdcli` is the old autotools
+tree and not used.
 
 ## Networking
 

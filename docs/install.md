@@ -130,7 +130,7 @@ What is tied to this machine, and where:
 | initrd drivers | `boot.initrd.availableKernelModules` in `hardware-configuration.nix` | New motherboard or storage controller. Regenerate with `nixos-generate-config --show-hardware-config --no-filesystems` and merge by hand; keep filesystems out, disko owns them. |
 | NVIDIA | `nixos/nvidia.nix`, the `nvidia*` modules in `boot.initrd.kernelModules`, `services.xserver.videoDrivers`, `nixpkgs.config.cudaSupport` (all in `configuration.nix`), `nixos/cachix/cuda.nix` | A non-NVIDIA GPU: drop `nvidia.nix` from `imports`, the modules, the video driver, `cudaSupport` (which otherwise rebuilds a lot of packages with CUDA) and the CUDA cache file. For AMD, put `amdgpu` in `boot.initrd.kernelModules` for early KMS and `videoDrivers = [ "amdgpu" ]`. |
 | Hostname | `networking.hostName` and `nixosConfigurations.XDDD` in `flake.nix` | Optional. Keep them equal so `--flake .` keeps working. |
-| Audio ports | `nixos/audirvana.nix`, `nixos/rygel.nix` | Only if the network setup changes. |
+| Audio ports | `nixos/audirvana.nix`, `nixos/upmpdcli.nix` | Only if the network setup changes. |
 
 After changes, check the config builds before touching the new machine:
 
