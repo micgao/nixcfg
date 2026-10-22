@@ -11,12 +11,12 @@
     generateSessionToken = true;
     desktop.enable = true;
     settings = {
-      model = {
-        provider = "custom";
-        base_url = "http://127.0.0.1:11434/v1";
-        default = "qwen3-coder:30b";
-        context_length = 65536;
-      };
+      # model = {
+      #   provider = "custom";
+      #   base_url = "http://127.0.0.1:11434/v1";
+      #   default = "qwen3-coder:30b";
+      #   context_length = 65536;
+      # };
       toolsets = [ "all" ];
     };
   };

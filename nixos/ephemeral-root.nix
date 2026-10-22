@@ -34,13 +34,27 @@ in
   persist = {
     directories = [
       { path = "/var/log"; }
-      { path = "/root"; mode = "0700"; }
-      { path = "/userborn"; bind = false; }
-      { path = "/sops-nix"; mode = "0700"; bind = false; }
+      {
+        path = "/root";
+        mode = "0700";
+      }
+      {
+        path = "/userborn";
+        bind = false;
+      }
+      {
+        path = "/sops-nix";
+        mode = "0700";
+        bind = false;
+      }
     ];
     # See docs/storage.md#machine-id-first-boot
     files = [
-      { path = "/etc/machine-id"; content = "uninitialized\n"; mode = "0444"; }
+      {
+        path = "/etc/machine-id";
+        content = "uninitialized\n";
+        mode = "0444";
+      }
     ];
   };
 
@@ -57,7 +71,10 @@ in
   };
 
   systemd.services.systemd-machine-id-commit.unitConfig = {
-    ConditionFirstBoot = [ "" "true" ];
+    ConditionFirstBoot = [
+      ""
+      "true"
+    ];
     ConditionPathIsMountPoint = "/etc/machine-id";
   };
 

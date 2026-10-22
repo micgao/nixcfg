@@ -3,15 +3,14 @@
   stdenv,
   cacert,
   buildFHSEnv,
-  nix-update-script,
   fetchurl,
   dpkg,
   glib-networking,
 }:
 
 let
-  version = "0.1.908-beta";
-  hash ="sha256-fKaxiva0JTkcBkcAzuWLuIKcZIIEwHjRXZsXPBYASaY="; 
+  version = "0.1.909-beta";
+  hash = "sha256-LEaRfuLaSxdAj8iY3ms28UlkESxl/BmHNrO7v1i7YHY=";
 
   unsloth-desktop-unwrapped = stdenv.mkDerivation {
     pname = "unsloth-desktop-unwrapped";

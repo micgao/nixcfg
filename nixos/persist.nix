@@ -100,14 +100,17 @@ in
 
     boot.initrd.systemd = {
       tmpfiles.settings.persist =
-        lib.listToAttrs (
-          map (f: lib.nameValuePair (store (dirOf f.path)) { d.mode = "0755"; }) cfg.files
-        )
+        lib.listToAttrs (map (f: lib.nameValuePair (store (dirOf f.path)) { d.mode = "0755"; }) cfg.files)
         // lib.listToAttrs (map (d: lib.nameValuePair (store d.path) { d = owner d; }) cfg.directories)
         // lib.listToAttrs (
-          map (f: lib.nameValuePair (store f.path) {
-            f = owner f // { argument = f.content; };
-          }) cfg.files
+          map (
+            f:
+            lib.nameValuePair (store f.path) {
+              f = owner f // {
+                argument = f.content;
+              };
+            }
+          ) cfg.files
         );
 
       mounts = map mkBind (lib.filter (d: d.bind) cfg.directories ++ cfg.files);

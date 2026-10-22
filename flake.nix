@@ -27,29 +27,58 @@
     firefox-nightly.url = "github:nix-community/flake-firefox-nightly";
     claude-desktop.url = "github:patrickjaja/claude-desktop-extra";
     hermes-agent.url = "github:NousResearch/hermes-agent";
+    pi.url = "github:earendil-works/pi";
   };
 
-  outputs = { self, nixpkgs, ... }@inputs:
-  let
-    systems = [ "x86_64-linux" ];
-    forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f (import nixpkgs {
-      inherit system;
-      config.allowUnfree = true;
-      overlays = [ self.overlays.default ];
-    }));
-  in {
-    overlays.default = final: prev: import ./pkgs {
-      inherit (prev) lib;
-      inherit (final) callPackage;
+  outputs =
+    { self, nixpkgs, ... }@inputs:
+    let
+      systems = [ "x86_64-linux" ];
+      forAllSystems =
+        f:
+        nixpkgs.lib.genAttrs systems (
+          system:
+          f (
+            import nixpkgs {
+              inherit system;
+              config.allowUnfree = true;
+              overlays = [ self.overlays.default ];
+            }
+          )
+        );
+      pkgs = import nixpkgs {
+        system = "x86_64-linux";
+        config.allowUnfree = true;
+      };
+    in
+    {
+      overlays.default =
+        final: prev:
+        import ./pkgs {
+          inherit (prev) lib;
+          inherit (final) callPackage;
+        };
+      formatter.x86_64-linux = pkgs.nixfmt-tree;
+      devShells.x86_64-linux.default = pkgs.mkShell {
+        buildInputs = with pkgs; [
+          git
+          nixos-rebuild
+          nixd
+          nixfmt-tree
+          nh
+          sops
+          age
+        ];
+      };
+      packages = forAllSystems (
+        pkgs:
+        nixpkgs.lib.genAttrs (builtins.attrNames (builtins.readDir ./pkgs/by-name)) (name: pkgs.${name})
+      );
+      nixosConfigurations.XDDD = nixpkgs.lib.nixosSystem {
+        specialArgs = { inherit inputs; };
+        modules = [
+          ./nixos/configuration.nix
+        ];
+      };
     };
-    # Taken from the overlaid pkgs so local packages can depend on each other.
-    packages = forAllSystems (pkgs:
-      nixpkgs.lib.genAttrs (builtins.attrNames (builtins.readDir ./pkgs/by-name)) (name: pkgs.${name}));
-    nixosConfigurations.XDDD = nixpkgs.lib.nixosSystem {
-      specialArgs = { inherit inputs; };
-      modules = [
-        ./nixos/configuration.nix
-      ];
-    };
-  };
 }

@@ -1,29 +1,34 @@
-{ inputs, config, lib, pkgs, ... }:
+{
+  inputs,
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
-  imports =
-    [
-      ./hardware-configuration.nix
-      ./disko-config.nix
-      ./disko-ephemeral.nix
-      ./ephemeral-root.nix
-      ./secrets.nix
-      ./cachix.nix
-      ./nix.nix
-      ./nvidia.nix
-      ./gaming.nix
-      ./audirvana.nix
-      ./ollama.nix
-      ./mpd.nix
-      ./upmpdcli.nix
-      ./polkitagent.nix
-      ./hermes-agent.nix
-      inputs.disko.nixosModules.disko
-      inputs.sops-nix.nixosModules.sops
-      inputs.nix-index-database.nixosModules.default
-      inputs.hyprland.nixosModules.default
-      inputs.helium.nixosModules.default
-    ];
+  imports = [
+    ./hardware-configuration.nix
+    ./disko-config.nix
+    ./disko-ephemeral.nix
+    ./ephemeral-root.nix
+    ./secrets.nix
+    ./cachix.nix
+    ./nix.nix
+    ./nvidia.nix
+    ./gaming.nix
+    ./audirvana.nix
+    ./ollama.nix
+    ./mpd.nix
+    ./upmpdcli.nix
+    ./polkitagent.nix
+    ./hermes-agent.nix
+    inputs.disko.nixosModules.disko
+    inputs.sops-nix.nixosModules.sops
+    inputs.nix-index-database.nixosModules.default
+    inputs.hyprland.nixosModules.default
+    inputs.helium.nixosModules.default
+  ];
   boot = {
     kernelPackages = pkgs.linuxPackages_latest;
     loader = {
@@ -82,10 +87,10 @@
     wireless.iwd = {
       enable = true;
       settings = {
-      	General = {
+        General = {
           EnableNetworkConfiguration = true;
-	  AddressRandomization = "once";
-	};
+          AddressRandomization = "once";
+        };
       };
     };
     extraHosts = ''
@@ -124,15 +129,16 @@
           inputs.ghostty.packages.${pkgs.stdenv.hostPlatform.system}.default
           inputs.fsel.packages.${pkgs.stdenv.hostPlatform.system}.default
           inputs.claude-desktop.packages.${pkgs.stdenv.hostPlatform.system}.claude-desktop
+	  inputs.pi.packages.${pkgs.stdenv.hostPlatform.system}.pi
           unsloth-nix
-	  claude-code
-	  passt
-	  herdr
+          claude-code
+          passt
+          herdr
           kitty
-	  zed-editor
-	  discord
-	  protonplus
-	  gitui
+          zed-editor
+          discord
+          protonplus
+          gitui
           wiremix
           obsidian
           feather
@@ -142,7 +148,7 @@
           ripgrep
           fzf
           fd
-	  jq
+          jq
           bottom
           procs
           ov
@@ -205,7 +211,18 @@
             "context-properties" = {
               cpu.zero.denormals = true;
               default.clock.rate = 48000;
-              default.clock.allowed-rates = [ 44100 48000 88200 96000 176400 192000 352800 384000 705600 768000 ];
+              default.clock.allowed-rates = [
+                44100
+                48000
+                88200
+                96000
+                176400
+                192000
+                352800
+                384000
+                705600
+                768000
+              ];
               default.clock.quantum = 1024;
               default.clock.min-quantum = 512;
               default.clock.max-quantum = 8192;
@@ -236,7 +253,7 @@
         sleep_interval = 10;
       };
       recommend = {
-        latency-performance = {};
+        latency-performance = { };
       };
       ppdSettings = {
         main = {
@@ -259,6 +276,7 @@
 
   programs = {
     nano.enable = false;
+    nh.enable = true;
     zsh.enable = true;
     nushell.enable = true;
     ssh.startAgent = true;
@@ -282,7 +300,7 @@
         "--enable-features=WaylandLinuxDrmSyncobj"
       ];
     };
-    firefox =  {
+    firefox = {
       enable = true;
       package = inputs.firefox-nightly.packages.${pkgs.stdenv.hostPlatform.system}.firefox-nightly-bin;
     };
@@ -295,7 +313,8 @@
     hyprland = {
       enable = true;
       package = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.hyprland;
-      portalPackage = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.xdg-desktop-portal-hyprland;
+      portalPackage =
+        inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.xdg-desktop-portal-hyprland;
     };
     yazi = {
       enable = true;
@@ -336,9 +355,11 @@
   };
 
   environment = {
-    variables = {
-      EDITOR = "nvim";
-      PAGER = "ov";
+    sessionVariables = {
+      XDG_CACHE_HOME = "$HOME/.cache";
+      XDG_CONFIG_HOME = "$HOME/.config";
+      XDG_DATA_HOME = "$HOME/.local/share";
+      XDG_STATE_HOME = "$HOME/.local/state";
     };
     shells = with pkgs; [
       zsh
@@ -361,12 +382,15 @@
       ];
       config = {
         common = {
-          default = ["gtk"];
+          default = [ "gtk" ];
           "org.freedesktop.impl.portal.FileChooser" = "termfilechooser";
           "org.freedesktop.impl.portal.Secret" = "oo7-portal";
         };
         hyprland = {
-          default = ["hyprland" "gtk"];
+          default = [
+            "hyprland"
+            "gtk"
+          ];
           "org.freedesktop.impl.portal.FileChooser" = "termfilechooser";
           "org.freedesktop.impl.portal.Secret" = "oo7-portal";
         };

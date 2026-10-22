@@ -1,11 +1,18 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   package = pkgs.audirvana-studio;
   remoteServerPort = 30800;
   upnpServerPort = 30801;
-  adminConfig = pkgs.writeText "audirvana-adminconfig.json" (builtins.toJSON {
-    inherit remoteServerPort upnpServerPort;
-  });
+  adminConfig = pkgs.writeText "audirvana-adminconfig.json" (
+    builtins.toJSON {
+      inherit remoteServerPort upnpServerPort;
+    }
+  );
 in
 {
   environment.systemPackages = [ package ];
@@ -38,5 +45,8 @@ in
     };
   };
 
-  networking.firewall.allowedTCPPorts = [ remoteServerPort upnpServerPort ];
+  networking.firewall.allowedTCPPorts = [
+    remoteServerPort
+    upnpServerPort
+  ];
 }

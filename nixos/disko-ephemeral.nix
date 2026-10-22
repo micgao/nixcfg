@@ -15,7 +15,11 @@
                 subvolumes = {
                   "root" = {
                     mountpoint = "/";
-                    mountOptions = [ "compress=zstd" "noatime" "ssd" ];
+                    mountOptions = [
+                      "compress=zstd"
+                      "noatime"
+                      "ssd"
+                    ];
                   };
                 };
               };

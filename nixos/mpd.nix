@@ -1,13 +1,18 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   # see docs/features.md#music-player-daemon
   port = 6600;
   mpdConfig = pkgs.writeText "mpd.conf" ''
-    music_directory    "~/Music"
-    playlist_directory "~/.local/state/mpd/playlists"
-    db_file            "~/.local/state/mpd/database"
-    state_file         "~/.local/state/mpd/state"
-    sticker_file       "~/.local/state/mpd/sticker.sql"
+    music_directory    "$HOME/.media/music"
+    playlist_directory "$XDG_STATE_HOME/mpd/playlists"
+    db_file            "$XDG_STATE_HOME/mpd/database"
+    state_file         "$XDG_STATE_HOME/mpd/state"
+    sticker_file       "$XDG_STATE_HOME/mpd/sticker.sql"
 
     bind_to_address    "127.0.0.1"
     port               "${toString port}"
@@ -30,7 +35,10 @@ in
     serviceConfig = {
       Type = "notify";
       ExecStart = "${lib.getExe pkgs.mpd} --systemd ${mpdConfig}";
-      StateDirectory = [ "mpd" "mpd/playlists" ];
+      StateDirectory = [
+        "mpd"
+        "mpd/playlists"
+      ];
       Restart = "on-failure";
     };
   };
