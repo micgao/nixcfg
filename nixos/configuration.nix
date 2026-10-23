@@ -129,7 +129,7 @@
           inputs.ghostty.packages.${pkgs.stdenv.hostPlatform.system}.default
           inputs.fsel.packages.${pkgs.stdenv.hostPlatform.system}.default
           inputs.claude-desktop.packages.${pkgs.stdenv.hostPlatform.system}.claude-desktop
-	  inputs.pi.packages.${pkgs.stdenv.hostPlatform.system}.pi
+          inputs.pi.packages.${pkgs.stdenv.hostPlatform.system}.pi
           unsloth-nix
           claude-code
           passt
@@ -208,10 +208,10 @@
       extraConfig = {
         pipewire = {
           "50-hq-audio" = {
-            "context-properties" = {
-              cpu.zero.denormals = true;
-              default.clock.rate = 48000;
-              default.clock.allowed-rates = [
+            "context.properties" = {
+              "cpu.zero.denormals" = true;
+              "default.clock.rate" = 48000;
+              "default.clock.allowed-rates" = [
                 44100
                 48000
                 88200
@@ -223,11 +223,11 @@
                 705600
                 768000
               ];
-              default.clock.quantum = 1024;
-              default.clock.min-quantum = 512;
-              default.clock.max-quantum = 8192;
-              settings.check-quantum = true;
-              settings.check-rate = true;
+              "default.clock.quantum" = 1024;
+              "default.clock.min-quantum" = 512;
+              "default.clock.max-quantum" = 8192;
+              "settings.check-quantum" = true;
+              "settings.check-rate" = true;
             };
           };
         };
@@ -376,7 +376,6 @@
       enable = true;
       xdgOpenUsePortal = true;
       extraPortals = with pkgs; [
-        xdg-desktop-portal
         xdg-desktop-portal-gtk
         xdg-desktop-portal-termfilechooser
       ];
