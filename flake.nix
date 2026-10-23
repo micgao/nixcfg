@@ -46,10 +46,6 @@
             }
           )
         );
-      pkgs = import nixpkgs {
-        system = "x86_64-linux";
-        config.allowUnfree = true;
-      };
     in
     {
       overlays.default =
@@ -58,18 +54,7 @@
           inherit (prev) lib;
           inherit (final) callPackage;
         };
-      formatter.x86_64-linux = pkgs.nixfmt-tree;
-      devShells.x86_64-linux.default = pkgs.mkShell {
-        buildInputs = with pkgs; [
-          git
-          nixos-rebuild
-          nixd
-          nixfmt-tree
-          nh
-          sops
-          age
-        ];
-      };
+      formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
       packages = forAllSystems (
         pkgs:
         nixpkgs.lib.genAttrs (builtins.attrNames (builtins.readDir ./pkgs/by-name)) (name: pkgs.${name})

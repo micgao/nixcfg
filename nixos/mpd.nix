@@ -8,7 +8,7 @@ let
   # see docs/features.md#music-player-daemon
   port = 6600;
   mpdConfig = pkgs.writeText "mpd.conf" ''
-    music_directory    "$HOME/.media/music"
+    music_directory    "~/.media/music"
     playlist_directory "~/.local/state/mpd/playlists"
     db_file            "~/.local/state/mpd/database"
     state_file         "~/.local/state/mpd/state"

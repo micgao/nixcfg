@@ -6,6 +6,10 @@
   ...
 }:
 
+let
+  system = pkgs.stdenv.hostPlatform.system;
+in
+
 {
   imports = [
     ./hardware-configuration.nix
@@ -23,6 +27,7 @@
     ./upmpdcli.nix
     ./polkitagent.nix
     ./hermes-agent.nix
+    ./zram.nix
     inputs.disko.nixosModules.disko
     inputs.sops-nix.nixosModules.sops
     inputs.nix-index-database.nixosModules.default
@@ -120,16 +125,15 @@
           "audio"
           "i2c"
           "rtkit"
-          "plugdev"
           "input"
           "kvm"
         ];
         packages = with pkgs; [
-          inputs.wezterm.packages.${pkgs.stdenv.hostPlatform.system}.default
-          inputs.ghostty.packages.${pkgs.stdenv.hostPlatform.system}.default
-          inputs.fsel.packages.${pkgs.stdenv.hostPlatform.system}.default
-          inputs.claude-desktop.packages.${pkgs.stdenv.hostPlatform.system}.claude-desktop
-          inputs.pi.packages.${pkgs.stdenv.hostPlatform.system}.pi
+          inputs.wezterm.packages.system.default
+          inputs.ghostty.packages.system.default
+          inputs.fsel.packages.system.default
+          inputs.claude-desktop.packages.system.claude-desktop
+          inputs.pi.packages.system.pi
           unsloth-nix
           claude-code
           passt
@@ -302,23 +306,22 @@
     };
     firefox = {
       enable = true;
-      package = inputs.firefox-nightly.packages.${pkgs.stdenv.hostPlatform.system}.firefox-nightly-bin;
+      package = inputs.firefox-nightly.packages.system.hostPlatform.system.firefox-nightly-bin;
     };
     neovim = {
       enable = true;
-      package = inputs.neovim.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      package = inputs.neovim.packages.system.default;
       defaultEditor = true;
       viAlias = true;
     };
     hyprland = {
       enable = true;
-      package = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.hyprland;
-      portalPackage =
-        inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.xdg-desktop-portal-hyprland;
+      package = inputs.hyprland.packages.system.hyprland;
+      portalPackage = inputs.hyprland.packages.system.xdg-desktop-portal-hyprland;
     };
     yazi = {
       enable = true;
-      package = inputs.yazi.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      package = inputs.yazi.packages.system.default;
     };
     dconf.enable = true;
     virt-manager.enable = true;
