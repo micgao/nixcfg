@@ -1,45 +1,63 @@
 # nixcfg docs
 
-The NixOS flake for one desktop, `XDDD`. These docs are written for its
-owner and for AI agents working in the repo. The GitHub copy is mainly a
-backup for reinstalling.
+The NixOS flake for one desktop, `XDDD`. Rules for working in the repo are in
+[`AGENTS.md`](../AGENTS.md).
 
-## Philosophy
+Stateful `/home`, stateless system: `/` is recreated empty on every boot, and
+system state survives only when it is listed on purpose. Exceptions are made
+where losing the state costs real functionality (saved Wi-Fi networks, for
+example, are not kept). There is no home-manager: nothing here writes to
+`/home`, and user services are NixOS `systemd.user.services`.
 
-Stateful `/home`, stateless system. `/` is recreated empty on every boot,
-and system state survives only when it is listed on purpose (see
-[storage.md](storage.md)). Exceptions are made where losing the state costs
-real functionality, not by default: saved Wi-Fi networks, for example, are
-not kept.
+These docs explain what the code can't: why things are the way they are, and
+the procedures around it. For *what* is enabled, read the code.
 
-Following from that, there is no home-manager. Nothing in this repo writes
-to `/home`; user services are NixOS `systemd.user.services` in
-`/etc/systemd/user`.
+- [storage.md](storage.md): disks, the ephemeral root, persistence
+- [features.md](features.md): the non-obvious parts (NVIDIA, audio, Hermes, Ollama)
+- [secrets.md](secrets.md): sops-nix keys and adding a secret
+- [install.md](install.md): reinstalling, moving disks, new hardware
+- [todo.md](todo.md): open work and past decisions
 
-## Working in this repo (agents)
+## Layout
 
-- Any `nix` or `nixos-rebuild` command is fine to run. `switch` and `boot`
-  need the wheel password, so when you can't run them, give the exact
-  command for the owner to run.
-- Never run `disko`, or any other command that changes disks (partitioning,
-  `mkfs`, `btrfs subvolume` create/delete), without asking first.
-- Check a change before calling it done:
-  `nix build .#nixosConfigurations.XDDD.config.system.build.toplevel`, or at
-  least `nix flake check`. There are no tests or formatter.
-- Changes that run in the initrd (`persist` entries, `wipe-root`, kernel,
-  NVIDIA) need `nixos-rebuild boot` and a reboot to take effect.
-- New system state that has to survive a reboot needs a `persist` entry;
-  otherwise assume it is wiped, and say so if that matters.
-- Explanations belong in these docs, not in long code comments. Code keeps
-  at most a one-line pointer like `# see docs/storage.md#…`. When a change
-  makes a doc wrong, fix the doc in the same commit.
-- Ideas and unfinished work go in [todo.md](todo.md).
+```
+flake.nix                 inputs, overlay, packages, nixosConfigurations.XDDD
+nixos/
+  configuration.nix       root module: imports everything below, most settings
+  hardware-configuration.nix
+  disko-config.nix        Samsung RAID0 + ESP
+  disko-ephemeral.nix     SK Hynix, holds /
+  ephemeral-root.nix      wipe / at boot, what persists
+  persist.nix             the local `persist` module
+  secrets.nix             sops-nix
+  nix.nix, cachix.nix     nix settings; cachix/*.nix is one file per cache, auto-imported
+  nvidia.nix, gaming.nix
+  audirvana.nix, mpd.nix, upmpdcli.nix, ollama.nix, polkitagent.nix   user services
+  hermes-agent.nix        settings; modules/hermes-agent.nix is the module
+secrets/secrets.yaml      encrypted, recipients in .sops.yaml
+pkgs/by-name/<name>/package.nix   local packages, auto-discovered
+```
 
-## Pages
+All flake inputs reach modules as `inputs` (`specialArgs`). Most inputs don't
+follow nixpkgs on purpose: with their own nixpkgs their binary caches hit;
+following ours usually means building them locally.
 
-- [structure.md](structure.md): flake inputs and outputs, module map, how to add things
-- [features.md](features.md): what the system does, by area
-- [storage.md](storage.md): disks, partitioning, the ephemeral root, persistence
-- [secrets.md](secrets.md): sops-nix, keys, adding a secret
-- [install.md](install.md): rebuilding, installing, moving disks, adapting to new hardware
-- [todo.md](todo.md): TODOs and ideas
+`overlays.default` adds every `pkgs/by-name` package as `pkgs.<name>`, and
+`packages.x86_64-linux` exposes them for `nix build .#<name>`. Both use a
+nixpkgs with the overlay applied, so local packages can depend on each other
+(`upmpdcli` → `libupnpp` → `libnpupnp`). `audirvana-studio` and `unsloth-nix`
+have an update script next to their `package.nix`; the UPnP packages are
+bumped by hand.
+
+## Adding things
+
+| To add | Do |
+| --- | --- |
+| A module | `nixos/<name>.nix`, added to `imports` in `configuration.nix` |
+| A package | `users.users.micgao.packages` (user tools), `environment.systemPackages` (system), or `programs.<name>.enable` |
+| A local package | `pkgs/by-name/<name>/package.nix`; it becomes `pkgs.<name>` |
+| A package from a flake | New input, then `inputs.<name>.packages.${pkgs.stdenv.hostPlatform.system}.<pkg>` |
+| A binary cache | A file in `nixos/cachix/` with `substituters` and `trusted-public-keys` |
+| A user service | `systemd.user.services.<name>` in a module, not a unit in `/home` |
+| State that survives reboot | A `persist` entry ([storage.md](storage.md#adding-a-persisted-path)) |
+| A firewall port | In the module that needs it |

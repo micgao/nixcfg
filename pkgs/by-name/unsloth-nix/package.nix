@@ -14,11 +14,11 @@ let
 
   unsloth-desktop-unwrapped = stdenv.mkDerivation {
     pname = "unsloth-desktop-unwrapped";
-    inherit version hash;
+    inherit version;
 
     src = fetchurl {
       url = "https://github.com/unslothai/unsloth/releases/download/v${version}/Unsloth-Desktop-Ubuntu.deb";
-      hash = hash;
+      inherit hash;
     };
 
     nativeBuildInputs = [ dpkg ];
@@ -45,7 +45,7 @@ let
 in
 buildFHSEnv {
   pname = "unsloth-desktop";
-  inherit version hash;
+  inherit version;
 
   includeClosures = true;
 

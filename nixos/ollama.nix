@@ -7,14 +7,11 @@ in
 {
   environment.systemPackages = [ package ];
 
-  # see docs/features.md#ollama
   systemd.user.services.ollama = {
     description = "Ollama server for local LLMs";
-    after = [ "network.target" ];
-    # wantedBy = [ "default.target" ];
     environment = {
       OLLAMA_HOST = "${host}:${toString port}";
-      # OLLAMA_CONTEXT_LENGTH = "65536";
+      OLLAMA_CONTEXT_LENGTH = "65536";
     };
     serviceConfig = {
       ExecStart = "${lib.getExe package} serve";
