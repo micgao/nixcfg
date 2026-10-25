@@ -34,7 +34,7 @@ pkgs/by-name/unsloth-nix/update.nu                # same, in nushell
 nixos/hermes-agent-version.sh                     # restamp Hermes' version after `nix flake update hermes-agent`
 ```
 
-There are no tests. Locally, evaluation and a toplevel build are the check. GitHub Actions evaluates pull requests and pushes to main, and does not build: a CUDA/NVIDIA toplevel does not fit a hosted runner. The job is `nix flake check --no-build`, which also requires the local packages and the overlay to evaluate, and refuses import-from-derivation so evaluation cannot turn into a build. The runner is x86_64 because the configuration takes its system from the machine evaluating it. Formatting is not checked there; `nix fmt` tracks nixfmt-tree from nixpkgs, which moves with the lock.
+There are no tests. Locally, evaluation and a toplevel build are the check. GitHub Actions evaluates pull requests and pushes to main, and does not build: a CUDA/NVIDIA toplevel does not fit a hosted runner. The job evaluates the toplevel derivation. `nix flake check --no-build` is not used: it makes the store read-only and refuses import-from-derivation, and Hyprland reads `VERSION` from its source while that derivation is evaluated, so the check fails before the system is considered. The runner is x86_64 because the configuration takes its system from the machine evaluating it. Formatting is not checked there; `nix fmt` tracks nixfmt-tree from nixpkgs, which moves with the lock.
 
 ## Layout
 

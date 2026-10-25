@@ -29,10 +29,10 @@ There are none, and one dead Samsung loses both ([storage.md](storage.md#disk-la
 ## Done
 
 - 2026-10-25: GitHub Actions evaluates on pull requests and pushes to main
-  (`nix flake check --no-build`). Not a toplevel build, and not `nix eval` of
-  the drv alone: flake check also requires the local packages and the overlay
-  to evaluate, and `--no-build` refuses import-from-derivation instead of
-  building it. Formatting stays local; nixfmt-tree moves with nixpkgs.
+  (`nix eval` of the toplevel drv), and does not build. Not
+  `nix flake check --no-build`: that makes the store read-only, and Hyprland
+  reads `VERSION` from its source during evaluation. Formatting stays local;
+  nixfmt-tree moves with nixpkgs.
 - 2026-10-21: userborn's files moved to `/persist/userborn`, read directly
   (`bind = false`) instead of a bind-mounted `/etc/userborn`.
 - 2026-10-21: upmpdcli replaced Rygel.

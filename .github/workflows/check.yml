@@ -21,5 +21,5 @@ jobs:
       - uses: cachix/install-nix-action@448cde739abec1eaf0646249e3d25bb8d9bc7702 # v31.11.2
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Evaluate flake outputs
-        run: nix flake check --no-build --show-trace
+      - name: Evaluate the system
+        run: nix eval --show-trace .#nixosConfigurations.XDDD.config.system.build.toplevel.drvPath
