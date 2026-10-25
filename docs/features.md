@@ -99,9 +99,17 @@ services.hermes-agent.environmentFiles = [ config.sops.secrets."hermes/env".path
 
 Messaging platforms also need `extraDependencyGroups = [ "messaging" ];`.
 
-Updating: `nix flake update hermes-agent`. There is no cache; it builds
-locally (~700 MB). If an update breaks evaluation, compare the module with
-upstream's `nix/homeManagerModules.nix`.
+Hermes takes its version from the `install-stamp.json` baked into the
+package (CLI and Desktop alike), and plugins check `requires_hermes` against
+it. A source install reads it from git tags; upstream's flake has no git and
+leaves it at `0.0.0`, which fails every minimum. `nixos/hermes-agent.nix`
+overrides the package with the nearest stable release and the commit
+distance from `hermes-agent-version.json`. Evaluation warns when that file
+was written for a different rev than the lock.
+
+Updating: `nix flake update hermes-agent && nixos/hermes-agent-version.sh`.
+There is no cache; it builds locally (~700 MB). If an update breaks
+evaluation, compare the module with upstream's `nix/homeManagerModules.nix`.
 
 ## Ollama
 
