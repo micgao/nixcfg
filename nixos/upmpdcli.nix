@@ -24,7 +24,7 @@ in
     description = "upmpdcli UPnP renderer for MPD";
     wants = [ "mpd.socket" ];
     after = [ "mpd.socket" ];
-    # wantedBy = [ "default.target" ];
+    wantedBy = [ "default.target" ];
     serviceConfig = {
       ExecStart = "${lib.getExe pkgs.upmpdcli} -c ${upmpdcliConfig}";
       Restart = "on-failure";

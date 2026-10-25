@@ -134,9 +134,14 @@ in
           inputs.fsel.packages.${system}.default
           inputs.claude-desktop.packages.${system}.claude-desktop
           inputs.pi.packages.${system}.pi
+          inputs.llm-agents.packages.${system}.letta-code
+          inputs.opencode.packages.${system}.opencode
+          inputs.opencode.packages.${system}.opencode-desktop
           unsloth-nix
           claude-code
           passt
+          inori
+          rmpc
           herdr
           kitty
           zed-editor
@@ -147,6 +152,7 @@ in
           obsidian
           feather
           rose-pine-hyprcursor
+          rose-pine-cursor
           mangohud
           keepassxc
           ripgrep
