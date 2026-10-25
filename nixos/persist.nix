@@ -89,10 +89,6 @@ in
   config = {
     assertions = [
       {
-        assertion = config.boot.initrd.systemd.enable;
-        message = "persist.nix needs boot.initrd.systemd.enable";
-      }
-      {
         assertion = config.fileSystems."/persist".neededForBoot;
         message = "/persist must be neededForBoot so it is mounted in the initrd";
       }

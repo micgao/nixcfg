@@ -45,7 +45,6 @@ in
       efi.canTouchEfiVariables = true;
     };
     initrd = {
-      systemd.enable = true;
       kernelModules = [
         "nvidia"
         "nvidia_modeset"

@@ -55,6 +55,9 @@ To see what will be lost: `sudo find / -xdev -type f -newermt '-1 hour'`, and
 
 It is built only from initrd units (tmpfiles for the sources, mounts for the
 binds), because `nixos-init` and the `/etc` overlay replace activation scripts.
+It relies on systemd in stage 1, which is the only initrd since nixpkgs removed
+scripted stage 1 and `boot.initrd.systemd.enable` with it (NixOS 26.11), so
+there is nothing to enable or assert.
 Ids are numeric because the initrd has no passwd database, and userborn
 allocates ids dynamically, so a path owned by a non-root user needs that user's
 `uid`/`gid` pinned in `users.users`.
