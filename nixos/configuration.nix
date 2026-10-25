@@ -27,6 +27,7 @@ in
     ./upmpdcli.nix
     ./polkitagent.nix
     ./hermes-agent.nix
+    ./backup.nix
     ./zram.nix
     inputs.disko.nixosModules.disko
     inputs.sops-nix.nixosModules.sops

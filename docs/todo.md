@@ -10,6 +10,8 @@ and one line on what was decided.
 There are none, and one dead Samsung loses both ([storage.md](storage.md#disk-layout)).
 `/nix` can be rebuilt; the rest cannot. Plan:
 
+   Draft in branch `backups-btrbk-draft` (`nixos/backup.nix`, `docs/backups.md`),
+   not yet built or tested on the host.
 1. **btrbk** (`services.btrbk`): hourly read-only snapshots of `/home` and
    `/persist`, sent incrementally to a `snapshots` subvolume on the SK Hynix.
    Create that subvolume by hand on the live system (re-running disko would
