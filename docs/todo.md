@@ -5,12 +5,6 @@ and one line on what was decided.
 
 ## TODO
 
-### Drop the nvidia-smi workaround
-
-When nixpkgs#576397 lands, evaluation warns. Then delete `nvidia-smi`,
-`upstreamFixed` and their two uses from `nixos/nvidia.nix`, and the section in
-[features.md](features.md#nvidia-smi-workaround).
-
 ### Backups for `/home` and `/persist`
 
 There are none, and one dead Samsung loses both ([storage.md](storage.md#disk-layout)).
