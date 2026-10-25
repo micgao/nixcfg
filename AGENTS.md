@@ -13,7 +13,7 @@ Documentation is in [`docs/`](docs/README.md). Read [`docs/storage.md`](docs/sto
 - Never run `disko` or other disk-changing commands (partitioning, `mkfs`, `btrfs subvolume` create/delete) without asking first.
 - Explanations go in `docs/`, not long code comments. Update the relevant doc in the same commit as the change.
 - Any `nix` or `nixos-rebuild` command is fine. `switch` and `boot` need the wheel password; when you can't run them, give the exact command.
-- Check a change builds before calling it done (see Commands).
+- Check a change builds before calling it done (see Commands). GitHub Actions only evaluates, so a derivation that fails to build is still caught locally.
 - Changes that run in the initrd (`persist` entries, `wipe-root`, kernel, NVIDIA) need `nixos-rebuild boot` and a reboot.
 - Anything outside `/home`, `/nix`, `/persist` is lost on reboot unless it has a `persist` entry in `nixos/ephemeral-root.nix`. Say so if new state matters.
 - Docs explain why, not what: don't restate option values the code already shows, they drift.
@@ -34,7 +34,7 @@ pkgs/by-name/unsloth-nix/update.nu                # same, in nushell
 nixos/hermes-agent-version.sh                     # restamp Hermes' version after `nix flake update hermes-agent`
 ```
 
-There are no tests; "does it evaluate/build" is the check.
+There are no tests. Locally, evaluation and a toplevel build are the check. GitHub Actions evaluates pull requests and pushes to main, and does not build: a CUDA/NVIDIA toplevel does not fit a hosted runner. The job is `nix flake check --no-build`, which also requires the local packages and the overlay to evaluate, and refuses import-from-derivation so evaluation cannot turn into a build. The runner is x86_64 because the configuration takes its system from the machine evaluating it. Formatting is not checked there; `nix fmt` tracks nixfmt-tree from nixpkgs, which moves with the lock.
 
 ## Layout
 

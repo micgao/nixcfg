@@ -21,6 +21,7 @@ the procedures around it. For *what* is enabled, read the code.
 ## Layout
 
 ```
+.github/workflows/check.yml   evaluation on pull requests and pushes to main
 flake.nix                 inputs, overlay, packages, nixosConfigurations.XDDD
 nixos/
   configuration.nix       root module: imports everything below, most settings

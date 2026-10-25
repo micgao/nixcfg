@@ -21,13 +21,6 @@ There are none, and one dead Samsung loses both ([storage.md](storage.md#disk-la
    external drive or a bucket, with its keys in sops.
 3. Test a restore and write down the steps.
 
-### CI to replace Garnix
-
-Goal: a push that breaks evaluation gets flagged. Cheapest is a GitHub Actions
-workflow running
-`nix eval .#nixosConfigurations.XDDD.config.system.build.toplevel.drvPath`.
-A full build of a CUDA system may exceed hosted runners' disk and time limits.
-
 ## Ideas
 
 - Keep the previous root as a snapshot for a few boots instead of deleting it,
@@ -35,6 +28,11 @@ A full build of a CUDA system may exceed hosted runners' disk and time limits.
 
 ## Done
 
+- 2026-10-25: GitHub Actions evaluates on pull requests and pushes to main
+  (`nix flake check --no-build`). Not a toplevel build, and not `nix eval` of
+  the drv alone: flake check also requires the local packages and the overlay
+  to evaluate, and `--no-build` refuses import-from-derivation instead of
+  building it. Formatting stays local; nixfmt-tree moves with nixpkgs.
 - 2026-10-21: userborn's files moved to `/persist/userborn`, read directly
   (`bind = false`) instead of a bind-mounted `/etc/userborn`.
 - 2026-10-21: upmpdcli replaced Rygel.
