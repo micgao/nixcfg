@@ -50,7 +50,10 @@ else. btrbk snapshots include everything, since they are on the same disk.
 
 ## Turning on rustic
 
-rustic is off (`offsite = false` in `backup.nix`) until its secret exists,
+The two `stat failed NotFound … path=config` warnings on `rustic init` are
+normal: it is checking that no repository exists yet.
+
+`offsite` in `backup.nix` stays `false` on a system without the secret,
 because a key missing from `secrets.yaml` makes sops-nix fail every secret,
 password hashes included.
 

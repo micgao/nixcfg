@@ -7,7 +7,7 @@
 }:
 
 let
-  # Off until the repository secret exists: sops-nix fails every secret,
+  # Needs the repository secret: sops-nix fails every secret,
   # passwords included, when one is missing from secrets.yaml.
   offsite = true;
 
