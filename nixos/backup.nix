@@ -9,7 +9,7 @@
 let
   # Off until the repository secret exists: sops-nix fails every secret,
   # passwords included, when one is missing from secrets.yaml.
-  offsite = false;
+  offsite = true;
 
   pool = "/mnt/pool";
   snapshots = "${pool}/snapshots";
