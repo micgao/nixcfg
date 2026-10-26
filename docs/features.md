@@ -132,7 +132,9 @@ restart letta-server` after updating `llm-agents`.
 Letta's sandbox probe runs `bwrap ... /bin/true` and reports any failure as
 "user namespaces are unavailable". NixOS has no `/bin/true`, so the probe
 failed and the memory subagent ran unsandboxed. A tmpfiles rule links it to
-coreutils at boot; drop it once Letta probes with a `PATH` lookup.
+coreutils at boot; drop it once Letta probes with a `PATH` lookup. `bubblewrap` is
+added to the unit's `PATH` only, so the interactive CLI runs without the
+sandbox unless `bwrap` is installed elsewhere.
 
 ## Ollama
 

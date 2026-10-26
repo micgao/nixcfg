@@ -13,6 +13,7 @@ in
       "/run/wrappers"
       "/etc/profiles/per-user/micgao"
       "/run/current-system/sw"
+      pkgs.bubblewrap
     ];
     unitConfig.ConditionUser = "micgao";
     serviceConfig = {
