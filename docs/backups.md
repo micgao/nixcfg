@@ -53,20 +53,35 @@ rustic is off (`offsite = false` in `backup.nix`) until its secret exists,
 because a key missing from `secrets.yaml` makes sops-nix fail every secret,
 password hashes included.
 
-1. `sops secrets/secrets.yaml` and add `rustic/env`, an environment file:
+The repository is a Backblaze B2 bucket, through rustic's OpenDAL backend.
 
-   ```sh
-   RUSTIC_REPOSITORY=<backend>:<location>
-   RUSTIC_PASSWORD=<long random password>
-   # plus the backend's credentials, as RUSTIC_REPO_OPT_<OPTION>=…
+1. In B2, make a private bucket, set its lifecycle to "Keep only the last
+   version" (otherwise files that rustic prunes stay as hidden versions and
+   are still billed), and make an application key limited to that bucket.
+2. `sops secrets/secrets.yaml` and add `rustic/env`, an environment file:
+
+   ```yaml
+   rustic:
+     env: |
+       RUSTIC_REPOSITORY=opendal:b2
+       RUSTIC_PASSWORD=<long random password, letters and digits only>
+       OPENDAL_BUCKET=<bucket name>
+       OPENDAL_BUCKET_ID=<bucket id>
+       OPENDAL_APPLICATION_KEY_ID=<key id>
+       OPENDAL_APPLICATION_KEY=<key>
    ```
+
+   The B2 options use `OPENDAL_*` because rustic's own
+   `RUSTIC_REPO_OPT_*` turns `_` into `-`, which the B2 backend then
+   doesn't recognise (`bucket_id`, `application_key_id`).
 
    Keep `RUSTIC_PASSWORD` in the password manager as well. Without it the
    repository can't be read, and the copy in sops needs the machine key,
-   which is itself only in `/persist`.
-2. Set `offsite = true`, then `nixos-rebuild switch`.
-3. Create the repository once: `sudo sh -c 'set -a; . /run/secrets/rustic/env; rustic init'`.
-4. Run a backup now: `sudo systemctl start rustic-backup`, and follow it with
+   which is itself only in `/persist`. Letters and digits only, because
+   systemd and the shell in step 4 would read quotes or `$` differently.
+3. Set `offsite = true`, then `nixos-rebuild switch`.
+4. Create the repository once: `sudo sh -c 'set -a; . /run/secrets/rustic/env; rustic init'`.
+5. Run a backup now: `sudo systemctl start rustic-backup`, and follow it with
    `journalctl -fu rustic-backup`.
 
 ## Restoring
@@ -78,7 +93,7 @@ sudo ls /mnt/pool/snapshots                      # home.<timestamp>, persist.<ti
 sudo cp -a /mnt/pool/snapshots/home.<ts>/micgao/<path> ~/<path>
 ```
 
-From rustic (a dead disk). Load the environment as in step 3, then:
+From rustic (a dead disk). Load the environment as in step 4, then:
 
 ```sh
 rustic snapshots

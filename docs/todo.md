@@ -7,8 +7,8 @@ and one line on what was decided.
 
 ### Turn on off-site backups
 
-btrbk snapshots run; rustic is written but off until it has a destination and
-its `rustic/env` secret ([backups.md](backups.md#turning-on-rustic)). Then
+btrbk snapshots run; rustic (to Backblaze B2) is written but off until the
+`rustic/env` secret exists ([backups.md](backups.md#turning-on-rustic)). Then
 test a restore from both layers and fix the steps in backups.md.
 
 Maybe later: a notification when a backup fails.
