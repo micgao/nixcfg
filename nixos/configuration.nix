@@ -136,6 +136,9 @@ in
           inputs.claude-desktop.packages.${system}.claude-desktop
           inputs.pi.packages.${system}.pi
           inputs.llm-agents.packages.${system}.letta-code
+          inputs.llm-agents.packages.${system}.dsh
+          inputs.llm-agents.packages.${system}.grok-bot
+          inputs.llm-agents.packages.${system}.grok
           inputs.opencode.packages.${system}.opencode
           inputs.opencode.packages.${system}.opencode-desktop
           unsloth-nix
