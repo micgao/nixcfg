@@ -111,6 +111,31 @@ Updating: `nix flake update hermes-agent && nixos/hermes-agent-version.sh`.
 There is no cache; it builds locally (~700 MB). If an update breaks
 evaluation, compare the module with upstream's `nix/homeManagerModules.nix`.
 
+## Letta
+
+`nixos/letta.nix` runs `letta server` from the Letta Code CLI (the same
+`llm-agents` package as the one on `PATH`) as a user service: the listener
+that connects this computer to the Letta account, so agents and schedules can
+run here. Upstream's flake has a NixOS module, but it is a system service with
+its own state; as a user unit it shares `~/.letta` and the login with the
+interactive CLI. Sign in once with `letta` before relying on the unit; until
+then it fails and retries every 10 seconds.
+
+It is in `default.target`, so it starts at login and stops with the user
+manager when the last session ends. `Restart=always` brings it back after any
+exit except `systemctl --user stop letta-server`. `ConditionUser` keeps the
+greeter's user manager from starting it. The agent runs shell tools, so
+`PATH` is the login one (wrappers, per-user profile, system profile) rather
+than the bare unit default. A rebuild doesn't restart it: `systemctl --user
+restart letta-server` after updating `llm-agents`.
+
+Letta's sandbox probe runs `bwrap ... /bin/true` and reports any failure as
+"user namespaces are unavailable". NixOS has no `/bin/true`, so the probe
+failed and the memory subagent ran unsandboxed. A tmpfiles rule links it to
+coreutils at boot; drop it once Letta probes with a `PATH` lookup. `bubblewrap` is
+added to the unit's `PATH` only, so the interactive CLI runs without the
+sandbox unless `bwrap` is installed elsewhere.
+
 ## Ollama
 
 `nixos/ollama.nix`: the server as a user service (adapted from home-manager)
