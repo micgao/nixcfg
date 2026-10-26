@@ -54,7 +54,9 @@ rustic is off (`offsite = false` in `backup.nix`) until its secret exists,
 because a key missing from `secrets.yaml` makes sops-nix fail every secret,
 password hashes included.
 
-The repository is a Backblaze B2 bucket, through rustic's OpenDAL backend.
+The repository is a Backblaze B2 bucket, reached through B2's S3 endpoint.
+The native B2 backend (`opendal:b2`) sends uploads to many `pod-…` hosts, and
+`rustic init` failed on DNS lookups for them; S3 uses one host.
 
 1. In B2, make a private bucket, set its lifecycle to "Keep only the last
    version" (otherwise files that rustic prunes stay as hidden versions and
@@ -64,17 +66,18 @@ The repository is a Backblaze B2 bucket, through rustic's OpenDAL backend.
    ```yaml
    rustic:
      env: |
-       RUSTIC_REPOSITORY=opendal:b2
+       RUSTIC_REPOSITORY=opendal:s3
        RUSTIC_PASSWORD=<long random password, letters and digits only>
-       OPENDAL_BUCKET=<bucket name>
-       OPENDAL_BUCKET_ID=<bucket id>
-       OPENDAL_APPLICATION_KEY_ID=<key id>
-       OPENDAL_APPLICATION_KEY=<key>
+       RUSTIC_REPO_OPT_BUCKET=<bucket name>
+       RUSTIC_REPO_OPT_ENDPOINT=https://s3.<region>.backblazeb2.com
+       RUSTIC_REPO_OPT_REGION=<region>
+       AWS_ACCESS_KEY_ID=<B2 key id>
+       AWS_SECRET_ACCESS_KEY=<B2 application key>
    ```
 
-   The B2 options use `OPENDAL_*` because rustic's own
-   `RUSTIC_REPO_OPT_*` turns `_` into `-`, which the B2 backend then
-   doesn't recognise (`bucket_id`, `application_key_id`).
+   The endpoint is on the bucket's page in B2. Credentials go in `AWS_*`, which
+   the S3 backend reads directly; rustic's `RUSTIC_REPO_OPT_*` turns `_` into
+   `-`, so it only works for options without an underscore.
 
    Keep `RUSTIC_PASSWORD` in the password manager as well. Without it the
    repository can't be read, and the copy in sops needs the machine key,
