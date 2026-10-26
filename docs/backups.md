@@ -16,8 +16,9 @@ subvolumes ([storage.md](storage.md#disk-layout)):
 
 `/mnt/pool` is the RAID0's top level (`subvolid=5`). btrbk needs its snapshot
 directory on the same filesystem as the subvolumes, and putting it next to
-them keeps snapshots out of `/home` and `/persist`. Snapshots keep file
-modes, so the directory's `0755` exposes nothing `/home` doesn't.
+them keeps snapshots out of `/home` and `/persist`. The btrbk service
+creates the directory itself (btrbk won't), so it exists on the first run
+after a switch, not only after a reboot.
 
 ## Why these tools
 

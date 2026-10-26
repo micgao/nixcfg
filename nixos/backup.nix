@@ -46,7 +46,10 @@ lib.mkMerge [
       ];
     };
 
-    systemd.tmpfiles.settings.btrbk.${snapshots}.d.mode = "0755";
+    systemd.services.btrbk-btrbk = {
+      unitConfig.RequiresMountsFor = pool;
+      serviceConfig.ExecStartPre = "+${pkgs.coreutils}/bin/mkdir -p ${snapshots}";
+    };
 
     services.btrbk.instances.btrbk = {
       onCalendar = "hourly";
@@ -96,6 +99,7 @@ lib.mkMerge [
         "btrbk-btrbk.service"
       ];
       wants = [ "network-online.target" ];
+      unitConfig.RequiresMountsFor = pool;
       serviceConfig = {
         Type = "oneshot";
         ExecStart = lib.getExe rusticBackup;
