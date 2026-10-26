@@ -24,7 +24,7 @@ disko has no multi-device btrfs, so disk1's second partition has no
 order, so `disk1` must sort before `disk2`.
 
 **Risk:** RAID0 has no redundancy. If either Samsung dies, `/home`, `/nix` and
-`/persist` are gone. There are no backups yet ([todo.md](todo.md)). If the SK
+`/persist` are gone. Backups are in [backups.md](backups.md). If the SK
 Hynix dies, nothing is lost but the system won't boot until it is replaced.
 
 ## The ephemeral root

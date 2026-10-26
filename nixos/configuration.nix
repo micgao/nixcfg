@@ -29,6 +29,7 @@ in
     ./hermes-agent.nix
     ./letta.nix
     ./zram.nix
+    ./backup.nix
     inputs.disko.nixosModules.disko
     inputs.sops-nix.nixosModules.sops
     inputs.nix-index-database.nixosModules.default

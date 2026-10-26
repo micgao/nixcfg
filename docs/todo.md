@@ -5,21 +5,12 @@ and one line on what was decided.
 
 ## TODO
 
-### Backups for `/home` and `/persist`
+### Test a backup restore
 
-There are none, and one dead Samsung loses both ([storage.md](storage.md#disk-layout)).
-`/nix` can be rebuilt; the rest cannot. Plan:
+btrbk and rustic (to Backblaze B2) both run as of 2026-10-26. Restore a file
+from each layer and fix the steps in [backups.md](backups.md#restoring).
 
-1. **btrbk** (`services.btrbk`): hourly read-only snapshots of `/home` and
-   `/persist`, sent incrementally to a `snapshots` subvolume on the SK Hynix.
-   Create that subvolume by hand on the live system (re-running disko would
-   wipe `/`), add it to `disko-ephemeral.nix`, mount it outside `/`. Check the
-   size against 256 GB first (`sudo btrfs filesystem du -s /home /persist`)
-   and put caches in their own subvolumes to keep them out. The SK Hynix then
-   stops being disposable; update storage.md and install.md.
-2. **restic** (`services.restic.backups`) from the latest snapshot to an
-   external drive or a bucket, with its keys in sops.
-3. Test a restore and write down the steps.
+Maybe later: a notification when a backup fails.
 
 ### CI to replace Garnix
 
@@ -35,6 +26,9 @@ A full build of a CUDA system may exceed hosted runners' disk and time limits.
 
 ## Done
 
+- 2026-10-26: backups are btrbk snapshots plus rustic off-site
+  ([backups.md](backups.md)). Not picked: restic itself (rustic writes the same
+  format, so it stays usable for restores), borg, btrbk `send` to the SK Hynix.
 - 2026-10-21: userborn's files moved to `/persist/userborn`, read directly
   (`bind = false`) instead of a bind-mounted `/etc/userborn`.
 - 2026-10-21: upmpdcli replaced Rygel.
