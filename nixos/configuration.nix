@@ -28,6 +28,7 @@ in
     ./polkitagent.nix
     ./hermes-agent.nix
     ./zram.nix
+    ./backup.nix
     inputs.disko.nixosModules.disko
     inputs.sops-nix.nixosModules.sops
     inputs.nix-index-database.nixosModules.default

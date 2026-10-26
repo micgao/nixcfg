@@ -14,6 +14,7 @@ the procedures around it. For *what* is enabled, read the code.
 
 - [storage.md](storage.md): disks, the ephemeral root, persistence
 - [features.md](features.md): the non-obvious parts (NVIDIA, audio, Hermes, Ollama)
+- [backups.md](backups.md): btrbk snapshots and rustic off-site
 - [secrets.md](secrets.md): sops-nix keys and adding a secret
 - [install.md](install.md): reinstalling, moving disks, new hardware
 - [todo.md](todo.md): open work and past decisions
@@ -30,6 +31,7 @@ nixos/
   ephemeral-root.nix      wipe / at boot, what persists
   persist.nix             the local `persist` module
   secrets.nix             sops-nix
+  backup.nix              btrbk and rustic
   nix.nix, cachix.nix     nix settings; cachix/*.nix is one file per cache, auto-imported
   nvidia.nix, gaming.nix
   audirvana.nix, mpd.nix, upmpdcli.nix, ollama.nix, polkitagent.nix   user services
