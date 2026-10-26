@@ -129,6 +129,11 @@ greeter's user manager from starting it. The agent runs shell tools, so
 than the bare unit default. A rebuild doesn't restart it: `systemctl --user
 restart letta-server` after updating `llm-agents`.
 
+Letta's sandbox probe runs `bwrap ... /bin/true` and reports any failure as
+"user namespaces are unavailable". NixOS has no `/bin/true`, so the probe
+failed and the memory subagent ran unsandboxed. A tmpfiles rule links it to
+coreutils at boot; drop it once Letta probes with a `PATH` lookup.
+
 ## Ollama
 
 `nixos/ollama.nix`: the server as a user service (adapted from home-manager)

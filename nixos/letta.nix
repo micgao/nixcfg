@@ -4,6 +4,8 @@ let
   package = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.letta-code;
 in
 {
+  systemd.tmpfiles.rules = [ "L+ /bin/true - - - - ${pkgs.coreutils}/bin/true" ];
+
   systemd.user.services.letta-server = {
     description = "Letta Code listener (letta server)";
     wantedBy = [ "default.target" ];
