@@ -13,7 +13,7 @@ These docs explain what the code can't: why things are the way they are, and
 the procedures around it. For *what* is enabled, read the code.
 
 - [storage.md](storage.md): disks, the ephemeral root, persistence
-- [features.md](features.md): the non-obvious parts (NVIDIA, audio, Hermes, Ollama)
+- [features.md](features.md): the non-obvious parts (NVIDIA, audio, Hermes, Letta, Ollama)
 - [secrets.md](secrets.md): sops-nix keys and adding a secret
 - [install.md](install.md): reinstalling, moving disks, new hardware
 - [todo.md](todo.md): open work and past decisions
@@ -32,7 +32,7 @@ nixos/
   secrets.nix             sops-nix
   nix.nix, cachix.nix     nix settings; cachix/*.nix is one file per cache, auto-imported
   nvidia.nix, gaming.nix
-  audirvana.nix, mpd.nix, upmpdcli.nix, ollama.nix, polkitagent.nix   user services
+  audirvana.nix, mpd.nix, upmpdcli.nix, ollama.nix, polkitagent.nix, letta.nix   user services
   hermes-agent.nix        settings; modules/hermes-agent.nix is the module
 secrets/secrets.yaml      encrypted, recipients in .sops.yaml
 pkgs/by-name/<name>/package.nix   local packages, auto-discovered
