@@ -17,7 +17,7 @@ in
     ];
     unitConfig.ConditionUser = "micgao";
     serviceConfig = {
-      ExecStart = "${package}/bin/letta server";
+      ExecStart = "${package}/bin/letta server --backend local --channels telegram";
       WorkingDirectory = "%h";
       Restart = "always";
       RestartSec = 10;

@@ -133,16 +133,20 @@ in
           inputs.wezterm.packages.${system}.default
           inputs.ghostty.packages.${system}.default
           inputs.fsel.packages.${system}.default
-          inputs.claude-desktop.packages.${system}.claude-desktop
+          inputs.qmd.packages.${system}.default
           inputs.pi.packages.${system}.pi
+          inputs.claude-desktop.packages.${system}.claude-desktop
+          inputs.opencode.packages.${system}.opencode
           inputs.llm-agents.packages.${system}.letta-code
           inputs.llm-agents.packages.${system}.dsh
           inputs.llm-agents.packages.${system}.grok-bot
           inputs.llm-agents.packages.${system}.grok
-          inputs.opencode.packages.${system}.opencode
-          inputs.opencode.packages.${system}.opencode-desktop
           unsloth-nix
+          magpie
           claude-code
+          signal-desktop
+          signal-cli
+          telegram-desktop
           passt
           inori
           rmpc
@@ -156,7 +160,6 @@ in
           obsidian
           feather
           rose-pine-hyprcursor
-          rose-pine-cursor
           mangohud
           keepassxc
           ripgrep
