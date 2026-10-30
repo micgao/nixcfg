@@ -1,0 +1,13 @@
+# See docs/features.md#letta
+{
+  inputs,
+  stdenv,
+  nodejs,
+}:
+inputs.llm-agents.packages.${stdenv.hostPlatform.system}.letta-code.overrideAttrs (old: {
+  postFixup = (old.postFixup or "") + ''
+    ${nodejs}/bin/node ${./patch-catalog.mjs} \
+      $out/lib/node_modules/@letta-ai/letta-code/letta.js \
+      ${./catalog-additions.json}
+  '';
+})

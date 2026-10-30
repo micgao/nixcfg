@@ -113,8 +113,8 @@ evaluation, compare the module with upstream's `nix/homeManagerModules.nix`.
 
 ## Letta
 
-`nixos/letta.nix` runs `letta server` from the Letta Code CLI (the same
-`llm-agents` package as the one on `PATH`) as a user service: the listener
+`nixos/letta.nix` runs `letta server` from the Letta Code CLI
+(`pkgs.letta-code`, see [model catalog](#model-catalog)) as a user service: the listener
 that connects this computer to the Letta account, so agents and schedules can
 run here. Upstream's flake has a NixOS module, but it is a system service with
 its own state; as a user unit it shares `~/.letta` and the login with the
@@ -135,6 +135,29 @@ failed and the memory subagent ran unsandboxed. A tmpfiles rule links it to
 coreutils at boot; drop it once Letta probes with a `PATH` lookup. `bubblewrap` is
 added to the unit's `PATH` only, so the interactive CLI runs without the
 sandbox unless `bwrap` is installed elsewhere.
+
+### Model catalog
+
+With the local backend, Letta Code takes its model list (the `/model` picker,
+`letta model list`) from pi-ai's per-provider catalogs, which bun inlines into
+the single-file `letta.js` at build time. Anthropic and OpenRouter have no
+live model refresh, so a model missing from that data can't be picked, and
+`letta model set` rejects it too: an unknown handle falls through to the same
+list and fails with "Model is not available on this backend". No relogin or
+cache purge helps.
+
+Letta Code pins an old pi-ai (0.99.x) that predates Claude Haiku 5.5, and
+upstream hasn't bumped it. So `pkgs/by-name/letta-code` wraps the `llm-agents`
+package and, in `postFixup`, splices the entries from
+`catalog-additions.json` into the bundled catalogs before they are flattened.
+The entries are copied verbatim from a newer pi-ai's `providers/data/*.json`
+(same schema), each placed after the key it follows there. The overlay passes
+`inputs` to local packages for this.
+
+`patch-catalog.mjs` fails the build if an anchor key is gone or an added
+model is already in the bundle. That means Letta Code bumped pi-ai: drop the
+entries it now ships (or the whole package, wiring `letta.nix` back to the
+`llm-agents` one).
 
 ## Ollama
 

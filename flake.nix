@@ -55,7 +55,7 @@
         final: prev:
         import ./pkgs {
           inherit (prev) lib;
-          inherit (final) callPackage;
+          callPackage = final.newScope { inherit inputs; };
         };
       formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
       packages = forAllSystems (
