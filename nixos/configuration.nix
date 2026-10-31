@@ -137,10 +137,11 @@ in
           inputs.pi.packages.${system}.pi
           inputs.claude-desktop.packages.${system}.claude-desktop
           inputs.opencode.packages.${system}.opencode
-          inputs.llm-agents.packages.${system}.letta-code
+          # inputs.llm-agents.packages.${system}.letta-code
           inputs.llm-agents.packages.${system}.dsh
           inputs.llm-agents.packages.${system}.grok-bot
           inputs.llm-agents.packages.${system}.grok
+	  letta-code
           unsloth-nix
           magpie
           claude-code

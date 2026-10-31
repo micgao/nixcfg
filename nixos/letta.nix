@@ -1,7 +1,7 @@
 # See docs/features.md#letta
-{ inputs, pkgs, ... }:
+{ pkgs, ... }:
 let
-  package = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.letta-code;
+  package = pkgs.letta-code;
 in
 {
   systemd.user.services.letta-server = {
