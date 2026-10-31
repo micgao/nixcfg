@@ -30,7 +30,6 @@
     hermes-agent.url = "github:NousResearch/hermes-agent";
     pi.url = "github:earendil-works/pi";
     opencode.url = "github:anomalyco/opencode";
-    qmd.url = "github:tobi/qmd";
   };
 
   outputs =
