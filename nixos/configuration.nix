@@ -135,15 +135,17 @@ in
           inputs.fsel.packages.${system}.default
           inputs.pi.packages.${system}.pi
           inputs.claude-desktop.packages.${system}.claude-desktop
-          inputs.opencode.packages.${system}.opencode
           inputs.llm-agents.packages.${system}.dsh
+          inputs.llm-agents.packages.${system}.fx
+          inputs.llm-agents.packages.${system}.t3code
+          inputs.llm-agents.packages.${system}.t3code-desktop
           inputs.llm-agents.packages.${system}.grok-bot
           inputs.llm-agents.packages.${system}.grok
           inputs.llm-agents.packages.${system}.chatgpt
           inputs.llm-agents.packages.${system}.codex
           inputs.llm-agents.packages.${system}.cursor-agent
           inputs.llm-agents.packages.${system}.qmd
-	  letta-code
+          letta-code
           unsloth-nix
           magpie
           claude-code
@@ -186,7 +188,15 @@ in
     enableRedistributableFirmware = true;
   };
 
+  networking.firewall.trustedInterfaces = [ "tailscale0" ];
+
   services = {
+    tailscale = {
+      enable = true;
+      openFirewall = true;
+      extraSetFlags = [ "--ssh" ];
+      disableUpstreamLogging = true;
+    };
     resolved.enable = true;
     xserver = {
       videoDrivers = [ "nvidia" ];
