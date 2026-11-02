@@ -43,10 +43,10 @@ in
     };
   };
 
-  systemd.user.sockets.mpd = {
-    description = "Music Player Daemon socket";
-    wantedBy = [ "sockets.target" ];
-    listenStreams = [ "127.0.0.1:${toString port}" ];
-    socketConfig.Backlog = 5;
-  };
+  # systemd.user.sockets.mpd = {
+  #   description = "Music Player Daemon socket";
+  #   wantedBy = [ "sockets.target" ];
+  #   listenStreams = [ "127.0.0.1:${toString port}" ];
+  #   socketConfig.Backlog = 5;
+  # };
 }
