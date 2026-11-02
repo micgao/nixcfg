@@ -159,6 +159,18 @@ model is already in the bundle. That means Letta Code bumped pi-ai: drop the
 entries it now ships (or the whole package, wiring `letta.nix` back to the
 `llm-agents` one).
 
+### Core memory dollar patterns
+
+The local backend builds the system prompt with
+`prompt.replaceAll("{CORE_MEMORY}", coreMemory)`. With a string replacement,
+JavaScript treats `` $` ``, `$'`, `$&` and `$$` in the memory text as
+patterns: `` $` `` pastes everything before the placeholder (the whole base
+prompt) into the middle of the agent's memory. A shell lesson in Puck's
+persona did exactly that on 2026-10-30. `patch-core-memory.mjs` changes the
+call to the function form, `() => coreMemory`, which inserts the text
+literally. It fails the build if the line is gone or already fixed upstream;
+then drop it. Restart `letta-server` after switching.
+
 ## Ollama
 
 `nixos/ollama.nix`: the server as a user service (adapted from home-manager)

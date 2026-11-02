@@ -9,5 +9,7 @@ inputs.llm-agents.packages.${stdenv.hostPlatform.system}.letta-code.overrideAttr
     ${nodejs}/bin/node ${./patch-catalog.mjs} \
       $out/lib/node_modules/@letta-ai/letta-code/letta.js \
       ${./catalog-additions.json}
+    ${nodejs}/bin/node ${./patch-core-memory.mjs} \
+      $out/lib/node_modules/@letta-ai/letta-code/letta.js
   '';
 })
