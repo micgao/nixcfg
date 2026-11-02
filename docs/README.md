@@ -14,7 +14,7 @@ the procedures around it. For *what* is enabled, read the code.
 
 - [storage.md](storage.md): disks, the ephemeral root, persistence
 - [backups.md](backups.md): btrbk snapshots and rustic off-site
-- [features.md](features.md): the non-obvious parts (NVIDIA, audio, Hermes, Letta, Ollama, memory)
+- [features.md](features.md): the non-obvious parts (NVIDIA, audio, Hermes, Letta, T3 Code, Ollama, memory)
 - [secrets.md](secrets.md): sops-nix keys and adding a secret
 - [install.md](install.md): reinstalling, moving disks, new hardware
 - [todo.md](todo.md): open work and past decisions

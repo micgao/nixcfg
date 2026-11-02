@@ -138,7 +138,7 @@ in
           inputs.claude-desktop.packages.${system}.claude-desktop
           inputs.llm-agents.packages.${system}.dsh
           inputs.llm-agents.packages.${system}.fx
-          inputs.llm-agents.packages.${system}.t3code
+          t3code
           inputs.llm-agents.packages.${system}.t3code-desktop
           inputs.llm-agents.packages.${system}.grok-bot
           inputs.llm-agents.packages.${system}.grok
