@@ -30,6 +30,7 @@ in
     ./letta.nix
     ./memory.nix
     ./backup.nix
+    ./tailscale.nix
     inputs.disko.nixosModules.disko
     inputs.sops-nix.nixosModules.sops
     inputs.nix-index-database.nixosModules.default
