@@ -28,7 +28,7 @@ in
     ./polkitagent.nix
     ./hermes-agent.nix
     ./letta.nix
-    ./zram.nix
+    ./memory.nix
     ./backup.nix
     inputs.disko.nixosModules.disko
     inputs.sops-nix.nixosModules.sops

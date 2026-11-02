@@ -5,6 +5,17 @@ and one line on what was decided.
 
 ## TODO
 
+### Nix memory growth while substituting
+
+Likely cause of the desktop freezes ([features.md](features.md#memory)). Next:
+confirm with the daemon (watch `nix-daemon` RSS in `~/crashlog` during a
+post-GC build), then retry with a newer Nix and with lower
+`max-substitution-jobs`. If it reproduces, report it to NixOS/nix with
+RSS-over-time numbers. Closest existing issues:
+[nix#1681](https://github.com/NixOS/nix/issues/1681) (`nix copy` memory; said
+to be streaming now) and [nix#13483](https://github.com/NixOS/nix/issues/13483)
+(evaluation memory grows monotonically). Clean up `~/nix-repro-store` after.
+
 ### Test a backup restore
 
 btrbk and rustic (to Backblaze B2) both run as of 2026-10-26. Restore a file

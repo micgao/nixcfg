@@ -172,3 +172,24 @@ To use it from Hermes, set the `model` block in `hermes-agent.nix` (base URL
 `http://127.0.0.1:11434/v1`) and `OLLAMA_CONTEXT_LENGTH = "65536"` in
 `ollama.nix`: Hermes refuses contexts under 64k and Ollama defaults lower.
 Both are commented out at the moment.
+
+## Memory
+
+`nixos/memory.nix`: zram swap plus earlyoom.
+
+The desktop has frozen hard 5-6 times during big builds, usually right after a
+full GC (so most of the closure is substituted again), taking Wi-Fi down
+until a BIOS reset. A repro on 2026-11-01 (`nix build --store
+~/nix-repro-store` of the running system into an empty store; logs in
+`~/crashlog/`) showed the `nix` process growing steadily while only
+substituting, to 7.3 GB RSS after ~4,600 paths and ~10 minutes, 1.5 GB in the
+last 30 s. RAM available fell from 10.6 to 4.2 GB with swap filling. It was
+stopped before the freeze; temperatures and Wi-Fi were normal throughout. In
+a normal build the daemon does the substituting, so the growth would be in
+`nix-daemon`. Cause in Nix not found yet; see [todo.md](todo.md).
+
+The kernel OOM killer acts only when memory is fully exhausted, so with zram
+the system thrashes and freezes first. systemd-oomd is enabled by default in
+NixOS but watches no cgroups (`enableRootSlice`, `enableSystemSlice` and
+`enableUserSlices` are all off), so it never kills anything. earlyoom acts on
+low free RAM *and* swap and prefers killing Nix over the desktop.
