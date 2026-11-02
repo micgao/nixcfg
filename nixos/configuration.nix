@@ -133,7 +133,7 @@ in
           inputs.wezterm.packages.${system}.default
           inputs.ghostty.packages.${system}.default
           inputs.fsel.packages.${system}.default
-          inputs.pi.packages.${system}.pi
+          inputs.llm-agents.packages.${system}.pi
           inputs.claude-desktop.packages.${system}.claude-desktop
           inputs.llm-agents.packages.${system}.dsh
           inputs.llm-agents.packages.${system}.fx

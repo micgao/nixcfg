@@ -28,7 +28,6 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
     claude-desktop.url = "github:patrickjaja/claude-desktop-extra";
     hermes-agent.url = "github:NousResearch/hermes-agent";
-    pi.url = "github:earendil-works/pi";
   };
 
   outputs =
