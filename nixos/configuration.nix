@@ -145,6 +145,9 @@ in
           inputs.llm-agents.packages.${system}.codex
           inputs.llm-agents.packages.${system}.cursor-agent
           inputs.llm-agents.packages.${system}.qmd
+          inputs.llm-agents.packages.${system}.herdr
+          inputs.llm-agents.packages.${system}.herdr-app
+          inputs.llm-agents.packages.${system}.herdr-core
           letta-code
           unsloth-nix
           magpie
@@ -155,7 +158,6 @@ in
           passt
           inori
           rmpc
-          herdr
           kitty
           zed-editor
           discord
@@ -188,15 +190,7 @@ in
     enableRedistributableFirmware = true;
   };
 
-  networking.firewall.trustedInterfaces = [ "tailscale0" ];
-
   services = {
-    tailscale = {
-      enable = true;
-      openFirewall = true;
-      extraSetFlags = [ "--ssh" ];
-      disableUpstreamLogging = true;
-    };
     resolved.enable = true;
     xserver = {
       videoDrivers = [ "nvidia" ];

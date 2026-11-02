@@ -34,6 +34,7 @@ in
   persist = {
     directories = [
       { path = "/var/log"; }
+      { path = "/var/lib/tailscale"; }
       {
         path = "/root";
         mode = "0700";
