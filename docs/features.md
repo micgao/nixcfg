@@ -171,6 +171,32 @@ call to the function form, `() => coreMemory`, which inserts the text
 literally. It fails the build if the line is gone or already fixed upstream;
 then drop it. Restart `letta-server` after switching.
 
+## T3 Code
+
+`pkgs.t3code` (`pkgs/by-name/t3code`) wraps the `llm-agents` package so the
+background service works without a `node` on any `PATH`. Upstream's CLI is
+fine as packaged; the service is not. `t3 service install` writes a unit
+whose `ExecStart` is `~/.t3/runtime/versions/<version>/t3`, never the `t3`
+that ran the install, and fills that directory by downloading upstream's
+generic-Linux release: a single executable with Node embedded, linked
+against `/lib64/ld-linux-x86-64.so.2`. NixOS has no such loader, so the
+unit dies on exec. The launcher then starts each server version from the same
+tree (`versions/<v>/t3 serve`).
+
+The installer skips the download when the version directory already has a
+`t3` and an `.install-complete` naming that version. So the wrapper points
+`versions/<version>` at a directory in its own output holding exactly that,
+with `t3` linking back to the wrapper and from there to the store `node`.
+It does this on every run, before handing off, replacing whatever is there
+(an earlier download, a half-finished one). Upstream's pruner leaves symlinks
+alone. The wrapper's own commands use store paths, since a unit's `PATH` has
+no coreutils guarantee either.
+
+The link is not a GC root. After bumping `llm-agents`, run any `t3` command
+once and then `t3 service install` again so the unit names the new version;
+the old link dangles once the previous output is collected. Don't use
+`t3 update`: it downloads the generic binary again.
+
 ## Ollama
 
 `nixos/ollama.nix`: the server as a user service (adapted from home-manager)
