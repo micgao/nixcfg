@@ -138,8 +138,7 @@ in
           inputs.claude-desktop.packages.${system}.claude-desktop
           inputs.llm-agents.packages.${system}.dsh
           inputs.llm-agents.packages.${system}.fx
-          t3code
-          inputs.llm-agents.packages.${system}.t3code-desktop
+          inputs.llm-agents.packages.${system}.amp
           inputs.llm-agents.packages.${system}.grok-bot
           inputs.llm-agents.packages.${system}.grok
           inputs.llm-agents.packages.${system}.chatgpt
@@ -149,6 +148,7 @@ in
           inputs.llm-agents.packages.${system}.herdr
           inputs.llm-agents.packages.${system}.herdr-app
           inputs.llm-agents.packages.${system}.herdr-core
+          t3code
           letta-code
           unsloth-nix
           magpie
