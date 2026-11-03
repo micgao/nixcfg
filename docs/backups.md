@@ -1,6 +1,6 @@
 # Backups
 
-`nixos/backup.nix`. What needs backing up is `/home` and `/persist`. `/` is
+`nixos/storage/backup.nix`. What needs backing up is `/home` and `/persist`. `/` is
 empty after every boot and `/nix` is rebuilt from the flake, so neither is
 included.
 
@@ -21,18 +21,8 @@ creates the directory itself (btrbk won't), so it exists on the first run
 after a switch, not only after a reboot.
 
 ## Why these tools
-
-- **btrbk** over snapper: it handles plain subvolumes with a short config, and
-  can later `send` the snapshots to another btrfs disk if wanted.
-- **rustic** over restic: same repository format, so `restic` can read,
-  check and restore anything rustic wrote. That takes away most of the risk
-  of rustic being pre-1.0. rustic adds lock-free repository access, config
-  profiles, and direct cloud backends. nixpkgs has no rustic module, so the
-  service is written here.
-- Not borg: it needs borg on the far side (SSH only), no plain object storage.
-- Not a btrbk-only setup with `send` to a second disk: the SK Hynix (256 GB)
-  may not hold `/home` and is meant to stay disposable, and a local disk
-  isn't off-site.
+rustic writes restic-compatible repositories, so restic is a fallback for
+restores. Local snapshots cannot protect against RAID0 disk failure.
 
 ## Schedule
 

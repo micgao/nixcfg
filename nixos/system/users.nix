@@ -1,0 +1,90 @@
+{
+  inputs,
+  config,
+  pkgs,
+  ...
+}:
+let
+  system = pkgs.stdenv.hostPlatform.system;
+in
+{
+  users = {
+    mutableUsers = false;
+    users = {
+      root = {
+        hashedPasswordFile = config.sops.secrets."passwords/root".path;
+      };
+      micgao = {
+        isNormalUser = true;
+        hashedPasswordFile = config.sops.secrets."passwords/micgao".path;
+        shell = pkgs.zsh;
+        extraGroups = [
+          "wheel"
+          "video"
+          "audio"
+          "i2c"
+          "rtkit"
+          "input"
+          "kvm"
+        ];
+        packages = with pkgs; [
+          inputs.wezterm.packages.${system}.default
+          inputs.ghostty.packages.${system}.default
+          inputs.fsel.packages.${system}.default
+          inputs.llm-agents.packages.${system}.pi
+          inputs.claude-desktop.packages.${system}.claude-desktop
+          inputs.llm-agents.packages.${system}.dsh
+          inputs.llm-agents.packages.${system}.fx
+          inputs.llm-agents.packages.${system}.amp
+          inputs.llm-agents.packages.${system}.grok-bot
+          inputs.llm-agents.packages.${system}.grok
+          inputs.llm-agents.packages.${system}.chatgpt
+          inputs.llm-agents.packages.${system}.codex
+          inputs.llm-agents.packages.${system}.cursor-agent
+          inputs.llm-agents.packages.${system}.qmd
+          inputs.llm-agents.packages.${system}.herdr
+          inputs.llm-agents.packages.${system}.herdr-app
+          inputs.llm-agents.packages.${system}.herdr-core
+          t3code
+          letta-code
+          unsloth-nix
+          magpie
+          claude-code
+          signal-desktop
+          signal-cli
+          telegram-desktop
+          passt
+          inori
+          rmpc
+          kitty
+          zed-editor
+          discord
+          protonplus
+          gitui
+          wiremix
+          obsidian
+          feather
+          rose-pine-hyprcursor
+          mangohud
+          keepassxc
+          ripgrep
+          fzf
+          fd
+          jq
+          bottom
+          procs
+          ov
+        ];
+      };
+    };
+  };
+
+  services = {
+    userborn = {
+      enable = true;
+      static = false;
+      importLegacyState = false;
+      passwordFilesLocation = "/persist/userborn";
+    };
+  };
+}

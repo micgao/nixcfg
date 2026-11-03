@@ -1,13 +1,15 @@
 # TODOs and ideas
 
-Rough priority order. When an item is done, move it to "Done" with the date
-and one line on what was decided.
+Open work only; completed decisions belong in the relevant operational doc.
 
 ## TODO
 
 ### Nix memory growth while substituting
 
-Likely cause of the desktop freezes ([features.md](features.md#memory)). Next:
+Likely cause of the desktop freezes ([features.md](features.md#memory)).
+An empty-store substitution repro reached 7.3 GB RSS after ~4,600 paths in
+~10 minutes; logs are in `~/crashlog/`. Temperatures and Wi-Fi stayed normal.
+Next:
 confirm with the daemon (watch `nix-daemon` RSS in `~/crashlog` during a
 post-GC build), then retry with a newer Nix and with lower
 `max-substitution-jobs`. If it reproduces, report it to NixOS/nix with
@@ -44,16 +46,3 @@ install, then drop the wrapper.
 
 - Keep the previous root as a snapshot for a few boots instead of deleting it,
   to recover lost files and diff roots for state worth persisting.
-
-## Done
-
-- 2026-10-26: backups are btrbk snapshots plus rustic off-site
-  ([backups.md](backups.md)). Not picked: restic itself (rustic writes the same
-  format, so it stays usable for restores), borg, btrbk `send` to the SK Hynix.
-- 2026-10-21: userborn's files moved to `/persist/userborn`, read directly
-  (`bind = false`) instead of a bind-mounted `/etc/userborn`.
-- 2026-10-21: upmpdcli replaced Rygel.
-- 2026-10-20: secrets with sops-nix and age keys. Not picked: agenix (one file
-  per secret), hand-made hash files in `/persist` (nothing to recover from),
-  systemd-creds with TPM2 (breaks if the disks move machines).
-- 2026-10-18: `/` moved from tmpfs to a wiped btrfs subvolume on the SK Hynix.

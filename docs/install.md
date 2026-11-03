@@ -46,12 +46,14 @@ do it from the ISO:
 
 ```sh
 disko() { sudo nix --extra-experimental-features 'nix-command flakes' run github:nix-community/disko/latest -- "$@"; }
-disko --mode destroy nixos/disko-ephemeral.nix
-disko --mode format nixos/disko-ephemeral.nix
+disko --mode destroy nixos/storage/disko-ephemeral.nix
+disko --mode format nixos/storage/disko-ephemeral.nix
 ```
 
 For a replacement disk, change its id in `disko-ephemeral.nix` first. This also
 destroys any extra subvolume on it, such as a future backup target.
+
+Disk files are in `nixos/storage/`; detected hardware is in `nixos/hardware/`.
 
 ## Adapting to different hardware
 
@@ -60,5 +62,5 @@ destroys any extra subvolume on it, such as a future backup target.
 | Disk ids, count, sizes | Both disko files (disk1's id appears twice: `device` and disk2's `extraArgs`) |
 | CPU vendor | `hardware-configuration.nix`: `kvm-amd`, `hardware.cpu.amd.updateMicrocode` |
 | initrd drivers | `availableKernelModules` in `hardware-configuration.nix`; regenerate with `nixos-generate-config --show-hardware-config --no-filesystems` and merge by hand (disko owns filesystems) |
-| GPU | `nvidia.nix`, the `nvidia*` initrd modules, `videoDrivers` and `cudaSupport` in `configuration.nix`, `cachix/cuda.nix`. For AMD: `amdgpu` in `boot.initrd.kernelModules` and `videoDrivers = [ "amdgpu" ]` |
+| GPU | `hardware/nvidia.nix`, `system/boot.nix` (initrd), `desktop/session.nix` (videoDrivers), `system/packages.nix` (CUDA), `system/cachix/cuda.nix`. For AMD: `amdgpu` in `boot.initrd.kernelModules` and `videoDrivers = [ "amdgpu" ]` |
 | Hostname | `networking.hostName` and `nixosConfigurations.XDDD`; keep them equal so `--flake .` works |

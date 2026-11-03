@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 repo=NousResearch/hermes-agent
-rev=$(jq -r '.nodes["hermes-agent"].locked.rev' ../flake.lock)
+rev=$(jq -r '.nodes["hermes-agent"].locked.rev' ../../flake.lock)
 
 # Upstream's STABLE_TAG_RE: semver only, no CalVer (v2026.M.D) or +canary tags.
 mapfile -t tags < <(

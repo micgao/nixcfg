@@ -1,7 +1,7 @@
 # See docs/secrets.md
 {
   sops = {
-    defaultSopsFile = ../secrets/secrets.yaml;
+    defaultSopsFile = ../../secrets/secrets.yaml;
     age = {
       keyFile = "/persist/sops-nix/key.txt";
       sshKeyPaths = [ ];

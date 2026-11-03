@@ -1,7 +1,7 @@
 # Secrets
 
 [sops-nix](https://github.com/Mic92/sops-nix), configured in
-`nixos/secrets.nix`. Secrets are committed encrypted in `secrets/secrets.yaml`
+`nixos/system/secrets.nix`. Secrets are committed encrypted in `secrets/secrets.yaml`
 and decrypted at boot into `/run` (tmpfs).
 
 ## Keys
@@ -42,4 +42,4 @@ sops updatekeys secrets/secrets.yaml     # after changing recipients
 ```
 
 A new secret is a key in the YAML plus `sops.secrets."<path>"` in
-`nixos/secrets.nix`; its file is `config.sops.secrets."<path>".path`.
+`nixos/system/secrets.nix`; its file is `config.sops.secrets."<path>".path`.

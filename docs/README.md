@@ -1,66 +1,47 @@
-# nixcfg docs
+# XDDD NixOS config
 
-The NixOS flake for one desktop, `XDDD`. Rules for working in the repo are in
-[`AGENTS.md`](../AGENTS.md).
+One desktop, no Home Manager. `/home` holds user state; `/` is wiped at boot.
+Read [storage.md](storage.md) before changing disks or persistence.
 
-Stateful `/home`, stateless system: `/` is recreated empty on every boot, and
-system state survives only when it is listed on purpose. Exceptions are made
-where losing the state costs real functionality (saved Wi-Fi networks, for
-example, are not kept). There is no home-manager: nothing here writes to
-`/home`, and user services are NixOS `systemd.user.services`.
+## Where things go
 
-These docs explain what the code can't: why things are the way they are, and
-the procedures around it. For *what* is enabled, read the code.
+`nixos/configuration.nix` is the explicit import list, not a place for settings.
 
-- [storage.md](storage.md): disks, the ephemeral root, persistence
-- [backups.md](backups.md): btrbk snapshots and rustic off-site
-- [features.md](features.md): the non-obvious parts (NVIDIA, audio, Hermes, Letta, T3 Code, Ollama, memory)
-- [secrets.md](secrets.md): sops-nix keys and adding a secret
-- [install.md](install.md): reinstalling, moving disks, new hardware
-- [todo.md](todo.md): open work and past decisions
-
-## Layout
-
-```
-flake.nix                 inputs, overlay, packages, nixosConfigurations.XDDD
-nixos/
-  configuration.nix       root module: imports everything below, most settings
-  hardware-configuration.nix
-  disko-config.nix        Samsung RAID0 + ESP
-  disko-ephemeral.nix     SK Hynix, holds /
-  ephemeral-root.nix      wipe / at boot, what persists
-  persist.nix             the local `persist` module
-  secrets.nix             sops-nix
-  backup.nix              btrbk and rustic
-  nix.nix, cachix.nix     nix settings; cachix/*.nix is one file per cache, auto-imported
-  nvidia.nix, gaming.nix
-  memory.nix              zram, earlyoom
-  audirvana.nix, mpd.nix, upmpdcli.nix, ollama.nix, polkitagent.nix, letta.nix   user services
-  hermes-agent.nix        settings; modules/hermes-agent.nix is the module
-secrets/secrets.yaml      encrypted, recipients in .sops.yaml
-pkgs/by-name/<name>/package.nix   local packages, auto-discovered
-```
-
-All flake inputs reach modules as `inputs` (`specialArgs`). Most inputs don't
-follow nixpkgs on purpose: with their own nixpkgs their binary caches hit;
-following ours usually means building them locally.
-
-`overlays.default` adds every `pkgs/by-name` package as `pkgs.<name>`, and
-`packages.x86_64-linux` exposes them for `nix build .#<name>`. Both use a
-nixpkgs with the overlay applied, so local packages can depend on each other
-(`upmpdcli` → `libupnpp` → `libnpupnp`). `audirvana-studio` and `unsloth-nix`
-have an update script next to their `package.nix`; the UPnP packages are
-bumped by hand.
-
-## Adding things
-
-| To add | Do |
+| Directory | Responsibility |
 | --- | --- |
-| A module | `nixos/<name>.nix`, added to `imports` in `configuration.nix` |
-| A package | `users.users.micgao.packages` (user tools), `environment.systemPackages` (system), or `programs.<name>.enable` |
-| A local package | `pkgs/by-name/<name>/package.nix`; it becomes `pkgs.<name>` |
-| A package from a flake | New input, then `inputs.<name>.packages.${pkgs.stdenv.hostPlatform.system}.<pkg>` |
-| A binary cache | A file in `nixos/cachix/` with `substituters` and `trusted-public-keys` |
-| A user service | `systemd.user.services.<name>` in a module, not a unit in `/home` |
-| State that survives reboot | A `persist` entry ([storage.md](storage.md#adding-a-persisted-path)) |
-| A firewall port | In the module that needs it |
+| `nixos/system/` | Boot, networking/security (`base.nix`), users and their packages, CLI programs, Nix, caches, secrets, Tailscale |
+| `nixos/hardware/` | Detected hardware, GPU, memory and performance tuning |
+| `nixos/storage/` | Disk layout, root wiping, persistence entries, backups and trim |
+| `nixos/desktop/` | Session, fonts, portals, graphical programs, gaming and VMs |
+| `nixos/audio/` | PipeWire and music services |
+| `nixos/ai/` | Hermes (including its version updater), Letta and Ollama |
+| `nixos/modules/` | Reusable option definitions, not host settings |
+| `pkgs/by-name/<name>/` | Local packages, automatically exposed by the overlay and flake |
+
+Add host settings to the matching module, or add a focused file and import it
+in `configuration.nix`. Binary caches in `nixos/system/cachix/` are auto-imported.
+`system/packages.nix` configures nixpkgs; installed user packages live in
+`system/users.nix`.
+
+## Working on it
+
+```sh
+nix flake check
+nix fmt
+nix build .#nixosConfigurations.XDDD.config.system.build.toplevel
+sudo nixos-rebuild switch --flake .
+```
+
+Use `boot` instead of `switch`, then reboot, for initrd changes (including
+persistence, kernel and NVIDIA). New files must be Git-tracked for the Git flake
+to see them. Package updates use their `pkgs/by-name/<name>/update.*` scripts.
+Repository rules are in [AGENTS.md](../AGENTS.md).
+
+## Operational notes
+
+- [Storage](storage.md): persistence and boot-order traps
+- [Backups](backups.md): off-site setup and restore
+- [Secrets](secrets.md): keys and recovery
+- [Install](install.md): reinstalling or moving hardware
+- [Features](features.md): service usage and local workarounds
+- [TODO](todo.md): unfinished work

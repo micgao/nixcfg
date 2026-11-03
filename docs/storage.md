@@ -14,7 +14,8 @@ every boot, and anything else survives only if it has a `persist` entry.
 
 All subvolumes use `compress=zstd,noatime,ssd`. Swap is zram only.
 
-The Samsungs are in `disko-config.nix`, the SK Hynix in `disko-ephemeral.nix`,
+Disk modules live in `nixos/storage/`: the Samsungs in `disko-config.nix`,
+the SK Hynix in `disko-ephemeral.nix`,
 so the SK Hynix can be reformatted without touching the RAID0
 ([install.md](install.md#reformatting-the-ephemeral-disk)).
 
@@ -47,6 +48,9 @@ To see what will be lost: `sudo find / -xdev -type f -newermt '-1 hour'`, and
 
 ## Persistence (`persist.nix`)
 
+`nixos/modules/persist.nix` defines the options; host entries are in
+`nixos/storage/ephemeral-root.nix`.
+
 `persist.directories` and `persist.files`: each entry is stored at
 `/persist<path>` and bind-mounted over `<path>`. Options: `path`, `mode`
 (`"0755"`), `uid`/`gid` (`0`); directories have `bind` (default `true`;
@@ -67,6 +71,7 @@ allocates ids dynamically, so a path owned by a non-root user needs that user's
 | Entry | Why |
 | --- | --- |
 | `/var/log` | logs and the journal |
+| `/var/lib/tailscale` | node identity, avoiding reauthentication after reboot |
 | `/root` (`0700`) | root's home |
 | `/persist/userborn` (`bind = false`) | userborn's `passwd`, `group`, `shadow`, `subuid`, `subgid` (`passwordFilesLocation`), keeping uid/gid allocation stable |
 | `/persist/sops-nix` (`0700`, `bind = false`) | the sops machine key ([secrets.md](secrets.md)) |
@@ -114,7 +119,7 @@ before tmpfiles creates the source and sets `+C`.
 
 ## Adding a persisted path
 
-Add an entry in `nixos/ephemeral-root.nix`, e.g.
+Add an entry in `nixos/storage/ephemeral-root.nix`, e.g.
 `{ path = "/var/lib/iwd"; mode = "0700"; }`, then `nixos-rebuild boot` and
 reboot (binds are made in the initrd). Existing data is not copied; move it to
 `/persist<path>` first. For `DynamicUser` services, persist

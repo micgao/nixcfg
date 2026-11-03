@@ -5,7 +5,7 @@ let
   rootDeviceUnit = "${utils.escapeSystemdPath rootDevice}.device";
 in
 {
-  imports = [ ./persist.nix ];
+  imports = [ ../modules/persist.nix ];
 
   # See docs/storage.md#the-ephemeral-root
   boot.initrd.systemd.services.wipe-root = {
