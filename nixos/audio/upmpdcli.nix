@@ -22,8 +22,8 @@ in
 
   systemd.user.services.upmpdcli = {
     description = "upmpdcli UPnP renderer for MPD";
-    wants = [ "mpd.socket" ];
-    after = [ "mpd.socket" ];
+    # wants = [ "mpd.socket" ];
+    # after = [ "mpd.socket" ];
     wantedBy = [ "default.target" ];
     serviceConfig = {
       ExecStart = "${lib.getExe pkgs.upmpdcli} -c ${upmpdcliConfig}";

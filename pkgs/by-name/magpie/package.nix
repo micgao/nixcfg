@@ -5,10 +5,12 @@
   pkg-config,
   copyDesktopItems,
   makeDesktopItem,
+  makeWrapper,
   wrapGAppsHook3,
   glib,
   glib-networking,
   gtk3,
+  bun,
   webkitgtk_4_1,
   wayland,
   fontconfig,
@@ -17,8 +19,8 @@
 }:
 
 let
-  version = "0.1.1825";
-  rev = "5160809d2e1dae3cf4972419d6c00f8628917f61"; # tag v0.1.1825
+  version = "0.1.2873";
+  rev = "7aff42d8632f1f530ba610058d06c4f0ba7399f3"; # tag v0.1.2873
 in
 buildGoModule {
   pname = "magpie" + lib.optionalString (!withGui) "-cli";
@@ -28,10 +30,10 @@ buildGoModule {
     owner = "yetone";
     repo = "magpie";
     rev = rev;
-    hash = "sha256-BPa87e2eBSGu9Fqkj5SV+PE5/cdMKj2PG5roGAQFudc=";
+    hash = "sha256-J1ga3mZLa0uGOBx4Wc0wCxEotCfr5kBW4+GnFB/9cz4=";
   };
 
-  vendorHash = "sha256-TnyCe6gD8SC4625Fc5iFSDLbs0a0ehdi0MlN1kANoQg=";
+  vendorHash = "sha256-tYSKQMQa3cdhED4Yss/Frxd5midK6o2WND7/fRUtSuc=";
 
   subPackages = [ "." ];
 
@@ -53,7 +55,10 @@ buildGoModule {
     "main.version=${version}-0-g${lib.substring 0 7 rev}"
   ];
 
-  nativeBuildInputs = lib.optionals withGui [
+  nativeBuildInputs = [
+    makeWrapper
+  ] 
+  ++ lib.optionals withGui [
     pkg-config
     wrapGAppsHook3
     copyDesktopItems
@@ -68,6 +73,10 @@ buildGoModule {
     fontconfig
     libx11
   ];
+
+  preFixup = ''
+    wrapProgram "$out/bin/magpie" --set MAGPIE_BUN ${lib.getExe bun}
+  '';
 
   desktopItems = lib.optionals withGui [
     (makeDesktopItem {

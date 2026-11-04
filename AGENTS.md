@@ -31,6 +31,7 @@ nix build .#audirvana-studio                      # build one local package (any
 nix flake update [input]                          # bump flake.lock
 pkgs/by-name/audirvana-studio/update.sh           # bump that package's version/hash
 pkgs/by-name/unsloth-nix/update.nu                # same, in nushell
+pkgs/by-name/magpie/update.nu                     # same, also refreshes rev and vendorHash
 nixos/ai/hermes-agent-version.sh                     # restamp Hermes' version after `nix flake update hermes-agent`
 ```
 
