@@ -74,6 +74,26 @@ Local fixes in `pkgs/by-name/letta-code/`:
   as replacement syntax, potentially duplicating the base prompt. The patch
   uses a callback for literal insertion and fails when upstream changes/fixes
   the line. Remove it then, and restart the service after switching.
+- **Reasoning privacy:** reasoning is drawn in the chat live and on replay, and
+  written into the reflection transcript. The transcript mapper already returns
+  null for reasoning upstream, so the patch drops the lines where they are
+  created (streamed chunk, replay backfill) and where they are committed. Do
+  not "hide" a render site by forcing its ternary condition to `false`: that
+  still renders the branch, which is how an earlier version of this patch
+  leaked while appearing to work. Test by watching a reply stream, not by
+  reading the next turn.
+
+## DeepSeek Harness
+
+The local `pkgs/by-name/dsh/` override supplies Node and pnpm on DSH's runtime
+PATH. The upstream launcher invokes Node by absolute path but does not expose
+pnpm, so plugin installation otherwise fails with `spawn pnpm ENOENT`. Keeping
+these dependencies in the wrapper also covers launches outside an interactive
+shell without adding global development tools.
+
+After switching the system configuration, restart the Harness process so it
+inherits the new wrapper PATH, then retry plugin installation. Remove this
+override once upstream supplies these runtime dependencies.
 
 ## T3 Code
 

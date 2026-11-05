@@ -33,9 +33,10 @@ in
           inputs.fsel.packages.${system}.default
           inputs.llm-agents.packages.${system}.pi
           inputs.claude-desktop.packages.${system}.claude-desktop
-          inputs.llm-agents.packages.${system}.dsh
+          dsh
           inputs.llm-agents.packages.${system}.fx
           inputs.llm-agents.packages.${system}.amp
+          inputs.llm-agents.packages.${system}.nono
           inputs.llm-agents.packages.${system}.grok-bot
           inputs.llm-agents.packages.${system}.grok
           inputs.llm-agents.packages.${system}.chatgpt
@@ -53,6 +54,7 @@ in
           signal-desktop
           signal-cli
           telegram-desktop
+	  rpi-imager
           passt
           inori
           rmpc
