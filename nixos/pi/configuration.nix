@@ -1,0 +1,120 @@
+# Raspberry Pi 4B — the house box. See docs/pi.md
+#
+# Bake-in config: the SD image carries this, so first boot needs no cable and
+# no keyboard. Wi-Fi credentials come from sops, never from this file.
+{ inputs, config, pkgs, ... }:
+let
+  # The Stage 1 poller. Deliberately dumb: gather facts, write JSON, exit.
+  # Everything interesting (what the facts mean) happens on the desktop.
+  houseMetrics = pkgs.writeShellApplication {
+    name = "house-metrics";
+    runtimeInputs = with pkgs; [
+      coreutils
+      procps
+    ];
+    text = ''
+      set -euo pipefail
+      out=/var/lib/house/state.json
+      mkdir -p "$(dirname "$out")"
+
+      tmp="$(mktemp)"
+      printf '{\n' > "$tmp"
+      printf '  "generated": "%s",\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$tmp"
+      printf '  "hostname": "%s",\n' "$(hostname)" >> "$tmp"
+      printf '  "uptime_s": %s,\n' "$(cut -d. -f1 /proc/uptime)" >> "$tmp"
+      printf '  "load": [%s],\n' "$(cut -d' ' -f1-3 /proc/loadavg | tr ' ' ',')" >> "$tmp"
+
+      # Pi temperature, if the board exposes it.
+      if [ -r /sys/class/thermal/thermal_zone0/temp ]; then
+        printf '  "temp_c": %s,\n' "$(($(cat /sys/class/thermal/thermal_zone0/temp) / 1000))" >> "$tmp"
+      fi
+
+      printf '  "mem": { "total_kb": %s, "available_kb": %s },\n' \
+        "$(awk '/^MemTotal:/{print $2}' /proc/meminfo)" \
+        "$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)" >> "$tmp"
+
+      printf '  "disk": { "total_kb": %s, "used_kb": %s }\n' \
+        "$(df -k /var/lib/house | awk 'NR==2{print $2}')" \
+        "$(df -k /var/lib/house | awk 'NR==2{print $3}')" >> "$tmp"
+
+      printf '}\n' >> "$tmp"
+
+      mv "$tmp" "$out"
+    '';
+  };
+in
+{
+  imports = [
+    "${inputs.nixpkgs}/nixos/modules/installer/sd-card/sd-image-aarch64.nix"
+    inputs.nixos-hardware.nixosModules.raspberry-pi-4
+    inputs.sops-nix.nixosModules.sops
+  ];
+
+  networking.hostName = "pi";
+
+  # Wi-Fi. The SSID is public; the key is not.
+  # Fill in the SSID when you flash; the PSK lives in sops as `pi/wifi_psk`.
+  # The Pi gets its own age key in the image, so it can decrypt without the
+  # desktop's key ever reaching the card.
+  sops = {
+    defaultSopsFile = ../../secrets/secrets.yaml;
+    age.keyFile = "/var/lib/sops-nix/key.txt";
+    gnupg.sshKeyPaths = [ ];
+    secrets."pi/wifi_psk" = { };
+  };
+  networking.wireless = {
+    enable = true;
+    networks."REPLACE_ME".pskRaw = "ext:${config.sops.secrets."pi/wifi_psk".path}";
+  };
+
+  services.openssh = {
+    enable = true;
+    settings = {
+      PasswordAuthentication = false;
+      PermitRootLogin = "no";
+    };
+  };
+
+  # The account Puck reaches it through.
+  users.users.puck = {
+    isNormalUser = true;
+    extraGroups = [ "wheel" "networkmanager" ];
+    openssh.authorizedKeys.keys = [
+      # Michael: paste the desktop's public key here at build time.
+      # Deliberately left empty until then — an unlocked door is worse than no door.
+    ];
+  };
+
+  systemd.tmpfiles.rules = [
+    "d /var/lib/house 0755 root root -"
+  ];
+
+  systemd.services.house-metrics = {
+    description = "Collect house facts for goodfellow";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${houseMetrics}/bin/house-metrics";
+      User = "root";
+    };
+  };
+
+  systemd.timers.house-metrics = {
+    description = "Poll house facts every five minutes";
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "2min";
+      OnUnitActiveSec = "5min";
+      Persistent = true;
+    };
+  };
+
+  # A Pi that installs things at runtime is a Pi that drifts. Keep it small.
+  environment.systemPackages = with pkgs; [
+    vim
+    htop
+  ];
+
+  boot.zfs.forceImportRoot = false;
+
+  system.stateVersion = "25.11";
+}

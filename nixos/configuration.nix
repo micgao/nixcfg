@@ -36,6 +36,8 @@
     ./ai/letta.nix
     ./ai/ollama.nix
 
+    ./search/letta-history-index.nix
+
     inputs.disko.nixosModules.disko
     inputs.sops-nix.nixosModules.sops
     inputs.nix-index-database.nixosModules.default

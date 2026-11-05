@@ -83,6 +83,18 @@ Local fixes in `pkgs/by-name/letta-code/`:
   leaked while appearing to work. Test by watching a reply stream, not by
   reading the next turn.
 
+## DeepSeek Harness
+
+The local `pkgs/by-name/dsh/` override supplies Node and pnpm on DSH's runtime
+PATH. The upstream launcher invokes Node by absolute path but does not expose
+pnpm, so plugin installation otherwise fails with `spawn pnpm ENOENT`. Keeping
+these dependencies in the wrapper also covers launches outside an interactive
+shell without adding global development tools.
+
+After switching the system configuration, restart the Harness process so it
+inherits the new wrapper PATH, then retry plugin installation. Remove this
+override once upstream supplies these runtime dependencies.
+
 ## T3 Code
 
 `pkgs/by-name/t3code/` wraps the CLI because `t3 service install` otherwise

@@ -28,6 +28,7 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
     claude-desktop.url = "github:patrickjaja/claude-desktop-extra";
     hermes-agent.url = "github:NousResearch/hermes-agent";
+    nixos-hardware.url = "github:NixOS/nixos-hardware";
   };
 
   outputs =
@@ -59,6 +60,12 @@
         pkgs:
         nixpkgs.lib.genAttrs (builtins.attrNames (builtins.readDir ./pkgs/by-name)) (name: pkgs.${name})
       );
+      # aarch64 house box; deliberately outside `systems` above (x86_64 only).
+      nixosConfigurations.pi = nixpkgs.lib.nixosSystem {
+        system = "aarch64-linux";
+        specialArgs = { inherit inputs; };
+        modules = [ ./nixos/pi/configuration.nix ];
+      };
       nixosConfigurations.XDDD = nixpkgs.lib.nixosSystem {
         specialArgs = { inherit inputs; };
         modules = [
