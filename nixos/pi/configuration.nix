@@ -1,7 +1,7 @@
 # Raspberry Pi 4B — the house box. See docs/pi.md
 #
-# Bake-in config: the SD image carries this, so first boot needs no cable and
-# no keyboard. Wi-Fi credentials come from sops, never from this file.
+# Installed over SSH with nixos-anywhere (see ./README.md); the SD card layout
+# lives in ./disko.nix. Wi-Fi credentials come from sops, never from this file.
 { inputs, config, pkgs, ... }:
 let
   # The Stage 1 poller. Deliberately dumb: gather facts, write JSON, exit.
@@ -45,12 +45,20 @@ let
 in
 {
   imports = [
-    "${inputs.nixpkgs}/nixos/modules/installer/sd-card/sd-image-aarch64.nix"
+    # Not sd-image-aarch64.nix: it hard-declares fileSystems."/" by label,
+    # which collides with the mounts disko generates.
+    inputs.disko.nixosModules.disko
+    ./disko.nix
     inputs.nixos-hardware.nixosModules.raspberry-pi-4
     inputs.sops-nix.nixosModules.sops
   ];
 
   networking.hostName = "pi";
+
+  # Pi 4B has no UEFI: firmware -> U-Boot -> extlinux.conf on the FAT /boot.
+  # (Previously inherited from sd-image-aarch64.nix; now explicit.)
+  boot.loader.grub.enable = false;
+  boot.loader.generic-extlinux-compatible.enable = true;
 
   # Wi-Fi. The SSID is public; the key is not.
   # Fill in the SSID when you flash; the PSK lives in sops as `pi/wifi_psk`.
