@@ -57,7 +57,7 @@ buildGoModule {
 
   nativeBuildInputs = [
     makeWrapper
-  ] 
+  ]
   ++ lib.optionals withGui [
     pkg-config
     wrapGAppsHook3

@@ -32,7 +32,7 @@
     ./audio/mpd.nix
     ./audio/upmpdcli.nix
 
-    ./ai/hermes-agent.nix
+    ./ai/hermes-agent
     ./ai/letta.nix
     ./ai/ollama.nix
 

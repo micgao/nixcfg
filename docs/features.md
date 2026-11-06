@@ -26,8 +26,9 @@ The local UPnP packages try OpenWrt's mirror first because upstream often hangs.
 
 ## Hermes Agent
 
-`nixos/ai/hermes-agent.nix` configures the host; `nixos/modules/hermes-agent.nix`
-adapts upstream's Home Manager module to NixOS user units. This shares
+`nixos/ai/hermes-agent/` configures the host; `nixos/modules/hermes-agent.nix`
+adapts upstream's Home Manager module to NixOS user units, reusing upstream's
+`nix/moduleCommon.nix` for options, state setup and unit commands. This shares
 `~/.hermes` with the desktop without persisting a separate system account.
 Setup runs as a required oneshot rather than a Home Manager activation;
 `ConditionUser` excludes the greeter.
@@ -42,12 +43,13 @@ Setup runs as a required oneshot rather than a Home Manager activation;
   `extraDependencyGroups = [ "messaging" ];`.
 
 Upstream's flake reports version `0.0.0`, breaking plugin minimum-version
-checks. The local stamp supplies a stable release and commit distance. Update
-both together:
+checks. `version.json` supplies a stable release and commit distance, found
+with `git describe` on a treeless clone (CalVer and `abandoned-rc` tags are
+excluded, like upstream's `STABLE_TAG_RE`). Update both together:
 
 ```sh
 nix flake update hermes-agent
-nixos/ai/hermes-agent-version.sh
+nixos/ai/hermes-agent/update.sh
 ```
 
 If evaluation breaks, compare the adapter with upstream's

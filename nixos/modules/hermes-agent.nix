@@ -1,3 +1,5 @@
+# Upstream's Home Manager module (nix/homeManagerModules.nix) as NixOS user
+# units. See docs/features.md#hermes-agent.
 {
   inputs,
   config,
@@ -11,13 +13,18 @@ let
   common = import "${inputs.hermes-agent}/nix/moduleCommon.nix" { inherit lib; };
   package = common.effectivePackage cfg;
   home = config.users.users.${cfg.user}.home;
-  tokenFile = cfg.backend.sessionTokenFile;
+  managedSystem = "nixos";
+  optionPath = "services.hermes-agent";
 
+  tokenFile = cfg.backend.sessionTokenFile;
   desktopUsesService = cfg.backend.mode != "none" && tokenFile != null;
+
+  # A menu launcher reads no shell profile, so the wrapper carries
+  # HERMES_HOME. The token is read at start: --set would put it in the store.
   desktopPackage = cfg.desktop.package.override {
     extraEnv = {
       HERMES_HOME = cfg.hermesHome;
-      HERMES_MANAGED = "nixos";
+      HERMES_MANAGED = managedSystem;
     }
     // lib.optionalAttrs desktopUsesService {
       HERMES_DESKTOP_REMOTE_URL = "http://${cfg.backend.host}:${toString cfg.backend.port}";
@@ -35,17 +42,11 @@ let
 
   setupScript = pkgs.writeShellScript "hermes-agent-setup" (
     common.mkStateScript {
-      inherit pkgs cfg;
+      inherit pkgs cfg managedSystem;
       inherit (cfg) hermesHome workingDirectory;
       stateDirs = common.stateSubdirs;
-      managedSystem = "nixos";
-      modes = {
-        config = "0600";
-        env = "0600";
-        managed = "0600";
-        auth = "0600";
-        document = "0600";
-      };
+      # One user owns this state; no group needs it.
+      modes = lib.genAttrs [ "config" "env" "managed" "auth" "document" ] (_: "0600");
     }
     + lib.optionalString cfg.generateSessionToken ''
       if [ ! -s ${lib.escapeShellArg tokenFile} ]; then
@@ -54,26 +55,36 @@ let
     ''
   );
 
-  mkUnit = description: argv: {
-    inherit description;
-    requires = [ "hermes-agent-setup.service" ];
-    after = [ "hermes-agent-setup.service" ];
-    path = common.processPath { inherit pkgs cfg; };
-    environment = common.processEnvironment {
-      inherit (cfg) hermesHome;
-      managedSystem = "nixos";
+  mkUnit =
+    {
+      description,
+      argv,
+      environment ? { },
+    }:
+    {
+      inherit description;
+      wantedBy = lib.mkIf cfg.autoStart [ "default.target" ];
+      # Setup is a oneshot without RemainAfterExit, so it reruns on every start.
+      requires = [ "hermes-agent-setup.service" ];
+      after = [ "hermes-agent-setup.service" ];
+      path = common.processPath { inherit pkgs cfg; };
+      environment =
+        common.processEnvironment {
+          inherit (cfg) hermesHome;
+          inherit managedSystem;
+        }
+        // environment;
+      unitConfig.ConditionUser = cfg.user;
+      serviceConfig = {
+        ExecStart = lib.escapeShellArgs argv;
+        WorkingDirectory = cfg.workingDirectory;
+        Restart = cfg.restart;
+        RestartSec = cfg.restartSec;
+        UMask = "0077";
+        NoNewPrivileges = true;
+        PrivateTmp = true;
+      };
     };
-    unitConfig.ConditionUser = cfg.user;
-    serviceConfig = {
-      ExecStart = lib.escapeShellArgs argv;
-      WorkingDirectory = cfg.workingDirectory;
-      Restart = cfg.restart;
-      RestartSec = cfg.restartSec;
-      UMask = "0077";
-      NoNewPrivileges = true;
-      PrivateTmp = true;
-    };
-  };
 in
 {
   options.services.hermes-agent =
@@ -113,35 +124,33 @@ in
 
   config = lib.mkIf cfg.enable (
     lib.mkMerge [
-      (lib.mkIf (cfg.mcpServers != { }) {
-        services.hermes-agent.settings.mcp_servers = common.mcpServersToConfig cfg.mcpServers;
-      })
-
-      (lib.mkIf cfg.generateSessionToken {
-        services.hermes-agent.backend.sessionTokenFile = lib.mkDefault "${cfg.hermesHome}/dashboard-token";
-      })
-
-      (lib.mkIf cfg.desktop.enable {
-        users.users.${cfg.user}.packages = [ desktopPackage ];
-      })
-
       {
         assertions =
-          common.pluginNameAssertions {
-            inherit cfg;
-            optionPath = "services.hermes-agent";
-          }
+          common.pluginNameAssertions { inherit cfg optionPath; }
           ++ common.workspaceFilesAssertions {
-            inherit cfg;
+            inherit cfg optionPath;
             opt = options.services.hermes-agent.workingDirectory;
-            optionPath = "services.hermes-agent";
           }
-          ++ common.backendBindAssertions {
-            inherit cfg;
-            optionPath = "services.hermes-agent";
-          };
+          ++ common.backendBindAssertions { inherit cfg optionPath; }
+          ++ [
+            {
+              assertion = cfg.generateSessionToken -> tokenFile != null;
+              message = "${optionPath}.generateSessionToken needs backend.sessionTokenFile.";
+            }
+          ];
 
-        users.users.${cfg.user}.packages = [ package ] ++ cfg.extraPackages;
+        services.hermes-agent = {
+          settings.mcp_servers = lib.mkIf (cfg.mcpServers != { }) (common.mcpServersToConfig cfg.mcpServers);
+          backend.sessionTokenFile = lib.mkIf cfg.generateSessionToken (
+            lib.mkDefault "${cfg.hermesHome}/dashboard-token"
+          );
+        };
+
+        users.users.${cfg.user}.packages = [
+          package
+        ]
+        ++ cfg.extraPackages
+        ++ lib.optional cfg.desktop.enable desktopPackage;
 
         systemd.user.services.hermes-agent-setup = {
           description = "Hermes Agent state setup";
@@ -159,15 +168,19 @@ in
       }
 
       (lib.mkIf cfg.gateway.enable {
-        systemd.user.services.hermes-agent =
-          mkUnit "Hermes Agent gateway" (common.gatewayArgv cfg)
-          // lib.optionalAttrs cfg.autoStart { wantedBy = [ "default.target" ]; };
+        systemd.user.services.hermes-agent = mkUnit {
+          description = "Hermes Agent gateway";
+          argv = common.gatewayArgv cfg;
+        };
       })
 
       (lib.mkIf (cfg.backend.mode != "none") {
-        systemd.user.services.hermes-backend =
-          mkUnit (common.backendDescription cfg) (common.backendArgv { inherit pkgs cfg; })
-          // lib.optionalAttrs cfg.autoStart { wantedBy = [ "default.target" ]; };
+        systemd.user.services.hermes-backend = mkUnit {
+          description = common.backendDescription cfg;
+          argv = common.backendArgv { inherit pkgs cfg; };
+          # A file: path, not the token; hermes reads the file at start.
+          environment = common.backendSessionEnvironment { inherit cfg; };
+        };
       })
     ]
   );

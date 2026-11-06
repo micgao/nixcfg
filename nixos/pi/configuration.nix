@@ -2,7 +2,12 @@
 #
 # Installed over SSH with nixos-anywhere (see ./README.md); the SD card layout
 # lives in ./disko.nix. Wi-Fi credentials come from sops, never from this file.
-{ inputs, config, pkgs, ... }:
+{
+  inputs,
+  config,
+  pkgs,
+  ...
+}:
 let
   # The Stage 1 poller. Deliberately dumb: gather facts, write JSON, exit.
   # Everything interesting (what the facts mean) happens on the desktop.
@@ -86,7 +91,10 @@ in
   # The account Puck reaches it through.
   users.users.puck = {
     isNormalUser = true;
-    extraGroups = [ "wheel" "networkmanager" ];
+    extraGroups = [
+      "wheel"
+      "networkmanager"
+    ];
     openssh.authorizedKeys.keys = [
       # Michael: paste the desktop's public key here at build time.
       # Deliberately left empty until then — an unlocked door is worse than no door.

@@ -33,7 +33,6 @@ in
           inputs.fsel.packages.${system}.default
           inputs.llm-agents.packages.${system}.pi
           inputs.claude-desktop.packages.${system}.claude-desktop
-          dsh
           inputs.llm-agents.packages.${system}.fx
           inputs.llm-agents.packages.${system}.amp
           inputs.llm-agents.packages.${system}.nono
@@ -43,10 +42,13 @@ in
           inputs.llm-agents.packages.${system}.codex
           inputs.llm-agents.packages.${system}.cursor-agent
           inputs.llm-agents.packages.${system}.qmd
+          inputs.llm-agents.packages.${system}.opencode2
+          inputs.llm-agents.packages.${system}.opencode2-desktop
           inputs.llm-agents.packages.${system}.herdr
           inputs.llm-agents.packages.${system}.herdr-app
           inputs.llm-agents.packages.${system}.herdr-core
           t3code
+          dsh
           letta-code
           unsloth-nix
           magpie
@@ -54,7 +56,6 @@ in
           signal-desktop
           signal-cli
           telegram-desktop
-	  rpi-imager
           passt
           inori
           rmpc
