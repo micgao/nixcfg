@@ -1,7 +1,7 @@
 # See docs/features.md#letta
 { pkgs, ... }:
 let
-  package = pkgs.letta-code;
+  package = pkgs.letta-patched;
 in
 {
   systemd.user.services.letta-server = {

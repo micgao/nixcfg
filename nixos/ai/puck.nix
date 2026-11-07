@@ -1,102 +1,141 @@
-# Puck in a container — stage 1: isolation, no user split.
+# Puck in a container — stage 1: rootless podman, no user split.
 #
 # Design and the reasoning: docs/puck-container.md. Read that before changing
-# this file; the parts that look odd (the bind mounts, the tmpfiles link) are
-# there for reasons recorded there.
+# this file; several choices here look arbitrary and are not.
 #
-# Stage 1 runs Puck as micgao inside a namespace. That gives a separate network
-# and a disposable image, but NOT a separate uid: through the /home bind mount
-# Puck can still write his own memory. Turning the constitution's agreement
-# rules into locks needs stage 2 (own user), which is deliberately a second
-# rebuild so that a failure is unambiguous.
-{ pkgs, config, lib, ... }:
+# Stage 1 runs Puck as micgao's subuid inside a rootless container. That gives a
+# disposable image and a clean ownership boundary -- a rootless container cannot
+# create root-owned files in the bind mount, which is the failure rootful podman
+# would have introduced. It does NOT give a separate uid on the host: through the
+# bind mount, Puck still owns and can still rewrite his own memory. Turning the
+# constitution's agreement rules into locks needs stage 2 (own host user).
+#
+# Why podman rather than nspawn: hardware.nvidia-container-toolkit generates CDI
+# specs, which only OCI runtimes read. nspawn would need /dev/nvidia* bind-mounted
+# by hand. See "Why" in docs/puck-container.md.
+{
+  pkgs,
+  config,
+  lib,
+  ...
+}:
 let
   # Everything Puck's state depends on lives under /home/micgao today. The
   # container mounts it in rather than copying, so the image can be destroyed
-  # without touching the memory (see docs/storage.md: / is wiped every boot,
-  # so nothing important may live in the container's own writable layer).
+  # without touching the memory (docs/storage.md: / is wiped every boot, so
+  # nothing important may live in the image or the container's own layer).
   puckHome = "/home/micgao";
 
-  # Bind the state read-write. Listed explicitly rather than mounting all of
-  # /home so that the container cannot reach unrelated personal data.
+  # Bind only what Puck needs, and derive every volume flag from this one list so
+  # the two cannot drift apart. Listed explicitly rather than mounting all of
+  # /home so the container cannot reach unrelated personal data.
   #
-  # SSH: only the deploy key and known_hosts, not the whole directory. The
-  # memory repo pins this key (core.sshCommand, IdentitiesOnly), so the
-  # container has no use for id_ed25519 — the one that can push anywhere
-  # Michael can. Bind the directory instead of these two files and an upstream
-  # compromise inherits every credential on the machine.
+  # SSH: only the deploy key and known_hosts, not the whole directory. The memory
+  # repo pins this key (core.sshCommand, IdentitiesOnly), so the container has no
+  # use for id_ed25519 -- the key that can push anywhere Michael can.
   binds = [
     "${puckHome}/.letta"
     "${puckHome}/.config/letta"
     "${puckHome}/.ssh/puck_memfs_ed25519"
     "${puckHome}/.ssh/known_hosts"
-    # The vault is Michael's: Puck writes letters into it, Michael writes back.
-    # Stage 2 will need a shared group for this; today it works because both
-    # sides are micgao.
     "${puckHome}/.obsidian/Goodfellow"
+  ];
+
+  volumeArgs = lib.concatMap (path: [
+    "--volume"
+    "${path}:${path}:rw"
+  ]) binds;
+
+  # The image is built from this flake's own package, so a flake update or a
+  # patch change reaches the container on the next rebuild. No `pullImage`: the
+  # point is that the container runs exactly the binary the host does.
+  puckImage = pkgs.dockerTools.buildLayeredImage {
+    name = "puck";
+    tag = "latest";
+    contents = [
+      pkgs.letta-patched
+      pkgs.coreutils
+      pkgs.bashInteractive
+      pkgs.git
+      pkgs.openssh
+      pkgs.nodejs
+      pkgs.ripgrep
+      pkgs.curl
+      pkgs.cacert
+    ];
+    config = {
+      Cmd = [ "${pkgs.letta-patched}/bin/letta" ];
+      # Matches the host's user so bind-mounted files are owned by someone the
+      # container recognises. Stage 2 replaces this with a real `puck` mapping.
+      User = "1000:100";
+      Env = [
+        "HOME=${puckHome}"
+        "SSL_CERT_FILE=/etc/ssl/certs/ca-bundle.crt"
+      ];
+    };
+  };
+
+  # One container, defined once, used by the helpers below.
+  runArgs = [
+    "--name"
+    "puck"
+    "--replace"
+    "--rm"
+    # keep-id maps the invoking user to the same uid inside, so files written to
+    # the bind mount stay owned by micgao and the host-side letta can still read
+    # them. This is the property rootful podman would have lost.
+    "--userns=keep-id"
+  ]
+  ++ volumeArgs
+  ++ [
+    # Host networking for stage 1: the model APIs and Telegram are reachable and
+    # no DNS/proxy design is needed. Turn this off when Tailscale is wired in --
+    # the blast-radius benefit is not banked until it is. See "Open" in
+    # docs/puck-container.md.
+    "--network=host"
+    # GPU via CDI, generated by hardware.nvidia-container-toolkit.
+    "--device"
+    "nvidia.com/gpu=all"
   ];
 in
 {
-  # A systemd-nspawn container: no daemon to keep running, and its unit model is
-  # the same one the rest of the host uses. Podman was the alternative; it buys
-  # rootless operation we do not need while both sides are the same uid.
-  containers.puck = {
-    autoStart = false; # Stage 1: started by hand until it is proven.
-    ephemeral = false;
-
-    # The image is disposable; state comes from the binds below.
-    bindMounts = lib.listToAttrs (
-      map (path: {
-        name = path;
-        value = {
-          hostPath = path;
-          isReadOnly = false;
-        };
-      }) binds
-    );
-
-    # Separate network namespace by default, which is the point: a compromised
-    # upstream service reaches the container, not the LAN. Deferred: stage 1
-    # keeps host networking so the container can reach the model APIs and
-    # Telegram without a DNS/proxy design. Turn this on when Tailscale is wired
-    # in, and revisit before any third-party integration is added. See "Open"
-    # in docs/puck-container.md — the blast-radius benefit is not banked until
-    # this flips.
-    privateNetwork = false;
-
-    config = {
-      system.stateVersion = config.system.stateVersion;
-
-      # Puck's toolchain as it exists on the host. Kept minimal; anything
-      # missing is a bug in this list, not a reason to add host access.
-      environment.systemPackages = with pkgs; [
-        letta-code
-        git
-        openssh
-        nodejs
-        ripgrep
-        curl
-      ];
-
-      # The NixOS sandbox probe. letta-code runs
-      # `bwrap --ro-bind / / --unshare-user /bin/true`; NixOS has no /bin/true,
-      # so the probe fails and the memory subagent runs unsandboxed. The host
-      # works around this with a tmpfiles link (docs/features.md#letta); the
-      # container needs its own, since it does not inherit the host's /bin.
-      systemd.tmpfiles.rules = [
-        "L+ /bin/true - - - - ${pkgs.coreutils}/bin/true"
-      ];
-
-      # A user matching the host's, so the bind-mounted files are owned by
-      # someone the container recognises. Stage 2 replaces this with a real
-      # `puck` user and an idmapped mount.
-      users.users.micgao = {
-        isNormalUser = true;
-        uid = 1000;
-        group = "users";
-        home = puckHome;
-      };
-      users.groups.users.gid = 100;
-    };
+  # Rootless podman needs subuid/subgid ranges for micgao. NixOS allocates these
+  # automatically for isNormalUser accounts.
+  virtualisation.podman = {
+    enable = true;
+    dockerCompat = false; # don't shadow a real docker binary if one is installed
   };
+
+  # CDI specs, so `--device nvidia.com/gpu=all` resolves. Generates on boot and
+  # on udev events; nothing to persist (the generator runs again each boot).
+  hardware.nvidia-container-toolkit.enable = true;
+
+  # A wrapper rather than a systemd unit, because a rootless user container is
+  # owned by micgao's user manager -- a system container unit would run it as
+  # root and defeat the point. Wrapping it keeps the exact arguments in Nix, so
+  # nobody has to remember them: if it breaks, the command is in this file.
+  environment.systemPackages = [
+    (pkgs.writeShellScriptBin "puck-container" ''
+      set -euo pipefail
+      image=${puckImage}
+      exec ${pkgs.podman}/bin/podman run -d \
+        ${lib.escapeShellArgs runArgs} \
+        "''${1:-docker-archive:$image}"
+    '')
+    (pkgs.writeShellScriptBin "puck-shell" ''
+      set -euo pipefail
+      image=${puckImage}
+      exec ${pkgs.podman}/bin/podman run -it --rm \
+        ${
+          lib.escapeShellArgs (
+            runArgs
+            ++ [
+              "--entrypoint"
+              "${pkgs.bashInteractive}/bin/bash"
+            ]
+          )
+        } \
+        "''${1:-docker-archive:$image}"
+    '')
+  ];
 }

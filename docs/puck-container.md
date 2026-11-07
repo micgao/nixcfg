@@ -40,9 +40,14 @@ users/users.nix              # puck user + group membership (the only change Mic
 docs/features.md#puck        # what this is, in two paragraphs
 ```
 
-- **Runtime:** a systemd-nspawn container (`containers.puck`) or a podman container with a systemd
-  unit. nspawn is closer to the host's model and needs no daemon; podman gives rootless and a
-  familiar CLI. To be decided when the first version is tried — the difference is small at this size.
+- **Runtime: rootless podman.** Decided 2026-11-07 after checking the GPU option. nspawn was the
+  first choice (no daemon, same unit model as the rest of the host), but it cannot use
+  `hardware.nvidia-container-toolkit.enable`: that option generates **CDI specs**, which only OCI
+  runtimes read. nspawn would need `/dev/nvidia*` and driver libraries bind-mounted by hand — exactly
+  the kind of fiddly-outside-Nix arrangement that makes a system hard to repair. Rootless rather than
+  rootful because `--userns=keep-id` keeps files in the bind mount owned by `micgao`, so the host-side
+  `letta` can still read them; rootful podman would let the container write root-owned files into
+  `~/.letta`. Rootless is also the endpoint stage 2 needs, so starting there avoids redoing it.
 - **State:** bind-mounted from `/home/micgao/.letta` (or `/home/puck` later, see "the split" below).
 - **Network:** its own namespace. Tailscale, if ever needed inside, is a node of the container, not
   of the host.

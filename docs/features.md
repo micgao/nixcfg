@@ -57,19 +57,28 @@ If evaluation breaks, compare the adapter with upstream's
 
 ## Puck (container)
 
-`nixos/ai/puck.nix` defines a systemd-nspawn container Puck can be moved into.
+`nixos/ai/puck.nix` defines a rootless podman container Puck can be moved into.
 Stage 1 only: same uid, host networking, not started automatically. Read
 [puck-container.md](puck-container.md) before changing it — that file has the
 why, this one the how.
 
-Start it with `sudo systemctl start container@puck`. It does not auto-start until
-stage 1 is proven. State is bind-mounted from `~/.letta`, so the container can be
-destroyed and rebuilt without touching the memory; nothing important lives in its
-own writable layer (which `/` wiping would take anyway).
+Start it with `puck-container` (rootless, so no sudo: it runs under micgao's user
+manager). `puck-shell` opens a bash prompt in the same container for inspecting
+the mounts. Neither is a systemd unit on purpose — a rootless user container
+belongs to the user manager, and a system unit would run it as root, defeating
+the ownership boundary. The exact arguments live in the module, so if it breaks
+the command is in the file rather than in someone's shell history.
 
-Two known gaps, both deliberate: `privateNetwork = false`, so the container
-shares the host's network and the blast-radius benefit is not banked yet; and the
-uid is still 1000, so through the bind mount Puck can still write his own memory.
+The image is built from this flake's `letta-patched`, so a flake update reaches
+the container on the next rebuild. State is bind-mounted from `~/.letta`, so the
+container can be destroyed and rebuilt without touching the memory; nothing
+important lives in its own writable layer (which `/` wiping would take anyway).
+Container storage lives under `~/.local/share/containers` and the subuid range is
+already persisted by `userborn`, so neither needs a `persist` entry.
+
+Two known gaps, both deliberate: networking is host, so the blast-radius benefit is
+not banked yet; and the uid is still 1000, so through the bind mount Puck can
+still write his own memory.
 Both land in later stages.
 
 ## Letta
@@ -89,7 +98,8 @@ them happens, memory subagents run unsandboxed, and that is the known state.
 Bubblewrap is on the unit's PATH only; the interactive CLI needs it installed
 separately.
 
-Local fixes in `pkgs/by-name/letta-code/`:
+Local fixes in `pkgs/by-name/letta-patched/`: the package is named for what it is,
+not for the upstream it patches.
 
 - **Model catalog:** pi-ai catalogs are bundled into `letta.js`; relogin/cache
   clearing cannot add missing models. `catalog-additions.json` supplies entries

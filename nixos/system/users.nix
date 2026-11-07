@@ -49,7 +49,7 @@ in
           inputs.llm-agents.packages.${system}.herdr-core
           t3code
           dsh
-          letta-code
+          letta-patched
           unsloth-nix
           magpie
           claude-code
