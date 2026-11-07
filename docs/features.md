@@ -55,16 +55,39 @@ nixos/ai/hermes-agent/update.sh
 If evaluation breaks, compare the adapter with upstream's
 `nix/homeManagerModules.nix`. A stale stamp emits an evaluation warning.
 
+## Puck (container)
+
+`nixos/ai/puck.nix` defines a systemd-nspawn container Puck can be moved into.
+Stage 1 only: same uid, host networking, not started automatically. Read
+[puck-container.md](puck-container.md) before changing it — that file has the
+why, this one the how.
+
+Start it with `sudo systemctl start container@puck`. It does not auto-start until
+stage 1 is proven. State is bind-mounted from `~/.letta`, so the container can be
+destroyed and rebuilt without touching the memory; nothing important lives in its
+own writable layer (which `/` wiping would take anyway).
+
+Two known gaps, both deliberate: `privateNetwork = false`, so the container
+shares the host's network and the blast-radius benefit is not banked yet; and the
+uid is still 1000, so through the bind mount Puck can still write his own memory.
+Both land in later stages.
+
 ## Letta
 
 `nixos/ai/letta.nix` uses a user service to share `~/.letta` and CLI login.
 Sign in with `letta` first. After updates, run
 `systemctl --user restart letta-server`; a rebuild does not restart it.
 
-Letta probes sandboxing with `/bin/true`, missing on NixOS. A tmpfiles link
-prevents a misleading "user namespaces are unavailable" failure and unsandboxed
-memory subagent. Remove it when upstream uses a PATH lookup. Bubblewrap is on
-the unit's PATH only; the interactive CLI needs it installed separately.
+Letta probes sandboxing by running `bwrap --ro-bind / / --unshare-user /bin/true`.
+NixOS has no `/bin/true`, so the probe fails and the memory subagent runs
+unsandboxed. **The tmpfiles link this doc used to describe was never actually
+installed** — no `bin/true` rule exists in the config, and `/bin/true` is absent
+on this host (checked 2026-11-07). The failure is a missing path, not missing
+namespaces: with `true` from `PATH`, the same bwrap invocation exits 0. Fix it
+either by installing the link or by upstream using a PATH lookup; until one of
+them happens, memory subagents run unsandboxed, and that is the known state.
+Bubblewrap is on the unit's PATH only; the interactive CLI needs it installed
+separately.
 
 Local fixes in `pkgs/by-name/letta-code/`:
 

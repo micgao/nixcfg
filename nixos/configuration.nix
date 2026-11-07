@@ -34,6 +34,7 @@
 
     ./ai/hermes-agent
     ./ai/letta.nix
+    ./ai/puck.nix
     ./ai/ollama.nix
 
     ./search/letta-history-index.nix
