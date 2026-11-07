@@ -74,7 +74,27 @@ the container on the next rebuild. State is bind-mounted from `~/.letta`, so the
 container can be destroyed and rebuilt without touching the memory; nothing
 important lives in its own writable layer (which `/` wiping would take anyway).
 Container storage lives under `~/.local/share/containers` and the subuid range is
-already persisted by `userborn`, so neither needs a `persist` entry.
+pinned in `nixos/system/users.nix`, so neither needs a `persist` entry.
+
+**One instance at a time.** The container does not hold the memory, it holds a
+process using it — so the rule is simply that two instances must not run together
+(both would write `~/.letta`, the split state Puck's whole design avoids). To work
+in the container:
+
+```sh
+systemctl --user stop letta-server   # host instance off first
+puck-shell                           # work; --rm cleans up on exit
+systemctl --user start letta-server  # restore the host instance afterwards
+```
+
+The next instance simply reads what the last one wrote; there is no copy or sync
+step. Two things to know: the container's conversation history is separate (same
+memory, different thread), and a heartbeat that fires while the container is up
+runs there, not on the host.
+
+Verified 2026-11-07: starts, uid is 1000 inside, `~/.letta` is visible and
+readable, exiting leaves no container behind. Not yet verified: running a real
+conversation from inside, and anything touching the network.
 
 Two known gaps, both deliberate: networking is host, so the blast-radius benefit is
 not banked yet; and the uid is still 1000, so through the bind mount Puck can
