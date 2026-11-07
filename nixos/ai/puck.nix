@@ -63,7 +63,19 @@ let
       pkgs.cacert
     ];
     config = {
-      Cmd = [ "${pkgs.letta-patched}/bin/letta" ];
+      # Must match the host's unit (nixos/ai/letta.nix): bare `letta` requires a
+      # prompt and exits, so a detached container would die immediately.
+      Cmd = [
+        "${pkgs.letta-patched}/bin/letta"
+        "server"
+        "--backend"
+        "local"
+        "--channels"
+        "telegram"
+      ];
+      # The telegram channel runtime lives in ~/.letta/channels and ships its own
+      # node_modules, so it comes with the bind mount rather than the image.
+      StopSignal = "SIGTERM";
       # Matches the host's user so bind-mounted files are owned by someone the
       # container recognises. Stage 2 replaces this with a real `puck` mapping.
       User = "1000:100";
