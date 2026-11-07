@@ -35,7 +35,6 @@ let
   # use for id_ed25519 -- the key that can push anywhere Michael can.
   binds = [
     "${puckHome}/.letta"
-    "${puckHome}/.config/letta"
     "${puckHome}/.ssh/puck_memfs_ed25519"
     "${puckHome}/.ssh/known_hosts"
     "${puckHome}/.obsidian/Goodfellow"
