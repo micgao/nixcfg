@@ -17,13 +17,19 @@ in
       # Puck's own account, from stage 2 (2026-11-07): the agent runs as `puck`
       # rather than as micgao, so its memory is owned by a principal that is not
       # the agent's own identity and file permissions do the work that rules could
-      # only ask for. No password and no login shell: nothing should log in as
-      # puck; it exists to own files and run the server.
+      # only ask for.
+      #
+      # isNormalUser rather than isSystemUser, checked in users-groups.nix:
+      # isSystemUser only picks a sub-1000 uid range and creates nothing, so
+      # /home/puck would not exist. isNormalUser is mkDefault-true for createHome,
+      # home and group, so the group can be overridden to a dedicated one while
+      # keeping home creation. No password: nothing logs in as puck; it exists to
+      # own files and run the server.
       puck = {
-        isSystemUser = true; # no login, no home creation by NixOS -- step 2 of
-        # the runbook creates /home/puck so the state can be moved into it
+        isNormalUser = true;
         group = "puck";
         home = "/home/puck";
+        createHome = true;
         shell = pkgs.bashInteractive;
         # Pinned for the same reason as micgao's: rootless podman maps puck into
         # this range, and a shifted range would orphan container storage.

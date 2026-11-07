@@ -21,9 +21,10 @@ in
     serviceConfig = {
       User = "puck";
       Group = "puck";
-      # puck's home is where the state lives; %h resolves to it under a system
-      # service with User set.
-      WorkingDirectory = "%h";
+      # "~" means the home of the user in User= (systemd.exec). NOT "%h": that is
+      # the home of the user running the service *manager*, which under a system
+      # unit is root, so %h would have started Puck in /root.
+      WorkingDirectory = "~";
       ExecStart = "${package}/bin/letta server --backend local --channels telegram";
       Restart = "always";
       RestartSec = 10;
