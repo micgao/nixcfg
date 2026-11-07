@@ -18,6 +18,23 @@ in
         isNormalUser = true;
         hashedPasswordFile = config.sops.secrets."passwords/micgao".path;
         shell = pkgs.zsh;
+        # Pinned rather than left to autoSubUidGidRange, which allocates a free
+        # range at generation time. Rootless podman maps micgao into this range,
+        # so files it writes (under ~/.local/share/containers) carry subuid
+        # ownership; a regenerated range that happened to shift would orphan
+        # them. The value matches what autoallocation already produced.
+        subUidRanges = [
+          {
+            startUid = 100000;
+            count = 65536;
+          }
+        ];
+        subGidRanges = [
+          {
+            startGid = 100000;
+            count = 65536;
+          }
+        ];
         extraGroups = [
           "wheel"
           "video"
