@@ -37,14 +37,16 @@ in
       { path = "/var/lib/tailscale"; }
       # The mailbox's bare repo. It lives outside either home because two Unix
       # users cross it by push: micgao's home is 0700, so puck cannot traverse
-      # a path inside it, and putting it in puck's home would have the same
-      # problem in reverse. Persisted because / is wiped -- a repo there would
-      # vanish at reboot and take the letters with it.
+      # a path inside it, and putting it in puck's home has the mirror problem.
+      #
+      # 2775 with a shared group, not 0755: the setgid bit makes files created
+      # by either user inherit group `users`, so both can push. Without it, the
+      # first user to push owns the new objects and the other is locked out.
       {
         path = "/srv/goodfellow";
         uid = 1000; # micgao; uid/gid here are integers, not names
         gid = 100; # users
-        mode = "0755";
+        mode = "2775";
       }
       {
         path = "/root";
