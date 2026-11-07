@@ -14,6 +14,32 @@ in
       root = {
         hashedPasswordFile = config.sops.secrets."passwords/root".path;
       };
+      # Puck's own account, from stage 2 (2026-11-07): the agent runs as `puck`
+      # rather than as micgao, so its memory is owned by a principal that is not
+      # the agent's own identity and file permissions do the work that rules could
+      # only ask for. No password and no login shell: nothing should log in as
+      # puck; it exists to own files and run the server.
+      puck = {
+        isSystemUser = true; # no login, no home creation by NixOS -- step 2 of
+        # the runbook creates /home/puck so the state can be moved into it
+        group = "puck";
+        home = "/home/puck";
+        shell = pkgs.bashInteractive;
+        # Pinned for the same reason as micgao's: rootless podman maps puck into
+        # this range, and a shifted range would orphan container storage.
+        subUidRanges = [
+          {
+            startUid = 200000;
+            count = 65536;
+          }
+        ];
+        subGidRanges = [
+          {
+            startGid = 200000;
+            count = 65536;
+          }
+        ];
+      };
       micgao = {
         isNormalUser = true;
         hashedPasswordFile = config.sops.secrets."passwords/micgao".path;
@@ -97,6 +123,9 @@ in
         ];
       };
     };
+    # Declared explicitly because puck's `group = "puck"` names it; NixOS does
+    # not infer groups from a user's primary group name.
+    groups.puck = { };
   };
 
   services = {
