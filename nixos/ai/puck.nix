@@ -128,6 +128,10 @@ in
   # point. They must be run as puck (`sudo -u puck -H puck-shell`). Keeping the
   # exact arguments in Nix means that if it breaks, the command is in this file.
   environment.systemPackages = [
+    # letta lives in micgao's per-user profile, which puck cannot traverse
+    # (/home/micgao is 0700). Exposing it system-wide is what lets `sudo -u puck
+    # -H letta ...` work at all — without this, puck has no letta binary.
+    pkgs.letta-patched
     (pkgs.writeShellScriptBin "puck-container" ''
       set -euo pipefail
       image=${puckImage}

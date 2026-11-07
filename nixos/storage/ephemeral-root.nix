@@ -35,6 +35,17 @@ in
     directories = [
       { path = "/var/log"; }
       { path = "/var/lib/tailscale"; }
+      # The mailbox's bare repo. It lives outside either home because two Unix
+      # users cross it by push: micgao's home is 0700, so puck cannot traverse
+      # a path inside it, and putting it in puck's home would have the same
+      # problem in reverse. Persisted because / is wiped -- a repo there would
+      # vanish at reboot and take the letters with it.
+      {
+        path = "/srv/goodfellow";
+        uid = 1000; # micgao; uid/gid here are integers, not names
+        gid = 100; # users
+        mode = "0755";
+      }
       {
         path = "/root";
         mode = "0700";
