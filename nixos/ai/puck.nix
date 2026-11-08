@@ -162,8 +162,13 @@ in
       self=${placeholder "out"}/bin/puck-shell
 
       if [ "$(id -un)" != puck ]; then
+        # cd BEFORE elevating: sudo -u inherits the caller's working directory,
+        # and a caller standing in /home/micgao makes the exec fail with
+        # "cannot chdir" before the wrapper's own logic ever runs. This bit twice.
+        cd /home/puck
         exec sudo -u puck -H -- "$self" "$@"
       fi
+      cd /home/puck
 
       # Rootless podman needs a runtime dir owned by the calling user, and sudo -u
       # does not create one.
