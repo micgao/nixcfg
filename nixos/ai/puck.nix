@@ -64,17 +64,15 @@ let
       pkgs.cacert
     ];
     config = {
-      # Must match the host's unit (nixos/ai/letta.nix): bare `letta` requires a
-      # prompt and exits, so a detached container would die immediately. No
-      # --channels for now -- Michael has no need for Telegram and would prefer
-      # Discord if an external channel is ever wanted, so the container has no
-      # outward-facing surface at all yet.
-      Cmd = [
-        "${pkgs.letta-patched}/bin/letta"
-        "server"
-        "--backend"
-        "local"
-      ];
+      # NO server Cmd, deliberately (2026-11-07). This image used to start
+      # `letta server --backend local` against the same /home/puck/.letta as the
+      # host unit: two servers, one state, on one machine. That is not a sandbox,
+      # it is a second Puck with a shadow identity — and on the first boot of
+      # stage 2 it ran as uid 1001 in a namespace whose inside-root mapped to
+      # host 1001, so it could read the memory but not write the home, and Bash
+      # could not create its scratch directory. The host unit
+      # (nixos/ai/letta.nix) is the only server. This image is a tool sandbox,
+      # entered through `puck-shell` only.
       StopSignal = "SIGTERM";
       # Unused at runtime: `keep-id` below maps whoever invokes podman. Kept in
       # step with puck's uid so an image run without keep-id still lands on a
@@ -127,18 +125,15 @@ in
   # puck's user session, so a system unit would run it as root and defeat the
   # point. They must be run as puck (`sudo -u puck -H puck-shell`). Keeping the
   # exact arguments in Nix means that if it breaks, the command is in this file.
+  # `puck-container` is gone (2026-11-07): it launched the image detached with its
+  # server Cmd, which was the second-Puck problem. An entry point whose only job
+  # was to start a server that should not exist has no job left. Enter with
+  # `puck-shell`; the host unit is the server.
   environment.systemPackages = [
     # letta lives in micgao's per-user profile, which puck cannot traverse
     # (/home/micgao is 0700). Exposing it system-wide is what lets `sudo -u puck
     # -H letta ...` work at all — without this, puck has no letta binary.
     pkgs.letta-patched
-    (pkgs.writeShellScriptBin "puck-container" ''
-      set -euo pipefail
-      image=${puckImage}
-      exec ${pkgs.podman}/bin/podman run -d \
-        ${lib.escapeShellArgs runArgs} \
-        "''${1:-docker-archive:$image}"
-    '')
     (pkgs.writeShellScriptBin "puck-shell" ''
       set -euo pipefail
       image=${puckImage}

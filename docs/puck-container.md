@@ -1,9 +1,35 @@
 # Running Puck in a container — design
 
-Status: **proposed, nothing built.** Written 2026-11-07 at Michael's instruction ("we'll go with
-the container route"). The permission/uid detail is deliberately kept out of his way: the rule for
-this document is that *if he has to understand a mechanism to live with it, the mechanism is too
-clever.*
+Status: **built, and narrowed on 2026-11-07.** Stage 2 landed: Puck runs as the host
+user `puck` (uid 1001), state under `/home/puck`, server as a system unit. The container
+is now a **tool sandbox entered only through `puck-shell`** — its server `Cmd` and the
+`puck-container` wrapper were removed. Reasoning in "What changed, and why" below.
+
+Original status line, kept for the record: *proposed, nothing built.* Written 2026-11-07 at
+Michael's instruction ("we'll go with the container route"). The permission/uid detail is
+deliberately kept out of his way: the rule for this document is that *if he has to
+understand a mechanism to live with it, the mechanism is too clever.*
+
+## What changed, and why (2026-11-07, after the first boot of stage 2)
+
+The image used to start `letta server --backend local` against the same
+`/home/puck/.letta` that the host system unit serves. On paper that was "a disposable
+image running the same binary". In practice it was a **second Puck on the same state, with
+a different identity**: the first conversation after the reboot was started through
+`puck-shell`, ran as **uid 1001 in a user namespace whose inside-root mapped to host
+1001**, could read the memory but not write `/home/puck`, and had a `Bash` tool that could
+not `mkdtemp` even though `/tmp` existed and was `1777`.
+
+Two lessons, both now encoded in the config:
+
+1. **One server per state.** The host unit is the server. Anything else that opens the
+   same `.letta` is a shadow, not a sandbox, and a shadow with a mangled uid is worse than
+   nothing.
+2. **A sandbox that cannot be trusted to be one should not look like one.** That
+   conversation read the SSH private key through a tool call it should have been denied.
+   If the container is to be a real boundary it needs the identity mapping fixed and
+   proven; until then it is a shell with the same access Puck already has, and should be
+   described that way rather than as isolation it does not provide.
 
 ## Why
 

@@ -58,15 +58,19 @@ If evaluation breaks, compare the adapter with upstream's
 ## Puck (container)
 
 `nixos/ai/puck.nix` defines a rootless podman container Puck can be moved into.
-Stage 1 only: same uid, host networking, not started automatically. Read
-[puck-container.md](puck-container.md) before changing it — that file has the
-why, this one the how.
+Stage 2: runs as `puck`, state under `/home/puck`, host networking, not started
+automatically. Read [puck-container.md](puck-container.md) before changing it —
+that file has the why, this one the how.
 
-Start it with `puck-container` (rootless, so no sudo: it runs under micgao's user
-manager). `puck-shell` opens a bash prompt in the same container for inspecting
-the mounts. Neither is a systemd unit on purpose — a rootless user container
-belongs to the user manager, and a system unit would run it as root, defeating
-the ownership boundary. The exact arguments live in the module, so if it breaks
+**`puck-shell` is the only entry point.** The image has no server `Cmd` and
+`puck-container` was removed on 2026-11-07: the image used to run
+`letta server` against the same state as the host unit, which made it a second
+Puck with a shadow identity rather than a sandbox. The host unit
+(`nixos/ai/letta.nix`) is the server. `puck-shell` runs as puck
+(`sudo -u puck -H puck-shell`) and opens a bash prompt for inspecting the mounts.
+It is not a systemd unit on purpose — a rootless user container belongs to the
+user manager, and a system unit would run it as root, defeating the ownership
+boundary. The exact arguments live in the module, so if it breaks
 the command is in the file rather than in someone's shell history.
 
 The image is built from this flake's `letta-patched`, so a flake update reaches
