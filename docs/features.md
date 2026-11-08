@@ -55,41 +55,61 @@ nixos/ai/hermes-agent/update.sh
 If evaluation breaks, compare the adapter with upstream's
 `nix/homeManagerModules.nix`. A stale stamp emits an evaluation warning.
 
-## Puck (container)
+## Puck (tool sandbox)
 
-`nixos/ai/puck.nix` defines a rootless podman container Puck can be moved into.
-Stage 2: runs as `puck`, state under `/home/puck`, host networking, not started
-automatically. Read [puck-container.md](puck-container.md) before changing it —
-that file has the why, this one the how.
+**This is not where Puck runs.** `nixos/ai/letta.nix` is the only server: it owns
+`/home/puck/.letta`, runs as `puck`, and pushes memory. `nixos/ai/puck.nix` defines a
+rootless podman container that is a *shell with tools and a read-only view of the
+state*. Read [puck-container.md](puck-container.md) before changing it — that file has
+the why, this one the how.
 
-**`puck-shell` is the only entry point.** The image has no server `Cmd` and
-`puck-container` was removed on 2026-11-07: the image used to run
-`letta server` against the same state as the host unit, which made it a second
-Puck with a shadow identity rather than a sandbox. The host unit
-(`nixos/ai/letta.nix`) is the server. `puck-shell` runs as puck
-(`sudo -u puck -H puck-shell`) and opens a bash prompt for inspecting the mounts.
-It is not a systemd unit on purpose — a rootless user container belongs to the
-user manager, and a system unit would run it as root, defeating the ownership
-boundary. The exact arguments live in the module, so if it breaks
-the command is in the file rather than in someone's shell history.
+**`puck-shell` is the only entry point, and it elevates itself.** Just run `puck-shell`;
+it re-execs itself as `puck` and sets `XDG_RUNTIME_DIR`/`DBUS_SESSION_BUS_ADDRESS`,
+which `sudo -u puck` does not provide. The older documented form
+(`sudo -u puck -H puck-shell`) failed in practice — a `chdir` error once, a missing
+runtime dir the next time — so the environment setup lives in the wrapper now instead
+of in instructions someone has to remember.
 
-The image is built from this flake's `letta-patched`, so a flake update reaches
-the container on the next rebuild. State is bind-mounted from `~/.letta`, so the
-container can be destroyed and rebuilt without touching the memory; nothing
-important lives in its own writable layer (which `/` wiping would take anyway).
-Container storage lives under `~/.local/share/containers` and the subuid range is
+**What it deliberately lacks** (all removed 2026-11-07):
+
+- **No `letta-patched` in the image.** With the binary present and the state mounted,
+  typing `letta` would start a second server against the same memory — the problem that
+  removing the server `Cmd` was meant to solve. Removing the documented route is not the
+  same as removing the capability; both had to go.
+- **No server `Cmd`, and no `puck-container` wrapper.** That wrapper existed only to
+  launch the detached server.
+- **`.letta` is mounted `read-only`.** A sandbox gets to look at the memory, not change
+  it. Binds carry a mode per path now, so a future bind cannot inherit `rw` by accident.
+- **No SSH mounts.** The deploy key and `known_hosts` were previously bind-mounted
+  "deliberately", on the theory the container pushed. It does not — the host service
+  pushes memory, and the mailbox crosses by push from the host. A private key in a
+  sandbox that has no use for it is a given permission, not a permission failure, and
+  calling it one was the mistake.
+
+It is not a systemd unit on purpose — a rootless user container belongs to the user
+manager, and a system unit would run it as root, defeating the ownership boundary. The
+exact arguments live in the module, so if it breaks the command is in the file rather
+than in someone's shell history.
+
+The image is built from this flake, so a flake update reaches it on the next rebuild.
+State is bind-mounted from `/home/puck/.letta` (read-only), so the container can be
+destroyed and rebuilt without touching the memory; nothing important lives in its own
+writable layer (which `/` wiping would take anyway). Container storage lives under the
+user's `~/.local/share/containers` and the subuid range is
 pinned in `nixos/system/users.nix`, so neither needs a `persist` entry.
 
-**One instance at a time.** The container does not hold the memory, it holds a
-process using it — so the rule is simply that two instances must not run together
-(both would write `~/.letta`, the split state Puck's whole design avoids). To work
-in the container:
+**No instance juggling needed any more.** That whole dance — stop the server, work in
+the container, restart the server — existed because the container ran a *server* against
+the memory. It does not now: the state is mounted read-only, and there is no `letta` in
+the image. So the container can run at the same time as the host service, safely:
 
 ```sh
-systemctl --user stop letta-server   # host instance off first
-puck-shell                           # work; --rm cleans up on exit
-systemctl --user start letta-server  # restore the host instance afterwards
+puck-shell            # bash, tools, and a read-only /home/puck/.letta
+exit                  # --rm cleans up
 ```
+
+If you ever *do* want to work on live state, that is the host service's job, not the
+sandbox's — start a conversation on the host instead of trying to do it from inside.
 
 The next instance simply reads what the last one wrote; there is no copy or sync
 step. Two things to know: the container's conversation history is separate (same

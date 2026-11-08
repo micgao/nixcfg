@@ -1,13 +1,13 @@
-# Puck in a container — stage 2: runs as `puck`, the host user from 2026-11-07.
+# Puck's tool sandbox — runs as `puck`, the host user from 2026-11-07.
 #
 # Design and the reasoning: docs/puck-container.md. Read that before changing
 # this file; several choices here look arbitrary and are not.
 #
-# Stage 1 ran Puck as micgao's subuid, which gave a disposable image and a clean
-# ownership boundary inside the container but no separation on the host. Stage 2
-# moves the state to /home/puck and runs both the server and this container as
-# that user, so the boundary is now a real Unix one. The point of the container
-# is unchanged: a disposable image, and state that lives outside it.
+# This is NOT where Puck runs. The host system unit (nixos/ai/letta.nix) is the
+# only server; it owns /home/puck/.letta and pushes memory. This container is a
+# shell with common tools and a read-only view of the state, entered with
+# `puck-shell`. It deliberately has no letta binary and mounts the state
+# read-only, because a sandbox that can become a second Puck is not a sandbox.
 #
 # Why podman rather than nspawn: hardware.nvidia-container-toolkit generates CDI
 # specs, which only OCI runtimes read. nspawn would need /dev/nvidia* bind-mounted
@@ -25,35 +25,49 @@ let
   # mount the frozen copy, start, look healthy, and write to a snapshot.
   puckHome = "/home/puck";
 
-  # Bind only what Puck needs, and derive every volume flag from this one list so
-  # the two cannot drift apart.
+  # Bind only what the sandbox needs, with a mode per path. The mode matters:
+  # a single `:rw` for everything is what let the sandbox write the live state.
   #
-  # SSH: only the deploy key and known_hosts, not the whole directory. The memory
-  # repo pins this key (core.sshCommand, IdentitiesOnly), so the container has no
-  # use for id_ed25519 -- the key that can push anywhere Michael can.
+  # `.letta` is READ-ONLY on purpose. The host unit owns that directory; the
+  # sandbox gets to look at the memory, not change it. Without this, removing the
+  # server Cmd only removed the *documented* way to start a second Puck, not the
+  # capability.
+  #
+  # NO SSH mounts (removed 2026-11-07). The previous list mounted the deploy key
+  # and known_hosts "deliberately", on the theory that the container needed to
+  # push. It does not: the host service pushes memory, and the mailbox crosses by
+  # push from the host too. Mounting a private key into a sandbox that has no use
+  # for it is how the POST-MOVE doc came to call a given permission a permission
+  # failure — the key was reachable because it had been handed over.
   #
   # The mailbox is the clone, not Michael's Obsidian folder. Letters cross that
-  # boundary by push, never by filesystem access.
+  # boundary by push, never by filesystem access. The clone stays writable: it is
+  # a git checkout, and the sandbox is where reading letters happens.
   binds = [
-    "${puckHome}/.letta"
-    "${puckHome}/.ssh/puck_memfs_ed25519"
-    "${puckHome}/.ssh/known_hosts"
-    "${puckHome}/goodfellow-vault"
+    {
+      path = "${puckHome}/.letta";
+      mode = "ro";
+    }
+    {
+      path = "${puckHome}/goodfellow-vault";
+      mode = "rw";
+    }
   ];
 
-  volumeArgs = lib.concatMap (path: [
+  volumeArgs = lib.concatMap (b: [
     "--volume"
-    "${path}:${path}:rw"
+    "${b.path}:${b.path}:${b.mode}"
   ]) binds;
 
-  # The image is built from this flake's own package, so a flake update or a
-  # patch change reaches the container on the next rebuild. No `pullImage`: the
-  # point is that the container runs exactly the binary the host does.
+  # The image is a TOOL SANDBOX, not a Puck. `letta-patched` is deliberately
+  # absent (removed 2026-11-07): with the binary present and `.letta` mounted,
+  # typing `letta` would start a second server against the same state — the exact
+  # thing removing the Cmd was meant to prevent. A sandbox that cannot be trusted
+  # to be one should not contain the thing it is meant to keep out.
   puckImage = pkgs.dockerTools.buildLayeredImage {
-    name = "puck";
+    name = "puck-tools";
     tag = "latest";
     contents = [
-      pkgs.letta-patched
       pkgs.coreutils
       pkgs.bashInteractive
       pkgs.git
@@ -121,23 +135,43 @@ in
   # on udev events; nothing to persist (the generator runs again each boot).
   hardware.nvidia-container-toolkit.enable = true;
 
-  # Wrappers rather than units: the container is rootless and belongs to
+  # A wrapper rather than a unit: the container is rootless and belongs to
   # puck's user session, so a system unit would run it as root and defeat the
-  # point. They must be run as puck (`sudo -u puck -H puck-shell`). Keeping the
-  # exact arguments in Nix means that if it breaks, the command is in this file.
+  # point. Keeping the exact arguments in Nix means that if it breaks, the
+  # command is in this file.
+  #
   # `puck-container` is gone (2026-11-07): it launched the image detached with its
   # server Cmd, which was the second-Puck problem. An entry point whose only job
-  # was to start a server that should not exist has no job left. Enter with
-  # `puck-shell`; the host unit is the server.
+  # was to start a server that should not exist has no job left.
+  #
+  # The wrapper elevates itself. The old documented invocation was
+  # `sudo -u puck -H puck-shell`, which failed in practice twice — once with a
+  # chdir error, once with no runtime dir — because sudo gives a bare environment.
+  # A documented command that does not work is worse than no wrapper, so the
+  # elevation and the two environment variables live here instead of in
+  # documentation someone has to remember.
+  #
+  # `$0` is NOT used for re-exec: under a symlinked or rewritten invocation it can
+  # point somewhere unexpected and recurse. The store path is known at build time.
   environment.systemPackages = [
-    # letta lives in micgao's per-user profile, which puck cannot traverse
-    # (/home/micgao is 0700). Exposing it system-wide is what lets `sudo -u puck
-    # -H letta ...` work at all — without this, puck has no letta binary.
+    # letta is exposed system-wide so `letta` resolves for puck and for the
+    # service; it is deliberately NOT in the sandbox image.
     pkgs.letta-patched
     (pkgs.writeShellScriptBin "puck-shell" ''
       set -euo pipefail
+      self=${placeholder "out"}/bin/puck-shell
+
+      if [ "$(id -un)" != puck ]; then
+        exec sudo -u puck -H -- "$self" "$@"
+      fi
+
+      # Rootless podman needs a runtime dir owned by the calling user, and sudo -u
+      # does not create one.
+      export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+      export DBUS_SESSION_BUS_ADDRESS="''${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
+
       image=${puckImage}
-      exec ${pkgs.podman}/bin/podman run -it --rm \
+      exec ${pkgs.podman}/bin/podman run -it \
         ${
           lib.escapeShellArgs (
             runArgs
