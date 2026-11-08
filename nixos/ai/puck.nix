@@ -161,13 +161,20 @@ in
       set -euo pipefail
       self=${placeholder "out"}/bin/puck-shell
 
-      if [ "$(id -un)" != puck ]; then
-        # Do NOT `cd` here: this branch runs as the CALLER (usually micgao), who
-        # cannot enter /home/puck at all, so a cd fails with EACCES. sudo -u
-        # inherits the caller's cwd, which is the original problem — so tell sudo
-        # where to start instead, via its -D/--chdir. That runs after the identity
-        # switch, which is the only point at which the cd can succeed.
-        exec sudo -u puck -H -D /home/puck -- "$self" "$@"
+      if [ -z "''${PUCK_INNER:-}" ]; then
+        # Elevate by re-invoking ourselves as puck.
+        #
+        # Three things had to be true at once, and each failed attempt got one:
+        #   - sudo inherits the CALLER's cwd. A caller in /home/micgao (mode 0700)
+        #     makes the re-exec die with "cannot chdir" before any logic runs.
+        #   - `cd /home/puck` cannot run here: this branch runs as the caller, who
+        #     cannot enter puck's home.
+        #   - `sudo -D` is refused by sudo-rs 0.2.15 when a command is given.
+        # So: cd to a directory EVERYONE can traverse (/ is the obvious one), which
+        # the caller is allowed to do, and let sudo inherit that. Proven by hand:
+        # `cd / && puck-shell` works from micgao, so a traversable cwd is enough.
+        cd /
+        PUCK_INNER=1 exec sudo -u puck -H -- "$self" "$@"
       fi
       cd /home/puck
 
