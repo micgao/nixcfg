@@ -162,11 +162,12 @@ in
       self=${placeholder "out"}/bin/puck-shell
 
       if [ "$(id -un)" != puck ]; then
-        # cd BEFORE elevating: sudo -u inherits the caller's working directory,
-        # and a caller standing in /home/micgao makes the exec fail with
-        # "cannot chdir" before the wrapper's own logic ever runs. This bit twice.
-        cd /home/puck
-        exec sudo -u puck -H -- "$self" "$@"
+        # Do NOT `cd` here: this branch runs as the CALLER (usually micgao), who
+        # cannot enter /home/puck at all, so a cd fails with EACCES. sudo -u
+        # inherits the caller's cwd, which is the original problem — so tell sudo
+        # where to start instead, via its -D/--chdir. That runs after the identity
+        # switch, which is the only point at which the cd can succeed.
+        exec sudo -u puck -H -D /home/puck -- "$self" "$@"
       fi
       cd /home/puck
 
