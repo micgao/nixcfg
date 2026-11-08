@@ -161,20 +161,23 @@ in
       set -euo pipefail
       self=${placeholder "out"}/bin/puck-shell
 
-      if [ -z "''${PUCK_INNER:-}" ]; then
-        # Elevate by re-invoking ourselves as puck.
-        #
-        # Three things had to be true at once, and each failed attempt got one:
-        #   - sudo inherits the CALLER's cwd. A caller in /home/micgao (mode 0700)
-        #     makes the re-exec die with "cannot chdir" before any logic runs.
-        #   - `cd /home/puck` cannot run here: this branch runs as the caller, who
-        #     cannot enter puck's home.
-        #   - `sudo -D` is refused by sudo-rs 0.2.15 when a command is given.
-        # So: cd to a directory EVERYONE can traverse (/ is the obvious one), which
-        # the caller is allowed to do, and let sudo inherit that. Proven by hand:
-        # `cd / && puck-shell` works from micgao, so a traversable cwd is enough.
+      # Guard against re-elevating, by NAME not by number. A uid cannot be read
+      # from config.users.users.puck.uid (NixOS leaves it null and allocates it at
+      # build time) and ids.uids.puck does not exist, so comparing "$(id -u)" to a
+      # computed number produced `-ne ""` — which is always true, and would have
+      # re-elevated forever. `id -un` needs no config and cannot be empty.
+      #
+      # This also cannot be an exported variable: sudo strips the environment, so
+      # a PUCK_INNER marker never survives the hop and the elevated copy tries
+      # again — as puck, who is not in wheel, giving "I'm afraid I can't do that".
+      if [ "$(id -un)" != puck ]; then
+        # sudo inherits the CALLER's cwd. A caller in /home/micgao (mode 0700)
+        # makes the re-exec die with "cannot chdir" before any logic runs, and
+        # `cd /home/puck` cannot run here because this branch IS the caller.
+        # So cd to a directory everyone can traverse and let sudo inherit it.
+        # `sudo -D` is not an option: sudo-rs 0.2.15 refuses it with a command.
         cd /
-        PUCK_INNER=1 exec sudo -u puck -H -- "$self" "$@"
+        exec sudo -u puck -H -- "$self" "$@"
       fi
       cd /home/puck
 
