@@ -30,6 +30,12 @@ in
         group = "puck";
         home = "/home/puck";
         createHome = true;
+        # Write access to the mailbox bare repo at /srv/goodfellow (micgao:users,
+        # mode 2775), so a letter I commit in my clone can be pushed to it. Set
+        # 2026-11-07 after the first push failed with "unable to create temporary
+        # object directory". Read without this, not write — the group is the
+        # grant, nothing more.
+        extraGroups = [ "users" ];
         shell = pkgs.bashInteractive;
         # Pinned for the same reason as micgao's: rootless podman maps puck into
         # this range, and a shifted range would orphan container storage.
