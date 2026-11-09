@@ -176,7 +176,13 @@ in
         # `cd /home/puck` cannot run here because this branch IS the caller.
         # So cd to a directory everyone can traverse and let sudo inherit it.
         # `sudo -D` is not an option: sudo-rs 0.2.15 refuses it with a command.
-        cd /
+        # The `|| true` is not defensive noise. This `cd` is a builtin that takes
+        # its path from the CALLER's cwd, and sudo-rs is permitted to be strict
+        # about what it executes in a directory it does not know: called from
+        # somewhere it disallows, this line can fail before the exec below is
+        # reached, and `set -e` would turn that into a bare exit. Failing here is
+        # survivable; the next line replaces this shell as puck either way.
+        cd / 2>/dev/null || true
         exec sudo -u puck -H -- "$self" "$@"
       fi
       cd /home/puck
