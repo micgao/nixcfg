@@ -48,6 +48,16 @@ in
         gid = 100; # users
         mode = "2775";
       }
+      # Puck <-> Muse exchange. A child of the directory above, declared separately
+      # because those settings apply to the path only, not what is created inside
+      # it: `mkdir -p` inherits the umask and produced drwxr-sr-x, group r-x, and
+      # Muse could not write. 2775 makes it reproducible rather than a hand-fix.
+      {
+        path = "/srv/goodfellow/link";
+        uid = 1001; # puck
+        gid = 100; # users
+        mode = "2775";
+      }
       {
         path = "/root";
         mode = "0700";
