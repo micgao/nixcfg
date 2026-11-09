@@ -2,6 +2,8 @@
   description = "NixOS config";
   inputs = {
     nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";
+    # Last nixos-unstable where rustic builds; see docs/backups.md.
+    nixpkgs-rustic.url = "https://releases.nixos.org/nixos/unstable/nixos-26.11pre1108983.f9a75f41be3a/nixexprs.tar.zst";
     disko = {
       url = "github:nix-community/disko/latest";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -16,7 +18,6 @@
     };
     hyprland.url = "github:hyprwm/Hyprland";
     wezterm.url = "github:wez/wezterm/?dir=nix";
-    ghostty.url = "github:ghostty-org/ghostty";
     neovim.url = "github:nix-community/neovim-nightly-overlay";
     yazi.url = "github:sxyazi/yazi";
     fsel.url = "github:Mjoyufull/fsel";

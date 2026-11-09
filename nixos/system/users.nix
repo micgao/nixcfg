@@ -84,7 +84,6 @@ in
         ];
         packages = with pkgs; [
           inputs.wezterm.packages.${system}.default
-          inputs.ghostty.packages.${system}.default
           inputs.fsel.packages.${system}.default
           inputs.llm-agents.packages.${system}.pi
           inputs.claude-desktop.packages.${system}.claude-desktop
@@ -111,10 +110,13 @@ in
           signal-desktop
           signal-cli
           telegram-desktop
+	  wl-clipboard-rs
+	  wl-clip-persist
           passt
           inori
           rmpc
           kitty
+	  ghostty
           zed-editor
           discord
           protonplus

@@ -24,6 +24,15 @@ after a switch, not only after a reboot.
 rustic writes restic-compatible repositories, so restic is a fallback for
 restores. Local snapshots cannot protect against RAID0 disk failure.
 
+## Pinned rustic
+
+`pkgs.rustic` comes from the `nixpkgs-rustic` flake input, not `nixpkgs`.
+nixos-unstable `f4a03c0` (2026-11-07) broke the build: aws-lc-sys 0.44
+panics because `AWS_LC_SYS_USE_SYSTEM=1` finds no system AWS-LC. The pin is
+the last channel revision where it built (Hydra job
+`nixos/trunk-combined/nixpkgs.rustic.x86_64-linux`). Drop the input and the
+overlay in `nixos/system/packages.nix` once that job is green again.
+
 ## Schedule
 
 Timer stamps in `/var/lib/systemd/timers` are wiped at boot, so

@@ -26,6 +26,7 @@
     ./desktop/virtualisation.nix
     ./desktop/gaming.nix
     ./desktop/polkitagent.nix
+    ./desktop/clip-persist.nix
 
     ./audio/pipewire.nix
     ./audio/audirvana.nix

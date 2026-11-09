@@ -9,8 +9,8 @@
 }:
 
 let
-  version = "0.1.913-beta";
-  hash = "sha256-hDnswb4cxUnW/3n9m/CbqNn3hGOIulIzxG23F5BdY04=";
+  version = "0.1.916-beta";
+  hash = "sha256-3Co+2g1l35xU5W9RrkFQkcljGTRuqH0cFbXNC7xMnb8=";
 
   unsloth-desktop-unwrapped = stdenv.mkDerivation {
     pname = "unsloth-desktop-unwrapped";
