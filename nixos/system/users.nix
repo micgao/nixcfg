@@ -75,6 +75,11 @@ in
         # letta-patched out of the sandbox image. What she can reach is then exactly
         # what is in this list.
         packages = [ inputs.llm-agents.packages.${system}.herdr-core ];
+        # Write access to the shared directory at /srv/goodfellow so she and Puck can
+        # exchange files. Same grant Puck has, for the same reason and no more.
+        # Verified 2026-11-09 that /srv contains no OTHER group-writable path, so
+        # joining `users` buys the mailbox and nothing else.
+        extraGroups = [ "users" ];
       };
       micgao = {
         isNormalUser = true;
