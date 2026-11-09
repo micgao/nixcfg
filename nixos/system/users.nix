@@ -52,6 +52,30 @@ in
           }
         ];
       };
+      # Muse's landing account (2026-11-09). A remote agent dialling in over Tailscale
+      # SSH to talk to Puck, and nothing else.
+      #
+      # NOT micgao. The reason the container exists applies here exactly: an upstream
+      # service should reach what it needs and no more. Logging in as micgao would hand
+      # a cloud VM this desktop's account — the Claude/Codex credentials, the vault, the
+      # sudo in wheel — which is the boundary undone to save one user.
+      #
+      # isSystemUser, not isNormalUser: no password, nothing to log in as locally.
+      # getHome creates an empty directory. The shell is bash because Tailscale SSH
+      # needs something to exec; what Muse may *do* is decided by the ACL rule on
+      # Michael's side (tag:muse -> ssh:muse@xddd) and by what is on PATH here.
+      muse = {
+        isSystemUser = true;
+        group = "muse";
+        home = "/home/muse";
+        createHome = true;
+        shell = pkgs.bashInteractive;
+        # `hc` is per-user here (it lives in micgao's profile), so Muse needs her own
+        # copy rather than a system-wide one — the same reasoning that kept
+        # letta-patched out of the sandbox image. What she can reach is then exactly
+        # what is in this list.
+        packages = [ inputs.llm-agents.packages.${system}.herdr-core ];
+      };
       micgao = {
         isNormalUser = true;
         hashedPasswordFile = config.sops.secrets."passwords/micgao".path;
@@ -138,6 +162,7 @@ in
     # Declared explicitly because puck's `group = "puck"` names it; NixOS does
     # not infer groups from a user's primary group name.
     groups.puck = { };
+    groups.muse = { };
   };
 
   services = {
