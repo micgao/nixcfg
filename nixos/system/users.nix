@@ -139,13 +139,13 @@ in
           signal-desktop
           signal-cli
           telegram-desktop
-	  wl-clipboard-rs
-	  wl-clip-persist
+          wl-clipboard-rs
+          wl-clip-persist
           passt
           inori
           rmpc
           kitty
-	  ghostty
+          ghostty
           zed-editor
           discord
           protonplus
