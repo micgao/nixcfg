@@ -205,5 +205,33 @@ in
         } \
         "''${1:-docker-archive:$image}"
     '')
+    # `letta` as puck, with puck's runtime dir. Michael's own documented command was
+    #   sudo -u puck -H env -C /home/puck XDG_RUNTIME_DIR=/run/user/$(id -u puck) letta
+    # which is correct and unmemorable. Same contract as puck-shell — a command that
+    # has to be reconstructed from memory is a command that gets run wrong — but a
+    # different job: puck-shell enters the sandbox image, this one talks to the
+    # local agent runtime that puck side already serves.
+    #
+    # The lesson from puck-shell applies line for line: re-elevate by NAME (uid is
+    # allocated at build time and cannot be compared), never by an exported marker
+    # (sudo strips the environment), never via "$0" (a rewritten invocation can
+    # recurse), and `cd /` before the hop so a caller sitting in a 0700 home does
+    # not die on chdir before any logic runs.
+    (pkgs.writeShellScriptBin "puck-letta" ''
+      set -euo pipefail
+      self=${placeholder "out"}/bin/puck-letta
+
+      if [ "$(id -un)" != puck ]; then
+        cd / 2>/dev/null || true
+        exec sudo -u puck -H -- "$self" "$@"
+      fi
+      cd /home/puck
+
+      # sudo -u creates no runtime dir, and the CLI's local backend needs one.
+      export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+      export DBUS_SESSION_BUS_ADDRESS="''${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
+
+      exec ${pkgs.letta-patched}/bin/letta "$@"
+    '')
   ];
 }
