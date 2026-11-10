@@ -19,6 +19,12 @@
   ...
 }:
 let
+  # Slork: the other member of the household, on the Pi (see projects/slork.md).
+  # Both values are stated once here because they appear in the wrapper below and
+  # a typo in either produces "no agents found" rather than an error.
+  slorkHost = "micgao@pi";
+  slorkAgent = "agent-local-909e6e5d-bcf1-4d2e-ba83-b5ff5666f731";
+
   # Everything Puck reads or writes lives under his own home as of stage 2.
   # Changing this one value re-points every bind. It must change in the same
   # rebuild as the move: a container still bound to /home/micgao/.letta would
@@ -178,21 +184,44 @@ in
     # left to chance.
     pkgs.bubblewrap
 
-    # The crash recorder that catches a hard lockup and survives it. It lived in
-    # Michael's /home until 2026-11-10, which is the one place a crash recorder
-    # should not be: this host's root is ephemeral, so the samples for a crash are
-    # wiped by the reboot that follows it. In Nix it exists on every boot, and the
-    # samples go to /srv/goodfellow/crashlog, which persists.
+    # `letta` as Slork, on the Pi, from Michael's terminal. Same reasoning as
+    # puck-letta: the correct invocation is four things long and unmemorable, so it
+    # lives in Nix rather than in documentation someone has to remember.
     #
-    # Only procps and coreutils are needed — the script deliberately avoids jq, for
-    # the same reason the statusline does: a tool reached for by bare name must be
-    # on a path every process sees.
-    (pkgs.writeShellScriptBin "puck-crashlog" ''
-      # awk is gawk here, and it is needed for the PSI and /proc/meminfo reads —
-      # leaving it out produced blank columns rather than an error, which is the
-      # quiet-failure shape this repo keeps running into.
-      export PATH=${lib.makeBinPath [ pkgs.procps pkgs.coreutils pkgs.systemd pkgs.util-linux pkgs.gawk pkgs.gnugrep ]}
-      exec ${pkgs.bash}/bin/bash ${./recorder.sh} "$@"
+    # Two differences from puck-letta, both forced by the machine boundary:
+    #   - It uses `sudo -u slork` ON THE PI, not here — slork does not exist on this
+    #     host, and the agent's home is /var/lib/slork there.
+    #   - HOME must be set explicitly. `sudo -u` gives a bare environment, and the
+    #     local backend reads .letta/ relative to HOME; without it the CLI looks in
+    #     /root and reports no agents at all.
+    #
+    # Deliberately NOT the resident listener: slork-listener.service is a long-lived
+    # session that owns the cron scheduler lease. This is a throwaway session for
+    # talking to him now. Starting both would be two Slorks on one store.
+    #
+    # `-t -t` forces a TTY even when this is run through a pipe, because the CLI is
+    # an interactive TUI and refuses to start without one.
+    #
+    # The cd matters more than it looks. Without it sudo gives the CALLER's cwd, the
+    # CLI walks up from there looking for a project, finds /home/micgao, and dies
+    # with "EACCES mkdir /home/micgao/.letta" before the agent ever runs. `env -C`
+    # is not used because sudo-rs refuses it, the same way it refused `sudo -D` in
+    # puck-shell; `cd` inside a `sh -c` is the portable form.
+    #
+    # Arguments are forwarded through `sh -c '...' _ "$@"`, so flags like -p reach
+    # letta rather than being eaten by sh.
+    (pkgs.writeShellScriptBin "slork-letta" ''
+      set -euo pipefail
+      if [ "$(id -un)" != puck ]; then
+        cd / 2>/dev/null || true
+        exec sudo -u puck -H -- "$0" "$@"
+      fi
+      # The remote command is ONE quoted string. Splitting it across words makes
+      # ssh treat `sudo` as a second destination rather than the command to run,
+      # which is how the first version failed with EACCES on /var/lib/slork — the
+      # CLI ran as micgao, not as slork, and could not create its own config dir.
+      exec ${pkgs.openssh}/bin/ssh -t -t ${slorkHost} \
+        "sudo -u slork sh -c 'cd /var/lib/slork/workspace && HOME=/var/lib/slork PATH=/usr/local/bin:/usr/bin:/bin exec /opt/nodejs/bin/letta --backend local --agent ${slorkAgent} \"\$@\"' _ $(printf '%q ' "$@")"
     '')
 
     (pkgs.writeShellScriptBin "puck-shell" ''
