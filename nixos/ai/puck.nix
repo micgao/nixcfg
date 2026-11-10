@@ -177,11 +177,17 @@ in
     # globally invites version drift against the ones the agents actually pin.
     pkgs.jq
 
-    # bubblewrap: the memory-subagent sandbox asks for filesystem isolation and
-    # reports "no kernel sandbox backend available (bwrap not found on PATH)" when
-    # it cannot find this — then runs WITHOUT isolation. A warning that degrades to
-    # no sandbox is worse than no warning, so the backend is installed rather than
-    # left to chance.
+    # bubblewrap: harmless to have, but it does NOT fix the "[sandbox] WARNING:
+    # memory-subagent sandbox requested filesystem isolation" message, and was added
+    # on 2026-11-10 under that mistaken belief. The real cause is upstream: letta-code
+    # probes user namespaces by running
+    #   bwrap --ro-bind / / --unshare-user /bin/true
+    # and NixOS has no /bin/true, so a perfectly working probe reports "bwrap present
+    # but user namespaces are unavailable". The same probe with a real path exits 0,
+    # verified 2026-11-10. Dreams therefore run unfenced regardless of this.
+    # Kept anyway: bwrap is a useful tool to have on a host like this, and removing
+    # it would mean another rebuild to re-add later. The fix belongs upstream
+    # (resolve `true` from PATH); see operations/engine-history.md.
     pkgs.bubblewrap
 
     # `letta` as Slork, on the Pi, from Michael's terminal. Same reasoning as
