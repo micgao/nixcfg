@@ -58,6 +58,21 @@ in
         gid = 100; # users
         mode = "2775";
       }
+      # The shared checkouts the whole house works in — Puck, Michael, Slork,
+      # and the CI that runs as any of them. Same lesson as `link` above: this
+      # is here for the MODE, not for persistence (it already inherits that
+      # from /srv/goodfellow). Group-write is what lets an agent other than the
+      # owner push; the setgid bit keeps every new repo group-`users` instead
+      # of inheriting the creator's primary group, which is a per-user group
+      # and would lock the next agent out. Without this entry a rebuild
+      # recreates the directory at the umask (0755), and pushes start failing
+      # with a permissions error that looks like a credential problem.
+      {
+        path = "/srv/goodfellow/repos";
+        uid = 1000; # micgao; the directory is Michael's, the contents are shared
+        gid = 100; # users
+        mode = "2775";
+      }
       {
         path = "/root";
         mode = "0700";

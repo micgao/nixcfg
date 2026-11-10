@@ -27,14 +27,22 @@ in
       # own files and run the server.
       puck = {
         isNormalUser = true;
-        group = "puck";
+        # PRIMARY group is `users`, not a private per-user group (changed
+        # 2026-11-10). This is the whole fix for a class of permission failures in
+        # /srv/goodfellow/repos: the group a new file inherits is the creator's
+        # PRIMARY group, so with a private primary pod every file puck wrote was
+        # group-`puck` and nobody else could touch it — 644 puck:puck, while the
+        # directory above was correctly micgao:users 2775 and looked fine.
+        # Supplementary membership does not help here: it grants access to files
+        # others made group-`users`, and does nothing for files puck creates.
+        #
+        # Puck is a shared worker in a house several Unix users write to, not a
+        # private account, so `users` is the honest primary. The cost is that
+        # puck's own files are now group-writable by everyone in `users` — accepted
+        # deliberately, because nothing puck writes is secret from the household.
+        group = "users";
         home = "/home/puck";
         createHome = true;
-        # Write access to the mailbox bare repo at /srv/goodfellow (micgao:users,
-        # mode 2775), so a letter I commit in my clone can be pushed to it. Set
-        # 2026-11-07 after the first push failed with "unable to create temporary
-        # object directory". Read without this, not write — the group is the
-        # grant, nothing more.
         extraGroups = [ "users" ];
         shell = pkgs.bashInteractive;
         # Pinned for the same reason as micgao's: rootless podman maps puck into
@@ -117,6 +125,8 @@ in
           inputs.llm-agents.packages.${system}.pi
           inputs.claude-desktop.packages.${system}.claude-desktop
           inputs.llm-agents.packages.${system}.fx
+          inputs.llm-agents.packages.${system}.antigravity-hub
+          inputs.llm-agents.packages.${system}.antigravity-cli
           inputs.llm-agents.packages.${system}.amp
           inputs.llm-agents.packages.${system}.nono
           inputs.llm-agents.packages.${system}.grok-bot
