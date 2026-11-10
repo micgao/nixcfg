@@ -178,6 +178,23 @@ in
     # left to chance.
     pkgs.bubblewrap
 
+    # The crash recorder that catches a hard lockup and survives it. It lived in
+    # Michael's /home until 2026-11-10, which is the one place a crash recorder
+    # should not be: this host's root is ephemeral, so the samples for a crash are
+    # wiped by the reboot that follows it. In Nix it exists on every boot, and the
+    # samples go to /srv/goodfellow/crashlog, which persists.
+    #
+    # Only procps and coreutils are needed — the script deliberately avoids jq, for
+    # the same reason the statusline does: a tool reached for by bare name must be
+    # on a path every process sees.
+    (pkgs.writeShellScriptBin "puck-crashlog" ''
+      # awk is gawk here, and it is needed for the PSI and /proc/meminfo reads —
+      # leaving it out produced blank columns rather than an error, which is the
+      # quiet-failure shape this repo keeps running into.
+      export PATH=${lib.makeBinPath [ pkgs.procps pkgs.coreutils pkgs.systemd pkgs.util-linux pkgs.gawk pkgs.gnugrep ]}
+      exec ${pkgs.bash}/bin/bash ${./recorder.sh} "$@"
+    '')
+
     (pkgs.writeShellScriptBin "puck-shell" ''
       set -euo pipefail
       self=${placeholder "out"}/bin/puck-shell
