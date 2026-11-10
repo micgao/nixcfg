@@ -157,6 +157,27 @@ in
     # letta is exposed system-wide so `letta` resolves for puck and for the
     # service; it is deliberately NOT in the sandbox image.
     pkgs.letta-patched
+
+    # Small CLI tools puck's own code shells out to. This list exists because of a
+    # real failure (2026-11-10): the statusline ran `jq` to read a provider key, and
+    # jq was installed ONLY in Michael's per-user profile. Every credit figure in the
+    # statusline silently disappeared for days, because the call was wrapped in a
+    # catch that swallowed "command not found" exactly like a network failure.
+    #
+    # The lesson is not "install jq" — it is that a tool puck reaches for must be on
+    # a path puck is guaranteed to see, and `environment.systemPackages` is that path.
+    # Anything a puck-side script exec's by bare name belongs here, not in a user
+    # profile. Deliberately no nodejs or python: those are runtimes, and adding them
+    # globally invites version drift against the ones the agents actually pin.
+    pkgs.jq
+
+    # bubblewrap: the memory-subagent sandbox asks for filesystem isolation and
+    # reports "no kernel sandbox backend available (bwrap not found on PATH)" when
+    # it cannot find this — then runs WITHOUT isolation. A warning that degrades to
+    # no sandbox is worse than no warning, so the backend is installed rather than
+    # left to chance.
+    pkgs.bubblewrap
+
     (pkgs.writeShellScriptBin "puck-shell" ''
       set -euo pipefail
       self=${placeholder "out"}/bin/puck-shell
