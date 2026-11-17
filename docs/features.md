@@ -166,10 +166,14 @@ not for the upstream it patches.
   sets the default to `true` and corrects the `/reasoning-tab` usage text that
   still says "default is off". It does not rewrite an existing
   `~/.letta/settings.json` — if the key is missing there, `/reasoning-tab on`
-  sets it. If a future upstream release starts reading its effort tiers from
-  something other than the catalog's `reasoning_effort` variants, the cycle can
-  find fewer than two tiers and do nothing; check tiers first if the key is
-  live but silent.
+  sets it. A live key is not enough on its own: `deriveReasoningEffort` reads
+  only Anthropic, OpenAI and Bedrock settings shapes, and the
+  `llm_config.reasoning_effort` fallback is filled only when the backend has a
+  local model catalog. DeepSeek stores its effort as a top-level
+  `reasoning_effort`, so the patch reads that too for `deepseek`, `zai` and
+  `moonshot`. If the key is live and still silent, check those two first: the
+  tier list (fewer than two entries returns early) and whether the provider's
+  settings shape is one of the read ones.
 
 ## DeepSeek Harness
 
