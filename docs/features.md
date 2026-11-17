@@ -156,18 +156,20 @@ not for the upstream it patches.
   as replacement syntax, potentially duplicating the base prompt. The patch
   uses a callback for literal insertion and fails when upstream changes/fixes
   the line. Remove it then, and restart the service after switching.
-- **Reasoning privacy:** reasoning is drawn in the chat live and on replay, and
-  written into the reflection transcript. Upstream still keeps reasoning in the
-  transcript (checked against 0.34.60), so the patch drops the lines where
-  they are created (streamed chunk, replay backfill) and where they are
-  committed. Do not anchor an edit on the head of `onChunk`'s case: 0.34.53
-  inserted `handleOtidTransition` and renamed `id2` to `id` there, which broke
-  the patch while reasoning still reached the renderer. Anchor on the id
-  lookup and its guard; the rest of the case survives the splice and is reused
-  by the `reasoning_hidden` case it adds. Never "hide" a render site by forcing
-  its ternary condition to `false`, either: that still renders the branch,
-  which is how an earlier version of this patch leaked while appearing to
-  work. Test by watching a reply stream, not by reading the next turn.
+- **Reasoning visibility:** reasoning is drawn in the chat live and on replay,
+  and nothing hides it — the old `patch-hide-reasoning.mjs` is gone (see
+  `git log -- pkgs/by-name/letta-patched/patch-hide-reasoning.mjs` for what it
+  did and why the anchors it needed were fragile). What replaces it is Ctrl+T,
+  which cycles the model's reasoning tier and so turns thinking on and off.
+  That key is gated on `reasoningTabCycleEnabled`, whose upstream default is
+  `false`; with the tab dead there is no control at all. `patch-reasoning-tab.mjs`
+  sets the default to `true` and corrects the `/reasoning-tab` usage text that
+  still says "default is off". It does not rewrite an existing
+  `~/.letta/settings.json` — if the key is missing there, `/reasoning-tab on`
+  sets it. If a future upstream release starts reading its effort tiers from
+  something other than the catalog's `reasoning_effort` variants, the cycle can
+  find fewer than two tiers and do nothing; check tiers first if the key is
+  live but silent.
 
 ## DeepSeek Harness
 
