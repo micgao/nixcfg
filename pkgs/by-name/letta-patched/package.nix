@@ -13,5 +13,7 @@ inputs.llm-agents.packages.${stdenv.hostPlatform.system}.letta-code.overrideAttr
       $out/lib/node_modules/@letta-ai/letta-code/letta.js
     ${nodejs}/bin/node ${./patch-agent-clock.mjs} \
       $out/lib/node_modules/@letta-ai/letta-code/letta.js
+    ${nodejs}/bin/node ${./patch-reasoning-tab.mjs} \
+      $out/lib/node_modules/@letta-ai/letta-code/letta.js
   '';
 })
