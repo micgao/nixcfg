@@ -148,19 +148,26 @@ not for the upstream it patches.
 - **Model catalog:** pi-ai catalogs are bundled into `letta.js`; relogin/cache
   clearing cannot add missing models. `catalog-additions.json` supplies entries
   copied from newer pi-ai data. The patch fails if entries already exist or
-  anchors disappear: remove additions as upstream catches up.
+  anchors disappear: remove additions as upstream catches up. It is `{}` at
+  0.34.60 — Haiku 5.5 was the last addition, and pi-ai now ships all three of
+  its catalog entries itself. An empty file is not dead: the splice still runs
+  and fails loudly if the `flattenChatModelCatalog` call moves.
 - **Core memory:** string-form `replaceAll` interprets dollar patterns in memory
   as replacement syntax, potentially duplicating the base prompt. The patch
   uses a callback for literal insertion and fails when upstream changes/fixes
   the line. Remove it then, and restart the service after switching.
 - **Reasoning privacy:** reasoning is drawn in the chat live and on replay, and
-  written into the reflection transcript. The transcript mapper already returns
-  null for reasoning upstream, so the patch drops the lines where they are
-  created (streamed chunk, replay backfill) and where they are committed. Do
-  not "hide" a render site by forcing its ternary condition to `false`: that
-  still renders the branch, which is how an earlier version of this patch
-  leaked while appearing to work. Test by watching a reply stream, not by
-  reading the next turn.
+  written into the reflection transcript. Upstream still keeps reasoning in the
+  transcript (checked against 0.34.60), so the patch drops the lines where
+  they are created (streamed chunk, replay backfill) and where they are
+  committed. Do not anchor an edit on the head of `onChunk`'s case: 0.34.53
+  inserted `handleOtidTransition` and renamed `id2` to `id` there, which broke
+  the patch while reasoning still reached the renderer. Anchor on the id
+  lookup and its guard; the rest of the case survives the splice and is reused
+  by the `reasoning_hidden` case it adds. Never "hide" a render site by forcing
+  its ternary condition to `false`, either: that still renders the branch,
+  which is how an earlier version of this patch leaked while appearing to
+  work. Test by watching a reply stream, not by reading the next turn.
 
 ## DeepSeek Harness
 

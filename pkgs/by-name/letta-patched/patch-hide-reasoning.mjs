@@ -15,23 +15,24 @@ let bundle = readFileSync(bundlePath, "utf8");
 const edits = [
   // 1. Line buffer: a streamed reasoning chunk never creates a line. The delta
   //    still counts toward the token readout.
+  //    The anchor is the id lookup and its guard, not the top of the case:
+  //    0.34.53 added handleOtidTransition between the lookup and the create,
+  //    which broke an anchor that named the case head. The leftover after the
+  //    splice is that call plus the create, which the hidden case reuses.
   [
     "streamed chunks",
-    `    case "reasoning_message": {
-      const chunkWithIds = chunk2;
-      const id2 = resolveReasoningLineId(b3, chunkWithIds);
-      if (!id2) {
+    `      const id = resolveReasoningLineId(b3, chunkWithIds);
+      if (!id) {
         break;
       }`,
-    `    case "reasoning_message": {
-      if (typeof chunk2.reasoning === "string")
+    `      if (typeof chunk2.reasoning === "string")
         b3.tokenCount += Buffer.byteLength(chunk2.reasoning, "utf8");
       break;
     }
     case "reasoning_hidden": {
       const chunkWithIds = chunk2;
-      const id2 = resolveReasoningLineId(b3, chunkWithIds);
-      if (!id2) {
+      const id = resolveReasoningLineId(b3, chunkWithIds);
+      if (!id) {
         break;
       }`,
   ],
