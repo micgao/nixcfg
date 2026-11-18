@@ -27,6 +27,7 @@
     ./desktop/gaming.nix
     ./desktop/polkitagent.nix
     ./desktop/clip-persist.nix
+    ./desktop/rex.nix
 
     ./audio/pipewire.nix
     ./audio/audirvana.nix
@@ -45,5 +46,6 @@
     inputs.nix-index-database.nixosModules.default
     inputs.hyprland.nixosModules.default
     inputs.helium.nixosModules.default
+    inputs.rex.nixosModules.default
   ];
 }

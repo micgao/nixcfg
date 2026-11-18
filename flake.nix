@@ -30,6 +30,7 @@
     claude-desktop.url = "github:patrickjaja/claude-desktop-extra";
     hermes-agent.url = "github:NousResearch/hermes-agent";
     nixos-hardware.url = "github:NixOS/nixos-hardware";
+    rex.url = "https://pkgs.superlogical.com/rex/nix/snapshot.tar.gz";
   };
 
   outputs =
