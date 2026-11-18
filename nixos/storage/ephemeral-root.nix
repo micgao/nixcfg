@@ -35,6 +35,10 @@ in
     directories = [
       { path = "/var/log"; }
       { path = "/var/lib/tailscale"; }
+      # Muse gadget state: identity, pairing and SDK token. Without this,
+      # a reboot wipes / and unpairs the device (see docs/musegadget.md).
+      # Mode 0700, root-owned: the pairing holds device tokens.
+      { path = "/var/lib/musegadget"; mode = "0700"; }
       # The mailbox's bare repo. It lives outside either home because two Unix
       # users cross it by push: micgao's home is 0700, so puck cannot traverse
       # a path inside it, and putting it in puck's home has the mirror problem.
