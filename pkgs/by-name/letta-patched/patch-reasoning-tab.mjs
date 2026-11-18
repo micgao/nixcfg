@@ -63,6 +63,21 @@ const deriveTo = `  if (modelSettings && "provider_type" in modelSettings) {
 const usageFrom = 'USAGE2 = "Usage: /reasoning-tab [on|off|status] (default is off)"';
 const usageTo = 'USAGE2 = "Usage: /reasoning-tab [on|off|status] (default is on here)"';
 
+// 3. **The tier list comes back empty on this backend.** `getReasoningTierOptionsForHandle`
+//    drops every catalog entry whose `updateArgs.context_window` differs from the window it
+//    was handed. The catalog (taken from the provider's own limits) says 1,000,000 for
+//    deepseek-flash; the agent's `context_window_limit` here is 200,000, which is what the
+//    cycle passes in. All four tiers (none/low/high/max) are filtered out, `tiers.length < 2`
+//    returns silently, and nothing is ever shown or saved. Measured 2026-11-18: the handler
+//    never writes `model_settings`, so the turn sends `thinking: {type:"disabled"}` and
+//    usage.reasoning stays 0.
+//
+//    Fix: if the window the caller holds matches no catalog entry at all, treat it as
+//    unknown and fall through to the function's own "no window given" path. When it does
+//    match an entry, the filter behaves exactly as before.
+const tierCtxFrom = `  const effectiveContextWindow = contextWindow ?? (() => {`;
+const tierCtxTo = `  const effectiveContextWindow = (contextWindow !== undefined && !models2.some((m) => m.handle === catalogHandle && m.updateArgs?.context_window === contextWindow) ? undefined : contextWindow) ${MARK} ?? (() => {`;
+
 const alreadyApplied =
   bundle.includes(defaultTo) && bundle.includes("const plainEffort = modelSettings.reasoning_effort;") && bundle.includes(usageTo);
 
@@ -74,5 +89,6 @@ if (alreadyApplied) {
 splice("default settings", defaultFrom, defaultTo);
 splice("effort derivation", deriveFrom, deriveTo);
 splice("usage text", usageFrom, usageTo);
+splice("tier context window", tierCtxFrom, tierCtxTo);
 
 writeFileSync(bundlePath, bundle);
