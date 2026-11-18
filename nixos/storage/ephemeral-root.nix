@@ -73,6 +73,11 @@ in
         gid = 100; # users
         mode = "2775";
       }
+      # Root's home is a home. The rule is "state belongs in a home", not
+      # "state belongs in /home", so root's state belongs in root's home and
+      # that home gets its own subvolume. Not strictly necessary to boot:
+      # neither way is wrong, and this one is a decision rather than a
+      # correctness question (Michael, 2026-11-18).
       {
         path = "/root";
         mode = "0700";
