@@ -156,24 +156,37 @@ not for the upstream it patches.
   as replacement syntax, potentially duplicating the base prompt. The patch
   uses a callback for literal insertion and fails when upstream changes/fixes
   the line. Remove it then, and restart the service after switching.
-- **Reasoning visibility:** reasoning is drawn in the chat live and on replay,
-  and nothing hides it — the old `patch-hide-reasoning.mjs` is gone (see
-  `git log -- pkgs/by-name/letta-patched/patch-hide-reasoning.mjs` for what it
-  did and why the anchors it needed were fragile). What replaces it is Ctrl+T,
-  which cycles the model's reasoning tier and so turns thinking on and off.
-  That key is gated on `reasoningTabCycleEnabled`, whose upstream default is
-  `false`; with the tab dead there is no control at all. `patch-reasoning-tab.mjs`
-  sets the default to `true` and corrects the `/reasoning-tab` usage text that
-  still says "default is off". It does not rewrite an existing
-  `~/.letta/settings.json` — if the key is missing there, `/reasoning-tab on`
-  sets it. A live key is not enough on its own: `deriveReasoningEffort` reads
-  only Anthropic, OpenAI and Bedrock settings shapes, and the
-  `llm_config.reasoning_effort` fallback is filled only when the backend has a
-  local model catalog. DeepSeek stores its effort as a top-level
-  `reasoning_effort`, so the patch reads that too for `deepseek`, `zai` and
-  `moonshot`. If the key is live and still silent, check those two first: the
-  tier list (fewer than two entries returns early) and whether the provider's
-  settings shape is one of the read ones.
+- **Reasoning, DeepSeek (the whole story, checked 2026-11-18):** reasoning is
+  drawn in the chat live and on replay; nothing hides it — the old
+  `patch-hide-reasoning.mjs` is gone (see
+  `git log -- pkgs/by-name/letta-patched/patch-hide-reasoning.mjs`). Ctrl+T is
+  a **tier cycle** (off → low → high → max), not a visibility switch, and on
+  DeepSeek it did nothing at all until `patch-deepseek-reasoning.mjs`:
+  - **The effort never reached the provider.** `stream5` sends
+    `reasoning_effort`/`thinking` only when the catalog model's
+    `compat.supportsMidConvoEffort` is true (`getConfigurationUpdateEffort`
+    returns undefined otherwise, and `getCompat2` defaults it to false); the
+    bundled `deepseek-flash` and `deepseek-v4-pro` entries set neither that
+    flag nor `supportsReasoningEffort`. Evidence: 25,616 DeepSeek turns in
+    `~/.letta/lc-local-backend/conversations/*/messages.jsonl`, every one
+    `usage.reasoning = 0`; a direct API call with `reasoning_effort: "high"`
+    returns `reasoning_content` every time. The patch sets both flags.
+  - **The cycle did not persist it.** Upstream's handler patches
+    `model_settings` for OpenAI and Anthropic only; the patch adds a
+    `deepseek`/`zai`/`moonshot` branch writing the top-level `reasoning_effort`
+    that `patch-reasoning-tab.mjs` already reads.
+  - **The key was gated.** `reasoningTabCycleEnabled` defaults to `false`;
+    `patch-reasoning-tab.mjs` sets it true and fixes the `/reasoning-tab` usage
+    text. It does not rewrite an existing `~/.letta/settings.json` — if the key
+    is missing there, `/reasoning-tab on` sets it.
+  - _Why it was turned off at all (2026-11-14):_ DeepSeek streamed reasoning
+    indistinguishably from replies with no working off-switch. With the cycle
+    live and the effort on the wire, that off-switch is `none` on Ctrl+T. If
+    reasoning ever appears with the cycle unable to stop it, the hiding patch
+    is in git history and is the fallback.
+  - **Verify a rebuild positively, never from the store path:** the bundle must
+    carry `PATCHED-BY-NIXCFG: deepseek-effort`, and a fresh conversation's
+    `usage.reasoning` must be nonzero.
 
 ## DeepSeek Harness
 
