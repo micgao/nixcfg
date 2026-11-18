@@ -78,6 +78,28 @@ const usageTo = 'USAGE2 = "Usage: /reasoning-tab [on|off|status] (default is on 
 const tierCtxFrom = `  const effectiveContextWindow = contextWindow ?? (() => {`;
 const tierCtxTo = `  const effectiveContextWindow = (contextWindow !== undefined && !models2.some((m) => m.handle === catalogHandle && m.updateArgs?.context_window === contextWindow) ? undefined : contextWindow) ${MARK} ?? (() => {`;
 
+// 4. **A mislabelled provider empties the list again.** `buildModelSettings(handle, …)` —
+//    which every `ctx.conversation.updateLlmConfig` call goes through, including the
+//    `/model-profile` mod's switch — stamps `provider_type: "openai"` on a DeepSeek model.
+//    `resolveReasoningCycleTierLookupHandle` then builds `openai/deepseek-flash`, a handle
+//    that exists nowhere in the catalog, and the tier list is empty for a second reason.
+//    Measured 2026-11-18 by switching the profile and reading the record back:
+//    `{"provider_type":"openai",…,"reasoning":{"reasoning_effort":"high"}}` → tiers `[]`.
+//    The wire still worked (the openai branch reads `reasoning.reasoning_effort`), so this
+//    only costs the cycle — but it is the drift the profile mod exists to prevent.
+//
+//    Fix, narrow: if the provider-derived handle yields no tiers and differs from the handle
+//    the cycle was given, retry with the given handle.
+const lookupScopeFrom = `  const options = params.openAICompatibleProxy`;
+const lookupScopeTo = `  let options = params.openAICompatibleProxy`;
+const lookupFallbackFrom = `  return options.map((option2) => ({
+    id: option2.modelId,`;
+const lookupFallbackTo = `  if (options.length === 0 && params.tierLookupHandle !== params.modelHandle) {
+    options = getReasoningTierOptionsForHandle(params.modelHandle, params.contextWindow, params.reasoningCapabilities); ${MARK}
+  }
+  return options.map((option2) => ({
+    id: option2.modelId,`;
+
 const alreadyApplied =
   bundle.includes(defaultTo) && bundle.includes("const plainEffort = modelSettings.reasoning_effort;") && bundle.includes(usageTo);
 
@@ -90,5 +112,7 @@ splice("default settings", defaultFrom, defaultTo);
 splice("effort derivation", deriveFrom, deriveTo);
 splice("usage text", usageFrom, usageTo);
 splice("tier context window", tierCtxFrom, tierCtxTo);
+splice("tier lookup scope", lookupScopeFrom, lookupScopeTo);
+splice("tier lookup fallback", lookupFallbackFrom, lookupFallbackTo);
 
 writeFileSync(bundlePath, bundle);
