@@ -93,6 +93,10 @@ in
     wants = [ "letta-server.service" ];
     environment = {
       TERM = "xterm-256color";
+      # The TUI shells out to git for memory sync; the default service PATH
+      # has no git, which left the resident session with "spawn git ENOENT".
+      # Full system PATH, same shape the Pi's slork-listener inherits.
+      PATH = "/run/current-system/sw/bin";
     };
     serviceConfig = {
       User = "puck";
