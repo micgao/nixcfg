@@ -21,15 +21,31 @@ let
     { script, description }:
     {
       description = description;
+      # Requisite, not Wants. A fire must never START the App Server: if Michael
+      # has stopped letta-server on purpose, the fire fails (visibly, in
+      # `systemctl status` and the journal) instead of bringing it back. With
+      # After=, the check waits for a pending letta-server start job, so the boot
+      # catch-up is not refused just because the server's job is still queued.
+      # letta-server is Type=simple: "active" does not mean "listening yet". The
+      # door covers that gap itself with a bounded connect retry
+      # (PUCK_CONNECT_ATTEMPTS × PUCK_CONNECT_RETRY_MS, 6 × 10 s). It retries only
+      # before anything is sent. A turn is never retried.
+      # A Requisite refusal happens before node runs, so it leaves no line in
+      # the door's ledger. Look in the journal for those.
       after = [ "letta-server.service" ];
-      wants = [ "letta-server.service" ];
+      requisite = [ "letta-server.service" ];
       # Refuse to start until the door is actually checked out, rather than
       # failing every fire with "Cannot find module".
       unitConfig.ConditionPathExists = "${doorDir}/${script}";
       environment = {
         HOME = "/home/puck";
+        # Unused: the door is a pure websocket client and never opens the local
+        # backend. It is kept because the spec asked for it.
         LETTA_LOCAL_BACKEND_DIR = "/home/puck/.letta/lc-local-backend";
         PUCK_URL = appServerUrl;
+        # Named explicitly, so a missing token fails the fire loudly rather than
+        # falling back to no auth. letta.nix creates it.
+        PUCK_TOKEN_FILE = "/home/puck/.config/letta-app-server/token";
       };
       serviceConfig = {
         Type = "oneshot";
@@ -38,19 +54,25 @@ let
         WorkingDirectory = doorDir;
         # The same node the App Server runs on (pkgs.nodejs is on its path).
         ExecStart = "${pkgs.nodejs}/bin/node ${doorDir}/${script} --once";
-        # The door enforces its own 10-minute wall clock (PUCK_TURN_CAP_MS);
-        # this is the backstop if the process itself wedges. Oneshot units
-        # otherwise have no start timeout at all.
+        # The backstop, only for a process that wedges. The door's own caps add
+        # up to about 13.5 min: connect up to 6 × (10 s attempt + 10 s wait),
+        # about 2 min; conversation setup 60 s (PUCK_SETUP_CAP_MS); the turn
+        # 10 min (PUCK_TURN_CAP_MS); then up to 5 s abort grace and 5 s close.
+        # On SIGTERM from here, the door writes a final "terminated" ledger
+        # line before it exits. Oneshot units otherwise have no start timeout.
         TimeoutStartSec = "15min";
       };
     };
 
   mkTimer = onCalendar: unit: {
+    description = "Schedule for ${unit}";
     wantedBy = [ "timers.target" ];
     timerConfig = {
       OnCalendar = onCalendar;
-      # Catch up a fire missed while the machine was off — the property the
-      # crons.json path never had.
+      # Catch up a fire missed while the machine was off. The crons.json path
+      # never had this. It only works because /var/lib/systemd/timers is
+      # persisted across the ephemeral root (nixos/storage/ephemeral-root.nix).
+      # Without that, every boot looks like the first.
       Persistent = true;
       RandomizedDelaySec = 60;
       Unit = unit;
