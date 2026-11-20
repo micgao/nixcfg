@@ -36,6 +36,7 @@
 
     ./ai/hermes-agent
     ./ai/letta.nix
+    ./ai/puck-door.nix
     ./ai/puck.nix
     ./ai/ollama.nix
 

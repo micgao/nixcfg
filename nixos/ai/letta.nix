@@ -52,7 +52,14 @@ in
       # the home of the user running the service *manager*, which under a system
       # unit is root, so %h would have started Puck in /root.
       WorkingDirectory = "~";
-      ExecStart = "${lib.getExe package} server --backend local --listen";
+      # A fixed port (Slork's pattern on the Pi) so the puck-door timers
+      # (nixos/ai/puck-door.nix) can find the App Server. It used to be
+      # ephemeral, new on every start, and nothing read it back: `letta -p`
+      # with the local backend runs in-process, and the server passes its own
+      # URL in-process to the channel gateway it spawns. So pinning it breaks
+      # no client. Loopback only: without --ws-auth the server accepts native
+      # clients on loopback with no token (verified 2026-11-20).
+      ExecStart = "${lib.getExe package} server --backend local --listen ws://127.0.0.1:4610";
       Restart = "always";
       RestartSec = 10;
     };

@@ -142,6 +142,18 @@ them happens, memory subagents run unsandboxed, and that is the known state.
 Bubblewrap is on the unit's PATH only; the interactive CLI needs it installed
 separately.
 
+**Scheduled turns (puck-door, added 2026-11-20).** `nixos/ai/puck-door.nix` defines
+`puck-heartbeat.timer` (`00/3:00`) and `puck-letters.timer` (`09:17`), each starting a
+oneshot that runs one turn through the Agent SDK door in `/home/puck/puck-door` (a plain
+home dir like the Pi's `~/slork-door`, not managed here). The timer is the schedule, and
+`Persistent=true` catches up a fire missed while the machine was off. Each job writes
+into one persistent conversation; the conversation id and ledger are in
+`~/.local/state/puck-door/`. The door reaches the App Server on the fixed
+`ws://127.0.0.1:4610`, pinned in `letta.nix`. That port was ephemeral before, and
+nothing read it back. For now this runs alongside the crons.json path, which is retired
+in a later change. The permission decision and its evidence are in
+`/home/puck/puck-door/README.md`.
+
 Local fixes in `pkgs/by-name/letta-patched/`: the package is named for what it is,
 not for the upstream it patches.
 
