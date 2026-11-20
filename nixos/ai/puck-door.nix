@@ -63,11 +63,16 @@ let
         #   connect, up to 6 attempts, each 10 s + a 3 s auth probe + 5 s close,
         #     with 10 s between attempts: about 160 s. An auth refusal stops
         #     at the first attempt;
-        #   conversation setup, readiness included: 60 s (PUCK_SETUP_CAP_MS);
+        #   conversation setup, readiness included: 60 s (PUCK_SETUP_CAP_MS).
+        #     This also bounds the second, confirming listing that a missing id
+        #     needs before it counts as not-found;
         #   the turn: 10 min (PUCK_TURN_CAP_MS);
         #   then up to 5 s abort grace and 5 s close.
-        # On SIGTERM from here, the door writes a final "terminated" ledger line
-        # before it exits. Oneshot units otherwise have no start timeout.
+        # If both ledger-lock waits (recovery, then the final append, up to 30 s
+        # each) also run to their limit, the total approaches 15 min. That margin
+        # is thin, and it is accepted (FINDINGS-4). On SIGTERM from here, the door
+        # writes a final "terminated" ledger line before it exits. Oneshot units
+        # otherwise have no start timeout.
         TimeoutStartSec = "15min";
       };
     };
