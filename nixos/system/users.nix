@@ -120,6 +120,7 @@ in
           "kvm"
         ];
         packages = with pkgs; [
+	  inputs.household.packages.${system}.default
           inputs.wezterm.packages.${system}.default
           inputs.fsel.packages.${system}.default
           inputs.llm-agents.packages.${system}.pi

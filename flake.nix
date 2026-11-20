@@ -2,6 +2,7 @@
   description = "NixOS config";
   inputs = {
     nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";
+    household.url = "github:micgao/household";
     # Last nixos-unstable where rustic builds; see docs/backups.md.
     nixpkgs-rustic.url = "https://releases.nixos.org/nixos/unstable/nixos-26.11pre1108983.f9a75f41be3a/nixexprs.tar.zst";
     disko = {
