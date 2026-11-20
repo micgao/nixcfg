@@ -218,4 +218,3 @@ in
   #   7. dump service User (forgejo may lack read on its own config secrets —
   #      if the dump fails on first run, switch User to root with HOME=/var/lib/forgejo)
 }
-}

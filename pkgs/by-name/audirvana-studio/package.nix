@@ -12,13 +12,13 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "audirvana-studio";
-  version = "3.4.1";
+  version = "3.4.2";
 
   # Versioned file from Audirvana's apt repo. The download page's link always
   # points at the latest release, so it can't be pinned. Run ./update.sh to bump.
   src = fetchurl {
     url = "https://audirvana.com/delivery/linux/apt-repo/pool/non-free/audirvana-studio/audirvana-studio_${finalAttrs.version}_amd64.deb";
-    hash = "sha256-qXTIWpMaxvpSVddp7DFUkqZHdPiKXrR9HJXa5dfS/Nk=";
+    hash = "sha256-W8stifLCUXoN7XFdUb45IPDY6JUXu0Zb28QXaBxP4+A=";
   };
 
   nativeBuildInputs = [
