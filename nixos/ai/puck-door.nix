@@ -46,6 +46,10 @@ let
         # Named explicitly, so a missing token fails the fire loudly rather than
         # falling back to no auth. letta.nix creates it.
         PUCK_TOKEN_FILE = "/home/puck/.config/letta-app-server/token";
+        # The flock(1) binary for the fire lock and the ledger lock. It is named
+        # from the store, so it does not depend on whatever the system profile
+        # happens to carry.
+        PUCK_FLOCK = "${pkgs.util-linux}/bin/flock";
       };
       serviceConfig = {
         Type = "oneshot";
@@ -55,11 +59,15 @@ let
         # The same node the App Server runs on (pkgs.nodejs is on its path).
         ExecStart = "${pkgs.nodejs}/bin/node ${doorDir}/${script} --once";
         # The backstop, only for a process that wedges. The door's own caps add
-        # up to about 13.5 min: connect up to 6 × (10 s attempt + 10 s wait),
-        # about 2 min; conversation setup 60 s (PUCK_SETUP_CAP_MS); the turn
-        # 10 min (PUCK_TURN_CAP_MS); then up to 5 s abort grace and 5 s close.
-        # On SIGTERM from here, the door writes a final "terminated" ledger
-        # line before it exits. Oneshot units otherwise have no start timeout.
+        # up to about 14 min in the worst case:
+        #   connect, up to 6 attempts, each 10 s + a 3 s auth probe + 5 s close,
+        #     with 10 s between attempts: about 160 s. An auth refusal stops
+        #     at the first attempt;
+        #   conversation setup, readiness included: 60 s (PUCK_SETUP_CAP_MS);
+        #   the turn: 10 min (PUCK_TURN_CAP_MS);
+        #   then up to 5 s abort grace and 5 s close.
+        # On SIGTERM from here, the door writes a final "terminated" ledger line
+        # before it exits. Oneshot units otherwise have no start timeout.
         TimeoutStartSec = "15min";
       };
     };
