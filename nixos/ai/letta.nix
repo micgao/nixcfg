@@ -97,6 +97,14 @@ in
       # has no git, which left the resident session with "spawn git ENOENT".
       # Full system PATH, same shape the Pi's slork-listener inherits.
       PATH = lib.mkForce "/run/current-system/sw/bin";
+      # Required for the TUI to get past its "Action Required" screen and
+      # claim the scheduler lease: a systemd system unit for User=puck does
+      # not set XDG_RUNTIME_DIR, and without it the resident TUI sat at the
+      # dialog for 36+ minutes without ever claiming (verified 2026-11-20:
+      # with these two vars a test TUI claims within a minute; without, it
+      # never claims at all).
+      XDG_RUNTIME_DIR = "/run/user/1000";
+      DBUS_SESSION_BUS_ADDRESS = "unix:path=/run/user/1000/bus";
     };
     serviceConfig = {
       User = "puck";
