@@ -40,8 +40,10 @@ In practice:
 
 - edits to `/etc` (a mutable overlay whose upper layer is on `/`) are lost;
 - `/tmp` starts empty, so `boot.tmp.cleanOnBoot` isn't needed;
-- `/var/lib/*` is wiped: Wi-Fi networks, timer stamps and system libvirt VMs
-  are not kept, on purpose. User-session VMs (`~/.local/share/libvirt`) are.
+- `/var/lib/*` is wiped: Wi-Fi networks and system libvirt VMs are not kept,
+  on purpose. User-session VMs (`~/.local/share/libvirt`) are. The exception
+  is `/var/lib/systemd/timers`, which is persisted (see the table below) so
+  `Persistent=true` timers can catch up after downtime.
 
 To see what will be lost: `sudo find / -xdev -type f -newermt '-1 hour'`, and
 `sudo ls -la /.rw-etc/upper` for `/etc`.
