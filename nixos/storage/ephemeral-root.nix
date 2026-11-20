@@ -35,6 +35,12 @@ in
     directories = [
       { path = "/var/log"; }
       { path = "/var/lib/tailscale"; }
+      # systemd's last-trigger stamps for Persistent=true timers. Without them a
+      # wiped root makes every boot look like the first, and the catch-up of a
+      # slot missed while the machine was off never happens. Added for
+      # puck-heartbeat/puck-letters (nixos/ai/puck-door.nix). It also gives the
+      # existing Persistent timers (btrbk, fstrim) their catch-up back.
+      { path = "/var/lib/systemd/timers"; }
       # The mailbox's bare repo. It lives outside either home because two Unix
       # users cross it by push: micgao's home is 0700, so puck cannot traverse
       # a path inside it, and putting it in puck's home has the mirror problem.

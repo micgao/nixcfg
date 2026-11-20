@@ -72,6 +72,7 @@ allocates ids dynamically, so a path owned by a non-root user needs that user's
 | --- | --- |
 | `/var/log` | logs and the journal |
 | `/var/lib/tailscale` | node identity, avoiding reauthentication after reboot |
+| `/var/lib/systemd/timers` | last-trigger stamps; without them `Persistent=true` timers (puck-heartbeat, puck-letters, btrbk, fstrim) never catch up a slot missed while the machine was off |
 | `/root` (`0700`) | root's home |
 | `/persist/userborn` (`bind = false`) | userborn's `passwd`, `group`, `shadow`, `subuid`, `subgid` (`passwordFilesLocation`), keeping uid/gid allocation stable |
 | `/persist/sops-nix` (`0700`, `bind = false`) | the sops machine key ([secrets.md](secrets.md)) |
