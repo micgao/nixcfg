@@ -127,9 +127,12 @@ Both land in later stages.
 
 ## Letta
 
-`nixos/ai/letta.nix` uses a user service to share `~/.letta` and CLI login.
-Sign in with `letta` first. After updates, run
-`systemctl --user restart letta-server`; a rebuild does not restart it.
+`nixos/ai/letta.nix` runs `letta-server` as a **system** unit under `User=puck`, with
+puck's `~/.letta` (since 2026-11-07; it used to be a user service). Sign in with
+`letta` as puck first. A rebuild **does** restart it whenever the unit changes,
+because NixOS restarts changed system units on `switch`. That interrupts any turn in
+flight, so switch between scheduled fires. To restart it by hand, run
+`sudo systemctl restart letta-server`.
 
 Letta probes sandboxing by running `bwrap --ro-bind / / --unshare-user /bin/true`.
 NixOS has no `/bin/true`, so the probe fails and the memory subagent runs
@@ -150,9 +153,21 @@ home dir like the Pi's `~/slork-door`, not managed here). The timer is the sched
 into one persistent conversation; the conversation id and ledger are in
 `~/.local/state/puck-door/`. The door reaches the App Server on the fixed
 `ws://127.0.0.1:4610`, pinned in `letta.nix`. That port was ephemeral before, and
-nothing read it back. For now this runs alongside the crons.json path, which is retired
-in a later change. The permission decision and its evidence are in
-`/home/puck/puck-door/README.md`.
+nothing read it back.
+
+The App Server requires a capability token on every websocket connection, loopback
+included (`--ws-auth capability-token`). Its `ExecStartPre` creates the token at
+`/home/puck/.config/letta-app-server/token` (0600, never in this repo), and the door
+reads it via `PUCK_TOKEN_FILE`. The token is deliberately not under `~/.letta`,
+because puck-shell mounts that directory and shares host loopback. Rotate the token by
+deleting the file and restarting letta-server; the server reads it once, at start.
+
+The door units are `Requisite=` letta-server, so a fire never starts a server that
+was stopped on purpose. Catch-up depends on the timer stamps in
+`/var/lib/systemd/timers` surviving the ephemeral root ([storage.md](storage.md)).
+
+For now this runs alongside the crons.json path, which is retired in a later change.
+The permission decision and its evidence are in `/home/puck/puck-door/README.md`.
 
 Local fixes in `pkgs/by-name/letta-patched/`: the package is named for what it is,
 not for the upstream it patches.
