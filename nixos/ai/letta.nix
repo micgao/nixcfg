@@ -16,6 +16,30 @@ let
         directory = /srv/goodfellow/goodfellow-vault.git
         directory = /home/puck/goodfellow-vault
   '';
+
+  # The App Server's capability token. It is created on puck's first start and
+  # kept: never in this repo, never in the Nix store, 0600 in a 0700 directory.
+  # /home persists across the ephemeral root.
+  # It is deliberately NOT under ~/.letta. puck-shell bind-mounts ~/.letta into
+  # its sandbox (read-only, but readable) and shares host loopback, so a token
+  # there would let the sandbox authenticate. ~/.config/letta-app-server is
+  # mounted nowhere. The door (/home/puck/puck-door) reads it through
+  # PUCK_TOKEN_FILE.
+  appServerTokenFile = "/home/puck/.config/letta-app-server/token";
+  appServerToken = pkgs.writeShellScript "letta-app-server-token" ''
+    set -eu
+    export PATH=${lib.makeBinPath [ pkgs.coreutils ]}
+    umask 077
+    dir=${builtins.dirOf appServerTokenFile}
+    mkdir -p "$dir"
+    chmod 700 "$dir"
+    if [ ! -s ${appServerTokenFile} ]; then
+      tmp=$(mktemp "$dir/.token.XXXXXX")
+      head -c 32 /dev/urandom | base64 | tr -d '\n=' > "$tmp"
+      mv "$tmp" ${appServerTokenFile}
+    fi
+    chmod 600 ${appServerTokenFile}
+  '';
 in
 {
   systemd.services.letta-server = {
@@ -57,9 +81,19 @@ in
       # ephemeral, new on every start, and nothing read it back: `letta -p`
       # with the local backend runs in-process, and the server passes its own
       # URL in-process to the channel gateway it spawns. So pinning it breaks
-      # no client. Loopback only: without --ws-auth the server accepts native
-      # clients on loopback with no token (verified 2026-11-20).
-      ExecStart = "${lib.getExe package} server --backend local --listen ws://127.0.0.1:4610";
+      # no client.
+      #
+      # Authenticated, even on loopback. Without --ws-auth the server accepts
+      # any native client on 127.0.0.1, and that is an unrestricted agent for
+      # every local process. That includes the puck-shell sandbox, which shares
+      # host networking. With capability-token, every websocket upgrade needs
+      # `Authorization: Bearer <token>`, whatever address it comes from (letta
+      # 0.34.67 authorizeUpgrade; verified 2026-11-20 against a throwaway server:
+      # no token and a wrong token are refused, the right token connects). The
+      # server reads the file once at start, so rotating it means a restart.
+      # /readyz stays unauthenticated and reveals nothing.
+      ExecStartPre = "${appServerToken}";
+      ExecStart = "${lib.getExe package} server --backend local --listen ws://127.0.0.1:4610 --ws-auth capability-token --ws-token-file ${appServerTokenFile}";
       Restart = "always";
       RestartSec = 10;
     };
