@@ -8,6 +8,8 @@
   services.rex.loginServer = {
     enable = true;
     accounts.micgao.principals = [ "peer:1000" ];
-    defaults = { "peer:1000" = "micgao"; };
+    defaults = {
+      "peer:1000" = "micgao";
+    };
   };
 }

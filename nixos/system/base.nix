@@ -67,6 +67,13 @@
   };
 
   services = {
+    protonmail-bridge = {
+      enable = true;
+      path = with pkgs; [
+        pass
+        oo7
+      ];
+    };
     resolved.enable = true;
     dbus = {
       enable = true;

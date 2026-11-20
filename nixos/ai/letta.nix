@@ -3,7 +3,7 @@
 # Runs as `puck` from 2026-11-07 (stage 2, docs/puck-container.md). A system
 # service rather than a user service: a user service would need logind lingering
 # to start at boot, and if lingering silently fails the server simply never runs.
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 let
   package = pkgs.letta-patched;
 
@@ -52,7 +52,7 @@ in
       # the home of the user running the service *manager*, which under a system
       # unit is root, so %h would have started Puck in /root.
       WorkingDirectory = "~";
-      ExecStart = "${package}/bin/letta server --backend local --channels telegram";
+      ExecStart = "${lib.getExe package} server --backend local --listen";
       Restart = "always";
       RestartSec = 10;
     };
@@ -67,4 +67,40 @@ in
   # in puck's ~/.gitconfig so it survives a wiped / and lives in Nix next to
   # everything else that would otherwise need remembering.
   systemd.services.letta-server.environment.GIT_CONFIG_GLOBAL = toString puckGitConfig;
+
+  # Resident TUI session that owns the local cron scheduler lease. Since the
+  # letta pkgs update of 2026-11-18 (0.34.67), no server process claims the
+  # lease by itself: the scheduler runs only inside a live CLI/TUI session,
+  # gated behind the `tui_cron` experiment in settings.json, and the lease is
+  # released the moment the last session closes. Heartbeats then fire only
+  # while someone has a console open — the same partial-firing pattern that
+  # produced 59 fires over roughly 136 slots before the update. This service
+  # is the resident session, mirroring the Pi's slork-listener.service: a TUI
+  # under `script` so it has a pty, idle forever, whose tick loop owns the
+  # lease and fires crons into their bound conversations. Two facts to keep
+  # true:
+  #   - `tui_cron: true` must stay under "experiments" in
+  #     ~/.letta/settings.json; without it this session runs but claims
+  #     nothing (verified 2026-11-20: with the flag off, a live TUI never
+  #     claims; with it on, the lease is claimed within a minute and an
+  #     overdue one-shot fired immediately).
+  #   - Only ONE resident session may exist; interactive sessions are
+  #     throwaways and coexist fine (same rule as the Pi).
+  systemd.services.puck-listener = {
+    description = "Puck — resident CLI listener (owns the local cron scheduler lease)";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "letta-server.service" ];
+    wants = [ "letta-server.service" ];
+    environment = {
+      TERM = "xterm-256color";
+    };
+    serviceConfig = {
+      User = "puck";
+      Group = "puck";
+      WorkingDirectory = "/home/puck";
+      ExecStart = "${pkgs.util-linux}/bin/script -qfc \"${lib.getExe package} --backend local --agent agent-local-6e7b9ce6-880b-44ef-81cd-4a08c93fdf6d\" /dev/null";
+      Restart = "always";
+      RestartSec = 15;
+    };
+  };
 }
