@@ -24,6 +24,19 @@ iptables-specific; revisit it if switching to nftables.
 
 The local UPnP packages try OpenWrt's mirror first because upstream often hangs.
 
+## REAPER on Wayland
+
+REAPER draws through SWELL and loads `libSwell.so` from its own install
+directory, so `pkgs/by-name/reaper-wayland/` is stock `reaper` with that file
+replaced by the experimental `swell-wayland` build (WDL PR #40). It has to be a
+real copy inside the variant's `$out`, not a symlink farm: REAPER resolves the
+library next to its real executable. Copying it before fixup is safe because
+autoPatchelf takes the search paths for libraries already in `$out` from their
+existing RUNPATH, so the Wayland and libdecor dependencies resolve.
+
+The plain `reaper` attribute is untouched. If the Wayland build misbehaves,
+swap `reaper-wayland` for `reaper` in micgao's packages and switch.
+
 ## Hermes Agent
 
 `nixos/ai/hermes-agent/` configures the host; `nixos/modules/hermes-agent.nix`

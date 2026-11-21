@@ -120,7 +120,7 @@ in
           "kvm"
         ];
         packages = with pkgs; [
-	  inputs.household.packages.${system}.default
+          inputs.household.packages.${system}.default
           inputs.wezterm.packages.${system}.default
           inputs.fsel.packages.${system}.default
           inputs.llm-agents.packages.${system}.pi
@@ -146,6 +146,8 @@ in
           letta-patched
           unsloth-nix
           magpie
+          # Native-Wayland SWELL; swap for `reaper` to get stock REAPER back.
+          reaper-wayland
           claude-code
           signal-desktop
           signal-cli
