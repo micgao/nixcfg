@@ -13,9 +13,8 @@ if [[ "$rev" == "$current" ]]; then
   exit 0
 fi
 
-# fetchFromGitHub's hash is the SRI hash of the codeload tarball.
-sha256=$(curl -fsSL "https://codeload.github.com/facebookincubator/muse-gadget-sdk/tar.gz/$rev" |
-  sha256sum | cut -d' ' -f1)
+# fetchFromGitHub checks the hash of the unpacked source tree.
+sha256=$(nix-prefetch-url --unpack "https://github.com/facebookincubator/muse-gadget-sdk/archive/$rev.tar.gz")
 hash=$(nix hash convert --hash-algo sha256 --to sri "$sha256")
 date=$(curl -fsSL "https://api.github.com/repos/facebookincubator/muse-gadget-sdk/commits/$rev" |
   jq -r '.commit.committer.date[0:10]')

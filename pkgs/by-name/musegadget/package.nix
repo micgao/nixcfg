@@ -16,7 +16,7 @@ python3Packages.buildPythonApplication rec {
     owner = "facebookincubator";
     repo = "muse-gadget-sdk";
     rev = "6a44074014daad1a623f54e62a169f514741836b";
-    hash = "sha256-XmOUBusWX2ZCqwKlpdPtYZ7G1vjBCK/1cxIEvgpz804=";
+    hash = "sha256-0WtlC3LWyO1/1cIkC2vEyPLSDkJtBRZ5qSbbgf88A6w=";
   };
 
   # Only the Linux client is built; the rest of the repo is ESP32 firmware.
@@ -43,7 +43,10 @@ python3Packages.buildPythonApplication rec {
   buildInputs = [ libopus ];
 
   makeWrapperArgs = [
-    "--prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ libopus ]}"
+    "--prefix"
+    "LD_LIBRARY_PATH"
+    ":"
+    (lib.makeLibraryPath [ libopus ])
   ];
 
   nativeCheckInputs = with python3Packages; [
