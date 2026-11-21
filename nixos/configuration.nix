@@ -33,6 +33,7 @@
     ./audio/audirvana.nix
     ./audio/mpd.nix
     ./audio/upmpdcli.nix
+    ./audio/reaper.nix
 
     ./ai/hermes-agent
     ./ai/letta.nix

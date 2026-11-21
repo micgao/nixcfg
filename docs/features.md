@@ -37,6 +37,13 @@ existing RUNPATH, so the Wayland and libdecor dependencies resolve.
 The plain `reaper` attribute is untouched. If the Wayland build misbehaves,
 swap `reaper-wayland` for `reaper` in micgao's packages and switch.
 
+The dark theme is copied into `~/.config/REAPER` by the `reaper-colortheme`
+user unit in `nixos/audio/reaper.nix`, the same way Audirvāna's admin config is
+placed. It runs as micgao, so the directory it creates is micgao's and not
+root's. It runs when micgao's user manager starts, not at switch time, so start
+it by hand after the first switch. It overwrites the file each time, so edit the
+theme in the repo, not in place.
+
 ## Hermes Agent
 
 `nixos/ai/hermes-agent/` configures the host; `nixos/modules/hermes-agent.nix`
