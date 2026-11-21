@@ -35,7 +35,6 @@
     ./audio/upmpdcli.nix
     ./audio/reaper.nix
 
-    ./ai/hermes-agent
     ./ai/letta.nix
     ./ai/puck-door.nix
     ./ai/puck.nix

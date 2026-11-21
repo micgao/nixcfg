@@ -120,25 +120,21 @@ in
           "kvm"
         ];
         packages = with pkgs; [
-          inputs.household.packages.${system}.default
           inputs.wezterm.packages.${system}.default
           inputs.fsel.packages.${system}.default
           inputs.llm-agents.packages.${system}.pi
           inputs.claude-desktop.packages.${system}.claude-desktop
           inputs.llm-agents.packages.${system}.fx
+          inputs.llm-agents.packages.${system}.aven
           inputs.llm-agents.packages.${system}.antigravity-hub
           inputs.llm-agents.packages.${system}.antigravity-cli
-          inputs.llm-agents.packages.${system}.amp
           inputs.llm-agents.packages.${system}.nono
           inputs.llm-agents.packages.${system}.grok-bot
           inputs.llm-agents.packages.${system}.grok
           inputs.llm-agents.packages.${system}.chatgpt
           inputs.llm-agents.packages.${system}.codex
-          inputs.llm-agents.packages.${system}.cursor-agent
           inputs.llm-agents.packages.${system}.qmd
           inputs.llm-agents.packages.${system}.opencode2
-          inputs.llm-agents.packages.${system}.opencode2-desktop
-          inputs.llm-agents.packages.${system}.herdr
           inputs.llm-agents.packages.${system}.herdr-app
           inputs.llm-agents.packages.${system}.herdr-core
           t3code
@@ -146,10 +142,8 @@ in
           letta-patched
           unsloth-nix
           magpie
-          # Native-Wayland SWELL; swap for `reaper` to get stock REAPER back.
           reaper-wayland
           claude-code
-          signal-desktop
           signal-cli
           telegram-desktop
           wl-clipboard-rs

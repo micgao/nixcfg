@@ -2,9 +2,8 @@
   description = "NixOS config";
   inputs = {
     nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";
-    household.url = "github:micgao/household";
-    # Last nixos-unstable where rustic builds; see docs/backups.md.
-    nixpkgs-rustic.url = "https://releases.nixos.org/nixos/unstable/nixos-26.11pre1108983.f9a75f41be3a/nixexprs.tar.zst";
+    # private repo needs fixing
+    # household.url = "github:micgao/household";
     disko = {
       url = "github:nix-community/disko/latest";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -29,7 +28,6 @@
     firefox-nightly.url = "github:nix-community/flake-firefox-nightly";
     llm-agents.url = "github:numtide/llm-agents.nix";
     claude-desktop.url = "github:patrickjaja/claude-desktop-extra";
-    hermes-agent.url = "github:NousResearch/hermes-agent";
     nixos-hardware.url = "github:NixOS/nixos-hardware";
     rex.url = "https://pkgs.superlogical.com/rex/nix/snapshot.tar.gz";
   };

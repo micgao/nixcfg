@@ -60,37 +60,6 @@ directories are created as the user, so they belong to them. Targets are
 plain absolute paths outside the store; nothing checks they exist at build
 time, because the point is that they can change without a rebuild.
 
-## Hermes Agent
-
-`nixos/ai/hermes-agent/` configures the host; `nixos/modules/hermes-agent.nix`
-adapts upstream's Home Manager module to NixOS user units, reusing upstream's
-`nix/moduleCommon.nix` for options, state setup and unit commands. This shares
-`~/.hermes` with the desktop without persisting a separate system account.
-Setup runs as a required oneshot rather than a Home Manager activation;
-`ConditionUser` excludes the greeter.
-
-- Start `hermes-agent` (gateway/cron) and `hermes-backend` (dashboard) manually.
-- After settings changes, run `systemctl --user restart hermes-agent hermes-backend`.
-- Managed mode rejects `hermes setup` and `hermes config set`; edit Nix instead.
-- Desktop uses the generated `~/.hermes/dashboard-token` to attach to the backend.
-- API keys and bot tokens belong in a sops dotenv secret referenced by
-  `services.hermes-agent.environmentFiles`, **not** `settings` or `environment`
-  (both enter the world-readable store). Messaging also needs
-  `extraDependencyGroups = [ "messaging" ];`.
-
-Upstream's flake reports version `0.0.0`, breaking plugin minimum-version
-checks. `version.json` supplies a stable release and commit distance, found
-with `git describe` on a treeless clone (CalVer and `abandoned-rc` tags are
-excluded, like upstream's `STABLE_TAG_RE`). Update both together:
-
-```sh
-nix flake update hermes-agent
-nixos/ai/hermes-agent/update.sh
-```
-
-If evaluation breaks, compare the adapter with upstream's
-`nix/homeManagerModules.nix`. A stale stamp emits an evaluation warning.
-
 ## Puck (tool sandbox)
 
 **This is not where Puck runs.** `nixos/ai/letta.nix` is the only server: it owns
