@@ -1,13 +1,7 @@
 # See docs/features.md#reaper-on-wayland
-{ pkgs, ... }:
 {
-  systemd.user.services.reaper-colortheme = {
-    description = "Install the dark SWELL colour theme for REAPER";
-    wantedBy = [ "default.target" ];
-    unitConfig.ConditionUser = "micgao";
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = "${pkgs.coreutils}/bin/install -Dm644 ${pkgs.swell-wayland.colorTheme} %E/REAPER/libSwell-user.colortheme";
-    };
-  };
+  imports = [ ../modules/home-links.nix ];
+
+  homeLinks.micgao.".config/REAPER/libSwell-user.colortheme" =
+    "/srv/goodfellow/repos/nixcfg/pkgs/by-name/swell-wayland/libSwell-user.colortheme";
 }

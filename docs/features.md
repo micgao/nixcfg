@@ -34,15 +34,31 @@ library next to its real executable. Copying it before fixup is safe because
 autoPatchelf takes the search paths for libraries already in `$out` from their
 existing RUNPATH, so the Wayland and libdecor dependencies resolve.
 
-The plain `reaper` attribute is untouched. If the Wayland build misbehaves,
-swap `reaper-wayland` for `reaper` in micgao's packages and switch.
+The plain `reaper` attribute is untouched.
 
-The dark theme is copied into `~/.config/REAPER` by the `reaper-colortheme`
-user unit in `nixos/audio/reaper.nix`, the same way Audirvāna's admin config is
-placed. It runs as micgao, so the directory it creates is micgao's and not
-root's. It runs when micgao's user manager starts, not at switch time, so start
-it by hand after the first switch. It overwrites the file each time, so edit the
-theme in the repo, not in place.
+`~/.config/REAPER/libSwell-user.colortheme` is a symlink to the live theme file
+in the main checkout at `/srv/goodfellow/repos/nixcfg`, not to the store or to a
+worktree. Edits to that file take effect the next time REAPER starts, with no
+rebuild. The link comes from `homeLinks` (below), so it appears when micgao's
+user manager next starts, not at switch time. To create it straight away after
+the first switch, run `systemctl --user start systemd-tmpfiles-setup`. If the
+checkout moves, the link dangles and REAPER falls back to its default colours.
+
+To roll back to stock REAPER, swap `reaper-wayland` for `reaper` in micgao's
+packages, drop `./audio/reaper.nix` from `configuration.nix`, switch, and
+`rm ~/.config/REAPER/libSwell-user.colortheme`. tmpfiles never removes a link
+it stops managing.
+
+### Home links (`home-links.nix`)
+
+`nixos/modules/home-links.nix` is the stand-in for Home Manager's
+`mkOutOfStoreSymlink`. Each entry becomes an `L+` rule in that user's
+`systemd.user.tmpfiles`, which the user manager applies on every start. `L+`
+rather than `L` so that a regular file already at the path, such as a copy
+left by an older setup, is replaced instead of blocking the link. Parent
+directories are created as the user, so they belong to them. Targets are
+plain absolute paths outside the store; nothing checks they exist at build
+time, because the point is that they can change without a rebuild.
 
 ## Hermes Agent
 
