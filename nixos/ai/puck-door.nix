@@ -38,7 +38,12 @@ let
       # (PUCK_CONNECT_ATTEMPTS × PUCK_CONNECT_RETRY_MS, 6 × 10 s). It retries only
       # before anything is sent. A turn is never retried.
       # A Requisite refusal happens before node runs, so it leaves no line in
-      # the door's ledger. Look in the journal for those.
+      # the door's ledger. Look in the journal for those. NOTE (adaptive, 2026-11-22):
+      # the heartbeat timer now ticks every 15 minutes, so a stopped letta-server
+      # produces a refusal line every 15 minutes in the journal (was every 3h).
+      # That is the "fail loudly" behavior kept on purpose; the ledger goes quiet
+      # and puck-rounds' door-ledger staleness check raises the alarm on its own
+      # schedule. The dispatcher is never reached, so no hot loop of real fires.
       after = [ "letta-server.service" ];
       requisite = [ "letta-server.service" ];
       # Refuse to start until the door is actually checked out, rather than
@@ -112,9 +117,11 @@ in
   # Now a 15-minute drumbeat: the oneshot is the dispatcher, which reads the
   # turn's envelope and fires the heartbeat only when due (default 3h gap when
   # the envelope is missing — the house keeps beating even if a turn forgets
-  # its bookkeeping). Persistent=true still catches up a missed drumbeat after
-  # downtime: the first post-boot dispatch finds an overdue (or absent)
-  # envelope and fires immediately, which is the old catch-up behavior.
+  # its bookkeeping). Persistent=true still catches up missed slots after
+  # downtime — the next tick after boot finds an overdue (or absent) envelope
+  # and fires, after up to RandomizedDelaySec of jitter. The 15-min TimeoutStartSec
+  # margin over the door's ~14-min worst case stays as accepted in FINDINGS-4;
+  # the dispatcher adds only file reads (milliseconds) to it.
   systemd.timers.puck-heartbeat = mkTimer "*-*-* *:00/15:00" "puck-heartbeat.service";
 
   systemd.services.puck-letters = mkDoorJob {
