@@ -1,15 +1,22 @@
 # Puck's scheduled turns, driven from outside the App Server: a systemd timer per
 # job, each starting a oneshot that runs one turn through the Agent SDK door in
 # /home/puck/puck-door (plain home dir, not managed here — same shape as the Pi's
-# ~/slork-door). The timer IS the schedule: there is no crons.json entry, no
-# ledger-of-due-tasks, no watcher-of-watcher. Each job's turns land in ONE
-# persistent conversation whose id the door keeps in
+# ~/slork-door). There is no crons.json entry and no ledger-of-due-tasks. Each
+# job's turns land in ONE persistent conversation whose id the door keeps in
 # ~/.local/state/puck-door/<job>-conversation-id; its ledger is <job>.jsonl
 # beside it. See /home/puck/puck-door/README.md.
 #
-# Runs in parallel with the old crons.json path for now. Retiring that path
-# (puck-listener.service, tui_cron, the Heartbeat/Letters cron tasks) is a
-# separate, later change.
+# The heartbeat is ADAPTIVE (2026-11-22): its timer is a 15-minute drumbeat, and
+# the oneshot runs heartbeat-dispatch.mjs, which fires the real heartbeat only
+# when the turn's own envelope (~/.local/state/puck-heartbeat/fires.jsonl, next_due
+# in epoch seconds) says it is due. A turn that skips its bookkeeping falls back
+# to a 3h gap; the dispatcher clamps any envelope to [30m, 12h] after the last
+# fire. The door's fire lock stays the double-fire guard. The letters job keeps a
+# plain daily calendar — the timer is still the whole schedule there.
+#
+# The old crons.json path (puck-listener.service, tui_cron, the Heartbeat/Letters
+# cron tasks) was retired during the migration to this door; the crons.json store
+# keeps only unrelated tasks (verified 2026-11-22).
 { pkgs, ... }:
 let
   doorDir = "/home/puck/puck-door";
@@ -93,12 +100,22 @@ let
   };
 in
 {
+  # The heartbeat oneshot runs the DISPATCHER (script below), not the bare door:
+  # it decides "due or not" from the envelope, then runs the heartbeat turn
+  # in-process. TimeoutStartSec stays 15min — the dispatcher adds only a ledger
+  # read to the door's ~14-min worst case.
   systemd.services.puck-heartbeat = mkDoorJob {
-    script = "heartbeat.mjs";
-    description = "Puck — one heartbeat turn into the persistent heartbeat thread";
+    script = "heartbeat-dispatch.mjs";
+    description = "Puck — adaptive-interval heartbeat dispatch (fires the heartbeat when the envelope says it is due)";
   };
   # Same slots as the old cron `0 */3 * * *` (America/Toronto, the host zone).
-  systemd.timers.puck-heartbeat = mkTimer "*-*-* 00/3:00:00" "puck-heartbeat.service";
+  # Now a 15-minute drumbeat: the oneshot is the dispatcher, which reads the
+  # turn's envelope and fires the heartbeat only when due (default 3h gap when
+  # the envelope is missing — the house keeps beating even if a turn forgets
+  # its bookkeeping). Persistent=true still catches up a missed drumbeat after
+  # downtime: the first post-boot dispatch finds an overdue (or absent)
+  # envelope and fires immediately, which is the old catch-up behavior.
+  systemd.timers.puck-heartbeat = mkTimer "*-*-* *:00/15:00" "puck-heartbeat.service";
 
   systemd.services.puck-letters = mkDoorJob {
     script = "letters.mjs";
