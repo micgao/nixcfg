@@ -118,8 +118,9 @@ in
   # turn's envelope and fires the heartbeat only when due (default 3h gap when
   # the envelope is missing — the house keeps beating even if a turn forgets
   # its bookkeeping). Persistent=true still catches up missed slots after
-  # downtime — the next tick after boot finds an overdue (or absent) envelope
-  # and fires, after up to RandomizedDelaySec of jitter. The 15-min TimeoutStartSec
+  # downtime: the next tick after boot fires if the envelope is absent or
+  # overdue (a still-valid future promise and the night floor both defer it),
+  # after up to RandomizedDelaySec of jitter. The 15-min TimeoutStartSec
   # margin over the door's ~14-min worst case stays as accepted in FINDINGS-4;
   # the dispatcher adds only file reads (milliseconds) to it.
   systemd.timers.puck-heartbeat = mkTimer "*-*-* *:00/15:00" "puck-heartbeat.service";
