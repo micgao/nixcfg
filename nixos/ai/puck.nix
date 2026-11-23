@@ -304,6 +304,19 @@ in
       export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
       export DBUS_SESSION_BUS_ADDRESS="''${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
 
+      # Bare invocation lands in the *last session* for this cwd, and that record
+      # is written by every client session that exits here — wake events included.
+      # So an overnight heartbeat owns the front door and Michael drops into a
+      # random wake conversation. With no arguments, pin the target instead:
+      # the agent's default conversation (stable; --conv default needs --agent),
+      # with the agent id read live from the settings file so this survives an
+      # agent recreation. Explicit arguments still pass through untouched.
+      if [ "$#" -eq 0 ]; then
+        agent=${pkgs.jq}/bin/jq -r '.sessionsByServer // {} | to_entries[0].value.agentId // empty' "$HOME/.letta/projects/home_puck/settings.local.json" 2>/dev/null || true
+        if [ -n "$agent" ]; then
+          exec ${pkgs.letta-patched}/bin/letta --conversation default --agent "$agent"
+        fi
+      fi
       exec ${pkgs.letta-patched}/bin/letta "$@"
     '')
   ];
