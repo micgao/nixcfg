@@ -64,7 +64,9 @@ in
               Group = "succession";
               StateDirectory = "succession/${id}";
               WorkingDirectory = "/var/lib/succession/${id}";
-              EnvironmentFile = "/etc/succession/${id}.env";
+              # The dash prefix makes a missing env file non-fatal: a candidate
+              # boots even before Michael drops its tokens in.
+              EnvironmentFile = "-/etc/succession/${id}.env";
               ExecStart = lib.concatStringsSep " " [
                 "${pkgs.letta-patched}/bin/letta"
                 "server"
@@ -82,6 +84,17 @@ in
               # Hardening is a Phase B follow-up if the room asks for it.
               Restart = "on-failure";
               RestartSec = 5;
+              # Generate the capability token if it does not exist yet (the Fly
+              # machines had init.cmd write it before exec; here the service's
+              # own preStart plays that role). Regenerating on every start would
+              # invalidate a token the driver already holds.
+              preStart = ''
+                if [ ! -s "/var/lib/succession/${id}/app-server.token" ]; then
+                  mkdir -p "/var/lib/succession/${id}"
+                  head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' > "/var/lib/succession/${id}/app-server.token"
+                  chmod 600 "/var/lib/succession/${id}/app-server.token"
+                fi
+              '';
             };
             environment = {
               LETTA_LOCAL_BACKEND_DIR = "/var/lib/succession/${id}/backend";
