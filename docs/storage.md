@@ -68,6 +68,26 @@ Ids are numeric because the initrd has no passwd database, and userborn
 allocates ids dynamically, so a path owned by a non-root user needs that user's
 `uid`/`gid` pinned in `users.users`.
 
+## Shared tree
+
+`/srv/goodfellow` is worked in by both `micgao` and `puck`, so `goodfellow` is the
+group of the tree and of `repos/`. Three things make a new file writable by both:
+
+- setgid directories pass the group down, and new subdirectories inherit setgid;
+- micgao's umask, set for shells and for the user manager, keeps group write;
+- Git's `sharedRepository` covers its own objects, which ignore the umask.
+
+Git is configured through an `includeIf` on the path, so no repository's own config
+needs editing. `git config` shows the value only from inside such a repository.
+
+`link/` and `mailbox/` stay in group `users` because `muse` writes there.
+The rules touch those directories only, never recursively: recursion would widen
+private files, and rewriting every inode in the tree delays boot. Content created
+before this needs a one-time repair, which must skip muse's repositories.
+
+The initrd persist entries and the tmpfiles rules set the same ownership. The
+first runs at boot and the second at `switch`, so both must agree.
+
 ## What persists
 
 | Entry | Why |

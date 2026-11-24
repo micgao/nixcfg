@@ -26,6 +26,7 @@ in
       # keeping home creation. No password: nothing logs in as puck; it exists to
       # own files and run the server.
       puck = {
+        uid = 1001; # pinned: initrd ownership and runtime paths use the number
         isNormalUser = true;
         # PRIMARY group is `users`, not a private per-user group (changed
         # 2026-11-10). This is the whole fix for a class of permission failures in
@@ -43,7 +44,10 @@ in
         group = "users";
         home = "/home/puck";
         createHome = true;
-        extraGroups = [ "users" ];
+        extraGroups = [
+          "users"
+          "goodfellow"
+        ];
         shell = pkgs.bashInteractive;
         # Pinned for the same reason as micgao's: rootless podman maps puck into
         # this range, and a shifted range would orphan container storage.
@@ -90,6 +94,7 @@ in
         extraGroups = [ "users" ];
       };
       micgao = {
+        uid = 1000; # pinned for the same reason as puck's
         isNormalUser = true;
         hashedPasswordFile = config.sops.secrets."passwords/micgao".path;
         shell = pkgs.zsh;
@@ -118,6 +123,7 @@ in
           "rtkit"
           "input"
           "kvm"
+          "goodfellow"
         ];
         packages = with pkgs; [
           inputs.wezterm.packages.${system}.default
@@ -174,8 +180,10 @@ in
         ];
       };
     };
-    # Declared explicitly because puck's `group = "puck"` names it; NixOS does
-    # not infer groups from a user's primary group name.
+    # Write access to /srv/goodfellow (goodfellow.nix). The gid is pinned because
+    # the initrd sets ownership by number (storage/ephemeral-root.nix).
+    groups.goodfellow.gid = 2000;
+    # Not puck's primary group, but the Group= of its services.
     groups.puck = { };
     groups.muse = { };
   };
