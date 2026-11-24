@@ -73,5 +73,12 @@
           ./nixos/configuration.nix
         ];
       };
+      # Succession trial second platform — DRAFT, not yet installed
+      # (see nixos/vps-beauharnois/README.md).
+      nixosConfigurations.vps-beauharnois = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        specialArgs = { inherit inputs; };
+        modules = [ ./nixos/vps-beauharnois/configuration.nix ];
+      };
     };
 }

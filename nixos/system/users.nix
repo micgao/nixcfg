@@ -146,6 +146,7 @@ in
           claude-code
           signal-cli
           telegram-desktop
+          spotify
           wl-clipboard-rs
           wl-clip-persist
           passt
