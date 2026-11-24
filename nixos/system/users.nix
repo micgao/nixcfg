@@ -69,7 +69,7 @@ in
         createHome = true;
         shell = pkgs.bashInteractive;
         packages = [ inputs.llm-agents.packages.${system}.herdr-core ];
-        extraGroups = [ "users" ];
+        extraGroups = [ "users" "goodfellow" ];
       };
       micgao = {
         uid = 1000; # pinned for the same reason as puck's
