@@ -89,18 +89,25 @@ in
               # Hardening is a Phase B follow-up if the room asks for it.
               Restart = "on-failure";
               RestartSec = 5;
-              # Generate the capability token if it does not exist yet (the Fly
-              # machines had init.cmd write it before exec; here the service's
-              # own preStart plays that role). Regenerating on every start would
-              # invalidate a token the driver already holds.
-              preStart = ''
-                if [ ! -s "/var/lib/succession/${id}/app-server.token" ]; then
-                  mkdir -p "/var/lib/succession/${id}"
-                  head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' > "/var/lib/succession/${id}/app-server.token"
-                  chmod 600 "/var/lib/succession/${id}/app-server.token"
-                fi
-              '';
             };
+            # Generate the capability token if it does not exist yet (the Fly
+            # machines had init.cmd write it before exec; here the service's
+            # own preStart plays that role). Regenerating on every start would
+            # invalidate a token the driver already holds.
+            #
+            # This MUST be a top-level service option, not a serviceConfig
+            # attribute: NixOS compiles preStart into ExecStartPre, whereas a
+            # raw `serviceConfig.preStart` renders as an unknown systemd key
+            # that is silently ignored — which crash-looped all four candidates
+            # on first deploy (token never created, app server exits on the
+            # missing secret, 2026-11-24).
+            preStart = ''
+              if [ ! -s "/var/lib/succession/${id}/app-server.token" ]; then
+                mkdir -p "/var/lib/succession/${id}"
+                head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' > "/var/lib/succession/${id}/app-server.token"
+                chmod 600 "/var/lib/succession/${id}/app-server.token"
+              fi
+            '';
             environment = {
               LETTA_LOCAL_BACKEND_DIR = "/var/lib/succession/${id}/backend";
               # autoSwapOnQuotaLimit: the stager sets it false in settings.json
