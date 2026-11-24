@@ -64,7 +64,10 @@
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINTNRGoX7I7lW1xE/PRII9J+g2COFiovW9AdnG/+bAXP micgao@pm.me"
     ];
     micgao = {
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINTNRGoX7I7lW1xE/PRII9J+g2COFiovW9AdnG/+bAXP micgao@pm.me"
+      isNormalUser = true;
+      openssh.authorizedKeys.keys = [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINTNRGoX7I7lW1xE/PRII9J+g2COFiovW9AdnG/+bAXP micgao@pm.me"
+      ];
     };
     puck = {
       # The house sprite reads the trial's records and runs the readiness
@@ -84,7 +87,12 @@
   systemd.services.succession-driver = {
     description = "Succession trial heartbeat driver";
     wantedBy = [ "multi-user.target" ];
-    after = [ "succession-m3.service" "succession-m31.service" "succession-spark.service" "succession-neon.service" ];
+    after = [
+      "succession-m3.service"
+      "succession-m31.service"
+      "succession-spark.service"
+      "succession-neon.service"
+    ];
     serviceConfig = {
       Type = "simple";
       User = "succession";

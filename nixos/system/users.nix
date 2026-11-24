@@ -45,20 +45,6 @@ in
         createHome = true;
         extraGroups = [ "users" ];
         shell = pkgs.bashInteractive;
-        # Pinned for the same reason as micgao's: rootless podman maps puck into
-        # this range, and a shifted range would orphan container storage.
-        subUidRanges = [
-          {
-            startUid = 200000;
-            count = 65536;
-          }
-        ];
-        subGidRanges = [
-          {
-            startGid = 200000;
-            count = 65536;
-          }
-        ];
       };
       # Muse's landing account (2026-11-09). A remote agent dialling in over Tailscale
       # SSH to talk to Puck, and nothing else.
@@ -78,38 +64,13 @@ in
         home = "/home/muse";
         createHome = true;
         shell = pkgs.bashInteractive;
-        # `hc` is per-user here (it lives in micgao's profile), so Muse needs her own
-        # copy rather than a system-wide one — the same reasoning that kept
-        # letta-patched out of the sandbox image. What she can reach is then exactly
-        # what is in this list.
         packages = [ inputs.llm-agents.packages.${system}.herdr-core ];
-        # Write access to the shared directory at /srv/goodfellow so she and Puck can
-        # exchange files. Same grant Puck has, for the same reason and no more.
-        # Verified 2026-11-09 that /srv contains no OTHER group-writable path, so
-        # joining `users` buys the mailbox and nothing else.
         extraGroups = [ "users" ];
       };
       micgao = {
         isNormalUser = true;
         hashedPasswordFile = config.sops.secrets."passwords/micgao".path;
         shell = pkgs.zsh;
-        # Pinned rather than left to autoSubUidGidRange, which allocates a free
-        # range at generation time. Rootless podman maps micgao into this range,
-        # so files it writes (under ~/.local/share/containers) carry subuid
-        # ownership; a regenerated range that happened to shift would orphan
-        # them. The value matches what autoallocation already produced.
-        subUidRanges = [
-          {
-            startUid = 100000;
-            count = 65536;
-          }
-        ];
-        subGidRanges = [
-          {
-            startGid = 100000;
-            count = 65536;
-          }
-        ];
         extraGroups = [
           "wheel"
           "video"

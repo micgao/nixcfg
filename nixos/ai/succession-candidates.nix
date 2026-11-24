@@ -12,7 +12,12 @@
 #
 # The servers bind 127.0.0.1 only: the driver runs on this same box and talks
 # to them over loopback; nothing candidate-facing is reachable from outside.
-{ config, pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 let
   cfg = config.services.succession-candidates;
 
