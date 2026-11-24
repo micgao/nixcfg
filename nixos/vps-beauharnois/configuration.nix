@@ -7,7 +7,8 @@
 # and the driver, which runs on this box and talks to them over loopback only.
 {
   inputs,
-  config,
+  lib,
+  modulesPath,
   pkgs,
   ...
 }:
@@ -15,21 +16,26 @@
   imports = [
     ../ai/succession-candidates.nix
     ./disko.nix
+    (modulesPath + "/profiles/qemu-guest.nix")
     inputs.disko.nixosModules.disko
   ];
 
   nixpkgs.hostPlatform = "x86_64-linux";
+  nixpkgs.overlays = [ inputs.self.overlays.default ]; # pkgs.letta-patched
 
   boot = {
     # BIOS/legacy boot — verified on the box 2026-11-23: /sys/firmware/efi is
     # absent, so systemd-boot has no door. grub on the GPT BIOS-boot partition.
-    loader.grub = {
-      enable = true;
-      device = "/dev/sda";
-    };
+    # disko sets grub.devices from the EF02 partition; do not set it again.
+    loader.grub.enable = true;
     # No wipe-root / ephemeral pattern here: candidate state is the box's value,
     # and a plain ext4 root keeps it across reboots (see ./disko.nix).
   };
+
+  # Root mount by physical partition path: bios-boot is partition 1, root is
+  # partition 2 (disko partitions in declaration order). The by-label device
+  # hung the first boot forever (2026-11-24) — physical paths just exist.
+  fileSystems."/".device = lib.mkForce "/dev/sda2";
 
   networking = {
     hostName = "vps-beauharnois";

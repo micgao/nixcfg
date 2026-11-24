@@ -29,6 +29,7 @@
               content = {
                 type = "filesystem";
                 format = "ext4";
+                # Required: disko mounts this at /mnt for nixos-install.
                 mountpoint = "/";
               };
             };
