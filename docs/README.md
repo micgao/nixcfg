@@ -14,7 +14,7 @@ Read [storage.md](storage.md) before changing disks or persistence.
 | `nixos/storage/` | Disk layout, root wiping, persistence entries, backups and trim |
 | `nixos/desktop/` | Session, fonts, portals, graphical programs, gaming and VMs |
 | `nixos/audio/` | PipeWire and music services |
-| `nixos/ai/` | Hermes (including its version updater), Letta and Ollama |
+| `nixos/ai/` | Puck (Letta server, timers, sandbox) and Ollama; see its README |
 | `nixos/modules/` | Reusable option definitions, not host settings |
 | `pkgs/by-name/<name>/` | Local packages, automatically exposed by the overlay and flake |
 

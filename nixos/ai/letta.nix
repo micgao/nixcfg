@@ -1,8 +1,5 @@
 # See docs/features.md#letta
-#
-# Runs as `puck` from 2026-11-07 (stage 2, docs/puck-container.md). A system
-# service rather than a user service: a user service would need logind lingering
-# to start at boot, and if lingering silently fails the server simply never runs.
+# A system unit so that starting at boot does not depend on lingering.
 {
   config,
   pkgs,
@@ -22,14 +19,7 @@ let
         directory = /srv/goodfellow/goodfellow-vault.git
   '';
 
-  # The App Server's capability token. It is created on puck's first start and
-  # kept: never in this repo, never in the Nix store, 0600 in a 0700 directory.
-  # /home persists across the ephemeral root.
-  # It is deliberately NOT under ~/.letta. puck-shell bind-mounts ~/.letta into
-  # its sandbox (read-only, but readable) and shares host loopback, so a token
-  # there would let the sandbox authenticate. ~/.config/letta-app-server is
-  # mounted nowhere. The door (/home/puck/puck-door) reads it through
-  # PUCK_TOKEN_FILE.
+  # Outside ~/.letta on purpose: puck-shell can read that directory and shares loopback.
   appServerTokenFile = "/home/puck/.config/letta-app-server/token";
   appServerToken = pkgs.writeShellScript "letta-app-server-token" ''
     set -eu
@@ -56,10 +46,7 @@ in
       "/run/wrappers"
       "/run/current-system/sw"
       "${pkgs.coreutils}/bin"
-      # The old user service inherited these from micgao's per-user profile.
-      # A system unit under puck gets none of that, and these tools exist ONLY in
-      # that profile, so every tool call using them would fail with "command not
-      # found". Listed explicitly rather than relying on the profile.
+      # Tools a turn execs by bare name; a system unit has no per-user profile.
       pkgs.ripgrep
       pkgs.jq
       pkgs.fd
@@ -67,36 +54,15 @@ in
       pkgs.git
       pkgs.openssh
     ];
-    # `nixos-rebuild switch` starts any unit wantedBy multi-user.target, so
-    # declaring this also starts it. With Restart=always it would retry every 10s
-    # throughout the migration, could create a fresh empty ~/.letta, and the
-    # runbook's later verification would then pass against the wrong tree. This
-    # condition makes the unit refuse to start until the state is actually in
-    # place — remove it only if the state lives somewhere else.
+    # Without existing state the server would start on a fresh, empty ~/.letta.
     unitConfig.ConditionPathExists = "/home/puck/.letta/settings.json";
     serviceConfig = {
       User = "puck";
       Group = "puck";
-      # "~" means the home of the user in User= (systemd.exec). NOT "%h": that is
-      # the home of the user running the service *manager*, which under a system
-      # unit is root, so %h would have started Puck in /root.
+      # The home of User=. %h would be root's, the manager's home.
       WorkingDirectory = "~";
-      # A fixed port (Slork's pattern on the Pi) so the puck-door timers
-      # (nixos/ai/puck-door.nix) can find the App Server. It used to be
-      # ephemeral, new on every start, and nothing read it back: `letta -p`
-      # with the local backend runs in-process, and the server passes its own
-      # URL in-process to the channel gateway it spawns. So pinning it breaks
-      # no client.
-      #
-      # Authenticated, even on loopback. Without --ws-auth the server accepts
-      # any native client on 127.0.0.1, and that is an unrestricted agent for
-      # every local process. That includes the puck-shell sandbox, which shares
-      # host networking. With capability-token, every websocket upgrade needs
-      # `Authorization: Bearer <token>`, whatever address it comes from (letta
-      # 0.34.67 authorizeUpgrade; verified 2026-11-20 against a throwaway server:
-      # no token and a wrong token are refused, the right token connects). The
-      # server reads the file once at start, so rotating it means a restart.
-      # /readyz stays unauthenticated and reveals nothing.
+      # The port is fixed so puck-door can find the server. The token is required even on
+      # loopback, which every local process and the sandbox share. Read once at start.
       ExecStartPre = "${appServerToken}";
       ExecStart = "${lib.getExe package} server --backend local --listen ws://127.0.0.1:4610 --ws-auth capability-token --ws-token-file ${appServerTokenFile}";
       Restart = "always";
@@ -104,9 +70,7 @@ in
     };
   };
 
-  # Enables a user manager and /run/user/<uid> for puck at boot, which rootless
-  # podman needs. Crucially this is the Nix option, not `loginctl enable-linger`:
-  # that writes under /var/lib/systemd/linger, which this host wipes at boot.
+  # Rootless podman needs /run/user/<uid>; `loginctl enable-linger` state is wiped at boot.
   users.users.puck.linger = true;
 
   # Replaces puck's ~/.gitconfig for the server; /etc/gitconfig still applies.
@@ -123,16 +87,9 @@ in
     wants = [ "letta-server.service" ];
     environment = {
       TERM = "xterm-256color";
-      # The TUI shells out to git for memory sync; the default service PATH
-      # has no git, which left the resident session with "spawn git ENOENT".
-      # Full system PATH, same shape the Pi's slork-listener inherits.
+      # The TUI shells out to git, which the default unit PATH lacks.
       PATH = lib.mkForce "/run/current-system/sw/bin";
-      # Required for the TUI to get past its "Action Required" screen and
-      # claim the scheduler lease: a systemd system unit for User=puck does
-      # not set XDG_RUNTIME_DIR, and without it the resident TUI sat at the
-      # dialog for 36+ minutes without ever claiming (verified 2026-11-20:
-      # with these two vars a test TUI claims within a minute; without, it
-      # never claims at all).
+      # A system unit sets neither; without them the TUI never passes its start dialog.
       XDG_RUNTIME_DIR = puckRuntimeDir;
       DBUS_SESSION_BUS_ADDRESS = "unix:path=${puckRuntimeDir}/bus";
     };
