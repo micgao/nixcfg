@@ -82,9 +82,11 @@
 
   services.succession-candidates.enable = true;
 
-  # The driver: same binary, one instance, talks to the candidates over
-  # loopback. Phase A can also drive by hand from Michael's desktop over SSH.
+  # Disabled until wired: `letta driver daemon` does not exist, so the unit
+  # crash-looped. The real driver is driver.mjs in the succession repo's
+  # apparatus (Caliper's Queue Item 2); point ExecStart at it, then drop enable.
   systemd.services.succession-driver = {
+    enable = false;
     description = "Succession trial heartbeat driver";
     wantedBy = [ "multi-user.target" ];
     after = [
@@ -98,10 +100,6 @@
       User = "succession";
       Group = "succession";
       Environment = "LETTA_DISABLE_SESSION_PERSIST=1";
-      # EDIT ME / PENDING: the daemon's OVH target list (loopback ports instead
-      # of Fly 6PN .internal hosts) is part of Caliper's platform adapter,
-      # not yet built — see the succession room, 2026-11-23. This unit declares
-      # the shape it will fill; the command line lands with the adapter.
       ExecStart = "${pkgs.letta-patched}/bin/letta driver daemon";
       Restart = "on-failure";
       RestartSec = 10;

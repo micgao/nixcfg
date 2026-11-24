@@ -46,5 +46,5 @@ nix run github:numtide/nixos-anywhere -- --flake .#vps-beauharnois root@vps-434e
   `succession-neon`) on loopback ports 4501–4504, per-candidate state under
   `/var/lib/succession/<id>`, tokens from `/etc/succession/<id>.env`
   (Michael's hand, mode 600, never the repo).
-- The heartbeat driver, loopback-only, Phase B.
+- The heartbeat driver, loopback-only, Phase B. Its unit is disabled until wired to `apparatus/driver.mjs`.
 - Nothing candidate-facing is reachable from outside; SSH is the only open port.
