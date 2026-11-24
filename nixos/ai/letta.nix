@@ -3,18 +3,23 @@
 # Runs as `puck` from 2026-11-07 (stage 2, docs/puck-container.md). A system
 # service rather than a user service: a user service would need logind lingering
 # to start at boot, and if lingering silently fails the server simply never runs.
-{ pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 let
   package = pkgs.letta-patched;
+  puckRuntimeDir = "/run/user/${toString config.users.users.puck.uid}";
 
-  # Git refuses to operate on a repository owned by another user unless it is
-  # listed as safe. The mailbox bare repo is owned by micgao and pushed to by
-  # puck, so puck's git config needs it. Written as a file rather than with
-  # `git config --global` so it survives a wiped / and is declared here.
+  # Git refuses repositories owned by another user unless listed. goodfellow-vault.git
+  # is the retired mailbox, kept because old letters live in its history.
   puckGitConfig = pkgs.writeText "puck-gitconfig" ''
     [safe]
+        directory = /srv/goodfellow/repos/*
+        directory = /srv/goodfellow/nova-house
         directory = /srv/goodfellow/goodfellow-vault.git
-        directory = /home/puck/goodfellow-vault
   '';
 
   # The App Server's capability token. It is created on puck's first start and
@@ -104,31 +109,15 @@ in
   # that writes under /var/lib/systemd/linger, which this host wipes at boot.
   users.users.puck.linger = true;
 
-  # safe.directory for the shared mailbox repo, set on the service rather than
-  # in puck's ~/.gitconfig so it survives a wiped / and lives in Nix next to
-  # everything else that would otherwise need remembering.
+  # Replaces puck's ~/.gitconfig for the server; /etc/gitconfig still applies.
   systemd.services.letta-server.environment.GIT_CONFIG_GLOBAL = toString puckGitConfig;
 
-  # Resident TUI session that owns the local cron scheduler lease. Since the
-  # letta pkgs update of 2026-11-18 (0.34.67), no server process claims the
-  # lease by itself: the scheduler runs only inside a live CLI/TUI session,
-  # gated behind the `tui_cron` experiment in settings.json, and the lease is
-  # released the moment the last session closes. Heartbeats then fire only
-  # while someone has a console open — the same partial-firing pattern that
-  # produced 59 fires over roughly 136 slots before the update. This service
-  # is the resident session, mirroring the Pi's slork-listener.service: a TUI
-  # under `script` so it has a pty, idle forever, whose tick loop owns the
-  # lease and fires crons into their bound conversations. Two facts to keep
-  # true:
-  #   - `tui_cron: true` must stay under "experiments" in
-  #     ~/.letta/settings.json; without it this session runs but claims
-  #     nothing (verified 2026-11-20: with the flag off, a live TUI never
-  #     claims; with it on, the lease is claimed within a minute and an
-  #     overdue one-shot fired immediately).
-  #   - Only ONE resident session may exist; interactive sessions are
-  #     throwaways and coexist fine (same rule as the Pi).
+  # Resident TUI. It was added to own the cron lease when the server did not claim it.
+  # At 0.34.70 letta-server claims the lease (checked 2026-11-24), and the TUI fires
+  # crons only when no live owner holds it, so this is a fallback. `tui_cron` in
+  # ~/.letta/settings.json must stay on for that, and only one may be resident.
   systemd.services.puck-listener = {
-    description = "Puck — resident CLI listener (owns the local cron scheduler lease)";
+    description = "Puck — resident CLI listener (fallback cron scheduler)";
     wantedBy = [ "multi-user.target" ];
     after = [ "letta-server.service" ];
     wants = [ "letta-server.service" ];
@@ -144,8 +133,8 @@ in
       # dialog for 36+ minutes without ever claiming (verified 2026-11-20:
       # with these two vars a test TUI claims within a minute; without, it
       # never claims at all).
-      XDG_RUNTIME_DIR = "/run/user/1000";
-      DBUS_SESSION_BUS_ADDRESS = "unix:path=/run/user/1000/bus";
+      XDG_RUNTIME_DIR = puckRuntimeDir;
+      DBUS_SESSION_BUS_ADDRESS = "unix:path=${puckRuntimeDir}/bus";
     };
     serviceConfig = {
       User = "puck";
