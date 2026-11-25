@@ -22,6 +22,7 @@
 
   nixpkgs.hostPlatform = "x86_64-linux";
   nixpkgs.overlays = [ inputs.self.overlays.default ]; # pkgs.letta-patched
+  nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
   boot = {
     # BIOS/legacy boot — verified on the box 2026-11-23: /sys/firmware/efi is
@@ -78,6 +79,15 @@
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGxXd5I+mdftyqhCsMGWyfRTIwet8T0VVlif0XwhB4tN puck — succession VPS (vps-beauharnois)"
       ];
     };
+    nova = {
+      # The trial's operator: stages candidates, pulls the records, and
+      # keeps the lane's books from the succession repo; reaches the
+      # candidates only through the apparatus, same as everyone else.
+      isNormalUser = true;
+      openssh.authorizedKeys.keys = [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGnuINHdN4vNmZug9rM9xSpzJwhoSadJ9jsVHYJppM4T nova — succession VPS (vps-beauharnois)"
+      ];
+    };
   };
 
   services.succession-candidates.enable = true;
@@ -110,5 +120,6 @@
     git
     jq
     vim
+    letta-patched
   ];
 }
