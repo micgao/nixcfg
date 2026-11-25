@@ -1,8 +1,10 @@
 # Puck's scheduled turns: one timer and oneshot per job, run by the scripts in
-# /home/puck/puck-door (not managed here). See docs/features.md#letta and its README.
-{ pkgs, ... }:
+# ~puck/puck-door (not managed here). See docs/features.md#letta and its README.
+{ config, pkgs, ... }:
 let
-  doorDir = "/home/puck/puck-door";
+  # %h would be root's home in a system unit, so the path is taken from users.nix.
+  puckHome = config.users.users.puck.home;
+  doorDir = "${puckHome}/puck-door";
 
   # Must match the port pinned in letta.nix.
   appServerUrl = "ws://127.0.0.1:4610/ws";
@@ -19,12 +21,12 @@ let
       # Skip the job until the door is checked out.
       unitConfig.ConditionPathExists = "${doorDir}/${script}";
       environment = {
-        HOME = "/home/puck";
+        HOME = puckHome;
         # Unused by the door; kept because its spec asks for it.
-        LETTA_LOCAL_BACKEND_DIR = "/home/puck/.letta/lc-local-backend";
+        LETTA_LOCAL_BACKEND_DIR = "${puckHome}/.letta/lc-local-backend";
         PUCK_URL = appServerUrl;
         # Named so a missing token fails the fire instead of dropping auth. Made by letta.nix.
-        PUCK_TOKEN_FILE = "/home/puck/.config/letta-app-server/token";
+        PUCK_TOKEN_FILE = "${puckHome}/.config/letta-app-server/token";
         # A store path, independent of the system profile.
         PUCK_FLOCK = "${pkgs.util-linux}/bin/flock";
       };

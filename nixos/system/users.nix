@@ -20,11 +20,10 @@ in
       # only ask for.
       #
       # isNormalUser rather than isSystemUser, checked in users-groups.nix:
-      # isSystemUser only picks a sub-1000 uid range and creates nothing, so
-      # /home/puck would not exist. isNormalUser is mkDefault-true for createHome,
-      # home and group, so the group can be overridden to a dedicated one while
-      # keeping home creation. No password: nothing logs in as puck; it exists to
-      # own files and run the server.
+      # isSystemUser only picks a sub-1000 uid range and creates nothing.
+      # isNormalUser is mkDefault-true for createHome, home and group, so each can
+      # be overridden; all three are, below. No password: nothing logs in as puck;
+      # it exists to own files and run the server.
       puck = {
         uid = 1001; # pinned: initrd ownership and runtime paths use the number
         isNormalUser = true;
@@ -42,8 +41,15 @@ in
         # puck's own files are now group-writable by everyone in `users` — accepted
         # deliberately, because nothing puck writes is secret from the household.
         group = "users";
-        home = "/home/puck";
-        createHome = true;
+        # Moved from /home/puck (2026-11-25). The directory is a persist bind
+        # (storage/ephemeral-root.nix), made in the initrd with its owner and mode.
+        home = "/var/lib/puck";
+        # Off because of that bind. createHome is a stage-2 tmpfiles rule, which
+        # also runs on `switch`, when no bind is made: it would create an empty home
+        # on the wiped root, and puck-listener would start a fresh Letta in it that
+        # the next boot deletes. With it off, a missing bind fails the units loudly.
+        # See docs/storage.md#pucks-home
+        createHome = false;
         extraGroups = [
           "users"
           "goodfellow"

@@ -95,10 +95,83 @@ first runs at boot and the second at `switch`, so both must agree.
 | `/var/log` | logs and the journal |
 | `/var/lib/tailscale` | node identity, avoiding reauthentication after reboot |
 | `/var/lib/systemd/timers` | last-trigger stamps; without them `Persistent=true` timers (puck-heartbeat, puck-letters, btrbk, fstrim) never catch up a slot missed while the machine was off |
+| `/var/lib/puck` (`0700`, puck:users) | puck's home ([below](#pucks-home)) |
 | `/root` (`0700`) | root's home |
 | `/persist/userborn` (`bind = false`) | userborn's `passwd`, `group`, `shadow`, `subuid`, `subgid` (`passwordFilesLocation`), keeping uid/gid allocation stable |
 | `/persist/sops-nix` (`0700`, `bind = false`) | the sops machine key ([secrets.md](secrets.md)) |
 | `/etc/machine-id` (file, `0444`) | a stable machine id |
+
+## Puck's home
+
+puck's home is `/var/lib/puck`, a persist entry, not a directory in `/home`. The
+initrd entry sets owner and mode on every boot, so `createHome` is off: its stage-2
+tmpfiles rule would also run on `switch`, when no bind exists, and give Puck an
+empty home on the wiped root.
+
+The mode is reset to `0700` at boot, as `/home/puck`'s tmpfiles rule did before. An
+ACL added by hand (micgao's read access) survives the copy, but its mask is cleared,
+so it stops working until set again.
+
+### Moving it from `/home/puck`
+
+A one-time cutover, run by hand. The old `/home/puck` stays as the fallback, so
+nothing below deletes it.
+
+1. While Puck still runs, make the first copy, which is the slow one:
+
+   ```sh
+   sudo rsync -aHAXS --numeric-ids /home/puck/ /persist/var/lib/puck/
+   ```
+
+   `-A` keeps the ACLs and `--numeric-ids` keeps puck's uid and group ids.
+2. Stop everything that writes the home: the door timers and their jobs, the two
+   Letta units, and puck's user manager, which holds its user units and timers.
+
+   ```sh
+   sudo systemctl stop puck-heartbeat.timer puck-letters.timer
+   sudo systemctl stop puck-heartbeat.service puck-letters.service \
+     puck-listener.service letta-server.service user@1001.service
+   pgrep -u puck -a          # must print nothing; end any puck-shell or sudo -u puck
+   ```
+
+3. Copy what changed since step 1, and check that nothing differs:
+
+   ```sh
+   sudo rsync -aHAXS --numeric-ids --delete /home/puck/ /persist/var/lib/puck/
+   sudo rsync -aHAXSn --numeric-ids --delete -i /home/puck/ /persist/var/lib/puck/   # no output
+   date -Is                  # note it: the cutover time for the check in step 6
+   ```
+
+4. In the copy, fix absolute `/home/puck` paths in what runs: puck's user units and
+   their `default.target.wants`/`timers.target.wants` symlinks, the scripts in `bin/`
+   and `.local/bin/`, env files and config under `.config/`, `.letta/settings*.json`,
+   and the nix profile symlink in `.local/state/nix/`. Leave transcripts, memory and
+   logs alone; they are history. Nothing breaks if a path is missed, because the old
+   home is still there. That is the danger: the unit reads and writes the stale
+   copy without failing.
+
+   ```sh
+   sudo grep -rlI /home/puck /persist/var/lib/puck/{bin,.local/bin,.config} \
+     /persist/var/lib/puck/.letta/settings.json /persist/var/lib/puck/.letta/settings.local.json
+   sudo find /persist/var/lib/puck -xdev -type l -lname '/home/puck/*'
+   ```
+
+5. `sudo nixos-rebuild boot --flake .`, then reboot. The bind is made in the initrd.
+6. Check:
+
+   ```sh
+   getent passwd puck                              # home is /var/lib/puck
+   findmnt /var/lib/puck                           # bind of /persist/var/lib/puck
+   systemctl status letta-server puck-listener
+   systemctl list-timers 'puck-*'
+   sudo systemctl --user -M puck@ --failed          # puck's user units
+   sudo find /home/puck -xdev -newermt '<time from step 3>' | head   # anything still writing the old home
+   ```
+
+The last check should print nothing, even after a day of timers. It catches only
+writers: something that still reads the old home leaves no trace, which is why
+step 4 matters. Until the check stays empty, leave `/home/puck` alone. To roll back, boot the previous generation; it uses
+`/home/puck`, which lacks anything Puck wrote after the cutover.
 
 ## Boot and shutdown ordering
 
