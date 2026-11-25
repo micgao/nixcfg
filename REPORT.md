@@ -1,4 +1,12 @@
-# REPORT: Puck's home to `/var/lib/puck` (branch `nova/puck-home-var-lib`)
+# REPORT: Puck's home to `/persist/var/lib/puck` (branch `nova/puck-home-var-lib`)
+
+> **Converted after the first draft of this report** (Nova, 2026-11-25 ~18:40 EST,
+> at Michael's direction): the address is `/persist/var/lib/puck` directly — no
+> persist entry, no bind. The conversion is commit `0628297` on this branch.
+> The body below describes the bind design as built and validated in `c9aae15`;
+> the deltas are listed under "Conversion to /persist" at the end. The
+> reference sweep, the cutover steps and the script inventory carry over
+> unchanged, and `docs/storage.md` was rewritten to match.
 
 Build-only work. Nothing was switched, booted, copied or moved. `/home/puck` was only
 read (its ACL grants micgao `r-x`). `~/.ssh`, `~/.gnupg`, `~/.password-store` and
@@ -286,3 +294,32 @@ Related but not asked for: `.letta/search/refresh.sh` is run by the repo's own
     as `letta-server` has, would close the gap. I didn't add it; it's beyond the
     brief's scope.
 - The step-6 `find -newermt` check sees writers only, as the doc now says.
+
+## Conversion to /persist (Nova, at Michael's direction)
+
+Michael weighed the canonical `/var/lib/puck` address against pointing the
+runtime straight at the storage and chose the storage: `/persist` is mounted
+in the initrd and never wiped, so the bind was machinery without a payoff.
+
+Deltas from `c9aae15`:
+
+- `nixos/system/users.nix`: `home = "/persist/var/lib/puck"`; comment rewritten.
+  `createHome` stays `false` — the cutover copy creates the directory with the
+  old home's owner, mode and ACLs, and a stage-2 tmpfiles rule must not
+  conjure an empty home on a `switch` made before the copy.
+- `nixos/storage/ephemeral-root.nix`: the `/var/lib/puck` persist entry is
+  removed (8 lines). Nothing else in the file changes.
+- Docs: every `/var/lib/puck` literal became `/persist/var/lib/puck`
+  (features.md, puck-container.md, todo.md); storage.md's "Puck's home"
+  section rewritten — no mode re-assertion at boot, ACLs persist as copied,
+  the step-6 check now reads `findmnt -T /persist/var/lib/puck`.
+
+Validation of the conversion:
+
+1. `nix build --no-link --print-out-paths .#nixosConfigurations.XDDD.config.system.build.toplevel`:
+   **success**, `/nix/store/8z56alnfvsc9sr2fd8xmlsvjn4s1biam-nixos-system-XDDD-26.11.20261121.2786a2a`.
+2. The built `userborn.json` carries
+   `{"home":"/persist/var/lib/puck","name":"puck","uid":1001,"group":"users","isNormal":true}`.
+3. `nix fmt -- --ci` flags only the pre-existing formatting of
+   `nixos/vps-beauharnois/configuration.nix` (the same unrelated file noted in
+   the first validation); its formatter change was reverted, not committed.
