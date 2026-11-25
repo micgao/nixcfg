@@ -8,6 +8,8 @@
   services.rex.loginServer = {
     enable = true;
     accounts.micgao.principals = [ "peer:1000" ];
+    accounts.puck.principals = [ "peer:1000" ];
+    extraListen = [ "tailnet://:7297" ];
     defaults = {
       "peer:1000" = "micgao";
     };

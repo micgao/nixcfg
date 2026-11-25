@@ -235,6 +235,12 @@ The `porch` input is a local path, so the lock records the hash of the whole dir
 including uncommitted files and `target/`. After that checkout changes, run
 `nix flake update porch` to pick the change up.
 
+## Rex
+
+An account can only be chosen in a network address, so the login server listens on the
+tailnet besides its root-only socket. The accounts file decides who may use an account:
+the docs key tailnet callers by `tailscale:<login>`, and `peer:<uid>` is a local user.
+
 ## DeepSeek Harness
 
 The local `pkgs/by-name/dsh/` override supplies Node and pnpm on DSH's runtime
