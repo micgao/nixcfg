@@ -221,6 +221,20 @@ not for the upstream it patches.
     carry `PATCHED-BY-NIXCFG: deepseek-effort`, and a fresh conversation's
     `usage.reasoning` must be nonzero.
 
+## Slork chat
+
+`nixos/ai/slork-chat.nix` puts Slork's terminal client in micgao's environment, because
+micgao cannot read Puck's home. The tunnel runs as micgao to use that account's SSH
+access to the Pi. Before the first switch, stop and disable Puck's user unit
+(`systemctl --user disable --now puck-slork-tunnel` as puck): it holds the same port.
+
+Nothing here has a `persist` entry. The token, placed by the command at the top of the
+module, and the client state in `/var/lib/slork-chat` are lost on reboot.
+
+The `porch` input is a local path, so the lock records the hash of the whole directory,
+including uncommitted files and `target/`. After that checkout changes, run
+`nix flake update porch` to pick the change up.
+
 ## DeepSeek Harness
 
 The local `pkgs/by-name/dsh/` override supplies Node and pnpm on DSH's runtime
