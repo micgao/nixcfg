@@ -125,7 +125,6 @@ in
     groups.goodfellow.gid = 2000;
     # Not puck's primary group, but the Group= of its services.
     groups.puck = { };
-    groups.muse = { };
   };
 
   services = {
