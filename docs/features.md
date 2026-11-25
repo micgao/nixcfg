@@ -237,9 +237,11 @@ including uncommitted files and `target/`. After that checkout changes, run
 
 ## Rex
 
-An account can only be chosen in a network address, so the login server listens on the
-tailnet besides its root-only socket. The accounts file decides who may use an account:
-the docs key tailnet callers by `tailscale:<login>`, and `peer:<uid>` is a local user.
+An account can only be chosen in a network address, so the login server is also reached
+through Tailscale Serve, which needs HTTPS certificates enabled for the tailnet. Serve
+does not tell Rex who a tagged device is, so tagged devices would need a `tailnet://`
+listener and a `tailscale:tag:` principal. A caller allowed exactly one account gets it
+without asking.
 
 ## DeepSeek Harness
 
