@@ -1,7 +1,7 @@
 # Running Puck in a container — design
 
 Status: **built, and narrowed on 2026-11-07.** Stage 2 landed: Puck runs as the host
-user `puck` (uid 1001), state under `/home/puck` (`/var/lib/puck` since 2026-11-25,
+user `puck` (uid 1001), state under `/home/puck` (`/persist/var/lib/puck` since 2026-11-25,
 [storage.md](storage.md#pucks-home)), server as a system unit. The container
 is now a **tool sandbox entered only through `puck-shell`** — its server `Cmd` and the
 `puck-container` wrapper were removed. Reasoning in "What changed, and why" below.

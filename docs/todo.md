@@ -44,7 +44,7 @@ install, then drop the wrapper.
 
 ### Retire `/home/puck`
 
-Left in place as the fallback after the move to `/var/lib/puck`
+Left in place as the fallback after the move to `/persist/var/lib/puck`
 ([storage.md](storage.md#pucks-home)). Delete it once the step 6 `find` has stayed
 empty for a while. Puck's hand-placed scripts in `~/bin` and `~/.local/bin`, and
 the user units that run them, are still imperative; packaging or retiring them is

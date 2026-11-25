@@ -66,14 +66,6 @@ in
         inherit (config.users.groups.goodfellow) gid;
         mode = "2775";
       }
-      # Puck's home (system/users.nix). Not copied by this entry: the data is moved
-      # to /persist/var/lib/puck by hand first. See docs/storage.md#pucks-home
-      {
-        path = "/var/lib/puck";
-        inherit (config.users.users.puck) uid;
-        inherit (config.users.groups.users) gid;
-        mode = "0700";
-      }
       {
         path = "/root";
         mode = "0700";

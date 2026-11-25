@@ -63,7 +63,7 @@ time, because the point is that they can change without a rebuild.
 ## Puck (tool sandbox)
 
 **This is not where Puck runs.** `nixos/ai/letta.nix` is the only server: it owns
-`/var/lib/puck/.letta`, runs as `puck`, and pushes memory. `nixos/ai/puck.nix` defines a
+`/persist/var/lib/puck/.letta`, runs as `puck`, and pushes memory. `nixos/ai/puck.nix` defines a
 rootless podman container that is a *shell with tools and a read-only view of the
 state*. Read [puck-container.md](puck-container.md) before changing it — that file has
 the why, this one the how.
@@ -97,7 +97,7 @@ exact arguments live in the module, so if it breaks the command is in the file r
 than in someone's shell history.
 
 The image is built from this flake, so a flake update reaches it on the next rebuild.
-State is bind-mounted from `/var/lib/puck/.letta` (read-only), so the container can be
+State is bind-mounted from `/persist/var/lib/puck/.letta` (read-only), so the container can be
 destroyed and rebuilt without touching the memory; nothing important lives in its own
 writable layer (which `/` wiping would take anyway). Container storage lives under the
 user's `~/.local/share/containers` and the subuid range is
@@ -109,7 +109,7 @@ the memory. It does not now: the state is mounted read-only, and there is no `le
 the image. So the container can run at the same time as the host service, safely:
 
 ```sh
-puck-shell            # bash, tools, and a read-only /var/lib/puck/.letta
+puck-shell            # bash, tools, and a read-only /persist/var/lib/puck/.letta
 exit                  # --rm cleans up
 ```
 
@@ -153,7 +153,7 @@ separately.
 **Scheduled turns (puck-door, added 2026-11-20).** `nixos/ai/puck-door.nix` defines
 `puck-heartbeat.timer` and `puck-letters.timer`, each starting a oneshot. The heartbeat
 timer only ticks: its dispatcher fires a turn when the last turn's own envelope says one
-is due. Each fire runs one turn through the Agent SDK door in `/var/lib/puck/puck-door` (a plain
+is due. Each fire runs one turn through the Agent SDK door in `/persist/var/lib/puck/puck-door` (a plain
 home dir like the Pi's `~/slork-door`, not managed here). `Persistent=true`
 catches up a fire missed while the machine was off. Each job writes
 into one persistent conversation; the conversation id and ledger are in
@@ -163,7 +163,7 @@ nothing read it back.
 
 The App Server requires a capability token on every websocket connection, loopback
 included (`--ws-auth capability-token`). Its `ExecStartPre` creates the token at
-`/var/lib/puck/.config/letta-app-server/token` (0600, never in this repo), and the door
+`/persist/var/lib/puck/.config/letta-app-server/token` (0600, never in this repo), and the door
 reads it via `PUCK_TOKEN_FILE`. The token is deliberately not under `~/.letta`,
 because puck-shell mounts that directory and shares host loopback. Rotate the token by
 deleting the file and restarting letta-server; the server reads it once, at start.
@@ -173,7 +173,7 @@ was stopped on purpose. Catch-up depends on the timer stamps in
 `/var/lib/systemd/timers` surviving the ephemeral root ([storage.md](storage.md)).
 
 Heartbeat and letters no longer come from crons.json, which keeps unrelated tasks.
-The permission decision and its evidence are in `/var/lib/puck/puck-door/README.md`.
+The permission decision and its evidence are in `/persist/var/lib/puck/puck-door/README.md`.
 
 Local fixes in `pkgs/by-name/letta-patched/`: the package is named for what it is,
 not for the upstream it patches.

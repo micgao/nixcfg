@@ -41,14 +41,17 @@ in
         # puck's own files are now group-writable by everyone in `users` — accepted
         # deliberately, because nothing puck writes is secret from the household.
         group = "users";
-        # Moved from /home/puck (2026-11-25). The directory is a persist bind
-        # (storage/ephemeral-root.nix), made in the initrd with its owner and mode.
-        home = "/var/lib/puck";
-        # Off because of that bind. createHome is a stage-2 tmpfiles rule, which
-        # also runs on `switch`, when no bind is made: it would create an empty home
-        # on the wiped root, and puck-listener would start a fresh Letta in it that
-        # the next boot deletes. With it off, a missing bind fails the units loudly.
-        # See docs/storage.md#pucks-home
+        # Moved from /home/puck (2026-11-25) to /persist/var/lib/puck: the home
+        # sits directly on the persistent subvolume, no persist entry and no
+        # bind. /persist is mounted in the initrd and never wiped, so the
+        # runtime just points at the storage. Michael's call over the
+        # canonical /var/lib address: one less initrd moving part.
+        home = "/persist/var/lib/puck";
+        # Off. The directory is created by the one-time cutover copy with the
+        # old home's exact owner, mode and ACLs (docs/storage.md#pucks-home).
+        # createHome is a stage-2 tmpfiles rule: with it on, a `switch` made
+        # before the copy would conjure an empty home and puck-listener would
+        # start a fresh Letta in it. With it off, a missing home fails loudly.
         createHome = false;
         extraGroups = [
           "users"

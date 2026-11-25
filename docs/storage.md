@@ -95,7 +95,7 @@ first runs at boot and the second at `switch`, so both must agree.
 | `/var/log` | logs and the journal |
 | `/var/lib/tailscale` | node identity, avoiding reauthentication after reboot |
 | `/var/lib/systemd/timers` | last-trigger stamps; without them `Persistent=true` timers (puck-heartbeat, puck-letters, btrbk, fstrim) never catch up a slot missed while the machine was off |
-| `/var/lib/puck` (`0700`, puck:users) | puck's home ([below](#pucks-home)) |
+| `/persist/var/lib/puck` (`0700`, puck:users) | puck's home itself, not an entry ([below](#pucks-home)) |
 | `/root` (`0700`) | root's home |
 | `/persist/userborn` (`bind = false`) | userborn's `passwd`, `group`, `shadow`, `subuid`, `subgid` (`passwordFilesLocation`), keeping uid/gid allocation stable |
 | `/persist/sops-nix` (`0700`, `bind = false`) | the sops machine key ([secrets.md](secrets.md)) |
@@ -103,14 +103,18 @@ first runs at boot and the second at `switch`, so both must agree.
 
 ## Puck's home
 
-puck's home is `/var/lib/puck`, a persist entry, not a directory in `/home`. The
-initrd entry sets owner and mode on every boot, so `createHome` is off: its stage-2
-tmpfiles rule would also run on `switch`, when no bind exists, and give Puck an
-empty home on the wiped root.
+puck's home is `/persist/var/lib/puck`: the directory itself, on the persistent
+subvolume, not a persist entry and not a bind. `/persist` is mounted in the
+initrd and never wiped, so the runtime points straight at the storage and there
+is no initrd entry for it. The address is the backing address rather than the
+canonical `/var/lib` one the rest of the house uses — Michael's choice, for one
+less moving part.
 
-The mode is reset to `0700` at boot, as `/home/puck`'s tmpfiles rule did before. An
-ACL added by hand (micgao's read access) survives the copy, but its mask is cleared,
-so it stops working until set again.
+`createHome` is off: the cutover copy below creates the directory with the old
+home's exact owner, mode and ACLs, and nothing in stage 2 should conjure an
+empty home before that copy exists. No entry re-asserts the mode at boot,
+either: the mode and any ACLs (micgao's read access) are whatever the copy
+carried, and stay as they are set.
 
 ### Moving it from `/home/puck`
 
@@ -156,12 +160,12 @@ nothing below deletes it.
    sudo find /persist/var/lib/puck -xdev -type l -lname '/home/puck/*'
    ```
 
-5. `sudo nixos-rebuild boot --flake .`, then reboot. The bind is made in the initrd.
+5. `sudo nixos-rebuild boot --flake .`, then reboot.
 6. Check:
 
    ```sh
-   getent passwd puck                              # home is /var/lib/puck
-   findmnt /var/lib/puck                           # bind of /persist/var/lib/puck
+   getent passwd puck                              # home is /persist/var/lib/puck
+   findmnt -T /persist/var/lib/puck                # covered by the /persist mount
    systemctl status letta-server puck-listener
    systemctl list-timers 'puck-*'
    sudo systemctl --user -M puck@ --failed          # puck's user units
