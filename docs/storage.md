@@ -155,7 +155,7 @@ nothing below deletes it.
    copy without failing.
 
    ```sh
-   sudo grep -rlI /home/puck /persist/var/lib/puck/{bin,.local/bin,.config} \
+   sudo grep -rlI /home/puck /persist/var/lib/puck/{bin,.local/bin,.config,.ssh} \
      /persist/var/lib/puck/.letta/settings.json /persist/var/lib/puck/.letta/settings.local.json
    sudo find /persist/var/lib/puck -xdev -type l -lname '/home/puck/*'
    ```

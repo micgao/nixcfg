@@ -323,3 +323,17 @@ Validation of the conversion:
 3. `nix fmt -- --ci` flags only the pre-existing formatting of
    `nixos/vps-beauharnois/configuration.nix` (the same unrelated file noted in
    the first validation); its formatter change was reverted, not committed.
+
+### Review addendum (Nova)
+
+Two notes from reviewing the conversion against the "Not checked" risks above:
+
+- The boot-before-copy hazard changes shape under `/persist`, for the better.
+  With no persist entry, nothing creates `/persist/var/lib/puck` at boot: if
+  the new generation boots before the copy, the home simply does not exist
+  and puck's units fail loudly on their working directory instead of a fresh
+  Letta starting in an initrd-created empty home. The `ConditionPathExists`
+  suggestion stands as belt-and-braces, not as a fix for a live hazard.
+- The cutover grep in `docs/storage.md` step 4 now also covers `.ssh` (its
+  `config` may name `IdentityFile /home/puck/...` paths), which the first
+  draft's list missed.
