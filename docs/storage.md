@@ -95,7 +95,7 @@ first runs at boot and the second at `switch`, so both must agree.
 | `/var/log` | logs and the journal |
 | `/var/lib/tailscale` | node identity, avoiding reauthentication after reboot |
 | `/var/lib/systemd/timers` | last-trigger stamps; without them `Persistent=true` timers (puck-heartbeat, puck-letters, btrbk, fstrim) never catch up a slot missed while the machine was off |
-| `/persist/var/lib/puck` (`0700`, puck:users) | puck's home itself, not an entry ([below](#pucks-home)) |
+| `/persist/puck` (`0700`, puck:users) | puck's home itself, not an entry ([below](#pucks-home)) |
 | `/root` (`0700`) | root's home |
 | `/persist/userborn` (`bind = false`) | userborn's `passwd`, `group`, `shadow`, `subuid`, `subgid` (`passwordFilesLocation`), keeping uid/gid allocation stable |
 | `/persist/sops-nix` (`0700`, `bind = false`) | the sops machine key ([secrets.md](secrets.md)) |
@@ -103,8 +103,8 @@ first runs at boot and the second at `switch`, so both must agree.
 
 ## Puck's home
 
-puck's home is `/persist/var/lib/puck`: the directory itself, on the persistent
-subvolume, not a persist entry and not a bind. `/persist` is mounted in the
+puck's home is `/persist/puck`: the directory itself, flat under `/persist`
+beside `userborn` and `sops-nix`, not a persist entry and not a bind. `/persist` is mounted in the
 initrd and never wiped, so the runtime points straight at the storage and there
 is no initrd entry for it. The address is the backing address rather than the
 canonical `/var/lib` one the rest of the house uses — Michael's choice, for one
@@ -124,7 +124,7 @@ nothing below deletes it.
 1. While Puck still runs, make the first copy, which is the slow one:
 
    ```sh
-   sudo rsync -aHAXS --numeric-ids /home/puck/ /persist/var/lib/puck/
+   sudo rsync -aHAXS --numeric-ids /home/puck/ /persist/puck/
    ```
 
    `-A` keeps the ACLs and `--numeric-ids` keeps puck's uid and group ids.
@@ -141,8 +141,8 @@ nothing below deletes it.
 3. Copy what changed since step 1, and check that nothing differs:
 
    ```sh
-   sudo rsync -aHAXS --numeric-ids --delete /home/puck/ /persist/var/lib/puck/
-   sudo rsync -aHAXSn --numeric-ids --delete -i /home/puck/ /persist/var/lib/puck/   # no output
+   sudo rsync -aHAXS --numeric-ids --delete /home/puck/ /persist/puck/
+   sudo rsync -aHAXSn --numeric-ids --delete -i /home/puck/ /persist/puck/   # no output
    date -Is                  # note it: the cutover time for the check in step 6
    ```
 
@@ -155,17 +155,17 @@ nothing below deletes it.
    copy without failing.
 
    ```sh
-   sudo grep -rlI /home/puck /persist/var/lib/puck/{bin,.local/bin,.config,.ssh} \
-     /persist/var/lib/puck/.letta/settings.json /persist/var/lib/puck/.letta/settings.local.json
-   sudo find /persist/var/lib/puck -xdev -type l -lname '/home/puck/*'
+   sudo grep -rlI /home/puck /persist/puck/{bin,.local/bin,.config,.ssh} \
+     /persist/puck/.letta/settings.json /persist/puck/.letta/settings.local.json
+   sudo find /persist/puck -xdev -type l -lname '/home/puck/*'
    ```
 
 5. `sudo nixos-rebuild boot --flake .`, then reboot.
 6. Check:
 
    ```sh
-   getent passwd puck                              # home is /persist/var/lib/puck
-   findmnt -T /persist/var/lib/puck                # covered by the /persist mount
+   getent passwd puck                              # home is /persist/puck
+   findmnt -T /persist/puck                # covered by the /persist mount
    systemctl status letta-server puck-listener
    systemctl list-timers 'puck-*'
    sudo systemctl --user -M puck@ --failed          # puck's user units

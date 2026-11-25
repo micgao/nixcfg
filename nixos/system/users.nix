@@ -41,12 +41,12 @@ in
         # puck's own files are now group-writable by everyone in `users` — accepted
         # deliberately, because nothing puck writes is secret from the household.
         group = "users";
-        # Moved from /home/puck (2026-11-25) to /persist/var/lib/puck: the home
+        # Moved from /home/puck (2026-11-25) to /persist/puck: the home
         # sits directly on the persistent subvolume, no persist entry and no
         # bind. /persist is mounted in the initrd and never wiped, so the
         # runtime just points at the storage. Michael's call over the
         # canonical /var/lib address: one less initrd moving part.
-        home = "/persist/var/lib/puck";
+        home = "/persist/puck";
         # Off. The directory is created by the one-time cutover copy with the
         # old home's exact owner, mode and ACLs (docs/storage.md#pucks-home).
         # createHome is a stage-2 tmpfiles rule: with it on, a `switch` made

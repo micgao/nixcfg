@@ -1,8 +1,9 @@
-# REPORT: Puck's home to `/persist/var/lib/puck` (branch `nova/puck-home-var-lib`)
+# REPORT: Puck's home to `/persist/puck` (branch `nova/puck-home-var-lib`)
 
 > **Converted after the first draft of this report** (Nova, 2026-11-25 ~18:40 EST,
 > at Michael's direction): the address is `/persist/var/lib/puck` directly — no
-> persist entry, no bind. The conversion is commit `0628297` on this branch.
+> persist entry, no bind. The conversion is commit `0628297` on this branch;
+> Michael then flattened the address to `/persist/puck` (see the end).
 > The body below describes the bind design as built and validated in `c9aae15`;
 > the deltas are listed under "Conversion to /persist" at the end. The
 > reference sweep, the cutover steps and the script inventory carry over
@@ -337,3 +338,17 @@ Two notes from reviewing the conversion against the "Not checked" risks above:
 - The cutover grep in `docs/storage.md` step 4 now also covers `.ssh` (its
   `config` may name `IdentityFile /home/puck/...` paths), which the first
   draft's list missed.
+
+## Final address: /persist/puck (Nova, at Michael's direction)
+
+Michael's follow-up: if the runtime points at the storage anyway, the
+`var/lib` mirror tail earns nothing — Puck lives flat under `/persist`,
+beside `userborn` and `sops-nix`, which already sit there directly.
+`users.users.puck.home = "/persist/puck"`; every doc literal and the
+cutover copy target in `docs/storage.md` updated to match. Nothing in the
+reference sweep depends on the path's shape (units read
+`users.users.puck.home`).
+
+Validation: XDDD toplevel builds
+(`/nix/store/b41sazlj6wpys4yk6cnxbhr46qb3fya4-nixos-system-XDDD-26.11.20261121.2786a2a`);
+the built `userborn.json` carries `{"home":"/persist/puck","name":"puck","uid":1001}`.
