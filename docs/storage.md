@@ -95,6 +95,7 @@ first runs at boot and the second at `switch`, so both must agree.
 | `/var/log` | logs and the journal |
 | `/var/lib/tailscale` | node identity, avoiding reauthentication after reboot |
 | `/var/lib/systemd/timers` | last-trigger stamps; without them `Persistent=true` timers (puck-heartbeat, puck-letters, btrbk, fstrim) never catch up a slot missed while the machine was off |
+| `/var/lib/slork-chat` (`0700`, micgao) | Slork chat state and thread registry |
 | `/root` (`0700`) | root's home |
 | `/persist/userborn` (`bind = false`) | userborn's `passwd`, `group`, `shadow`, `subuid`, `subgid` (`passwordFilesLocation`), keeping uid/gid allocation stable |
 | `/persist/sops-nix` (`0700`, `bind = false`) | the sops machine key ([secrets.md](secrets.md)) |

@@ -1,6 +1,5 @@
 # See docs/features.md#slork-chat
-# The token is not in this repo. Place it by hand (again after a reboot, / is wiped):
-#   sudo install -D -m 0640 -o root -g users /home/puck/.config/slork/app-server.token /etc/slork-chat/token
+# The token is a sops secret (system/secrets.nix).
 {
   config,
   inputs,
@@ -25,7 +24,7 @@ in
 
   environment.etc."slork-chat/env".text = ''
     PUCK_APP_URL=ws://127.0.0.1:4611
-    PUCK_TOKEN_FILE=/etc/slork-chat/token
+    PUCK_TOKEN_FILE=${config.sops.secrets."slork-chat/token".path}
     PUCK_CHAT_AGENT_ID=agent-local-909e6e5d-bcf1-4d2e-ba83-b5ff5666f731
     PORCH_CHAT_STATE=${stateDir}/state.json
     PORCH_CHAT_REGISTRY=${stateDir}/registry.json

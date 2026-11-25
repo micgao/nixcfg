@@ -228,8 +228,9 @@ micgao cannot read Puck's home. The tunnel runs as micgao to use that account's 
 access to the Pi. Before the first switch, stop and disable Puck's user unit
 (`systemctl --user disable --now puck-slork-tunnel` as puck): it holds the same port.
 
-Nothing here has a `persist` entry. The token, placed by the command at the top of the
-module, and the client state in `/var/lib/slork-chat` are lost on reboot.
+The token is the sops secret `slork-chat/token`, committed as a placeholder until the real
+one is set ([secrets.md](secrets.md)). Chat fails to authenticate until then. Client state
+in `/var/lib/slork-chat` is persisted ([storage.md](storage.md#what-persists)).
 
 The `porch` input is a local path, so the lock records the hash of the whole directory,
 including uncommitted files and `target/`. After that checkout changes, run
@@ -242,6 +243,9 @@ through Tailscale Serve, which needs HTTPS certificates enabled for the tailnet.
 does not tell Rex who a tagged device is, so tagged devices would need a `tailnet://`
 listener and a `tailscale:tag:` principal. A caller allowed exactly one account gets it
 without asking.
+
+Serve is for people on other devices. On this host, run `rex` as puck with
+`sudo -u puck XDG_RUNTIME_DIR=/run/user/1001`, which reaches Puck's own server directly.
 
 ## DeepSeek Harness
 
