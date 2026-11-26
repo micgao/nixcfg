@@ -36,16 +36,17 @@ in
     inherit (config.users.users.micgao) group;
   };
 
-  # Puck's user unit puck-slork-tunnel.service binds the same port and is retired at
-  # switchover. The two must not run concurrently.
+  # Runs as puck with Puck's own household key, reaching the Pi's puck account
+  # (docs/features.md#slork-chat). Puck's user unit puck-slork-tunnel.service binds the
+  # same port and is retired at switchover. The two must not run concurrently.
   systemd.services.slork-tunnel = {
     description = "Loopback tunnel to Slork's App Server on the Pi";
     wantedBy = [ "multi-user.target" ];
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
     serviceConfig = {
-      User = "micgao";
-      ExecStart = "${lib.getExe pkgs.openssh} -N -o BatchMode=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes -L 127.0.0.1:4611:100.96.39.105:4610 micgao@100.96.39.105";
+      User = "puck";
+      ExecStart = "${lib.getExe pkgs.openssh} -N -o BatchMode=yes -o IdentitiesOnly=yes -i /persist/puck/.ssh/puck_household_ed25519 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes -L 127.0.0.1:4611:100.96.39.105:4610 puck@100.96.39.105";
       Restart = "on-failure";
       RestartSec = 10;
     };

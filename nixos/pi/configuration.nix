@@ -88,18 +88,32 @@ in
     };
   };
 
-  # The account Puck reaches it through.
+  # The account Puck reaches it through, with Puck's own key and no general sudo.
+  # Mirrors the live Debian box (docs/id-migration-report-2026-11-26.md).
   users.users.puck = {
     isNormalUser = true;
-    extraGroups = [
-      "wheel"
-      "networkmanager"
-    ];
     openssh.authorizedKeys.keys = [
-      # Michael: paste the desktop's public key here at build time.
-      # Deliberately left empty until then — an unlocked door is worse than no door.
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINqucFnUI5C8GoC4HughYclnvFGc9Qwl2mT6z8qxlS+a puck@XDDD household deploy"
     ];
   };
+
+  # The alarm wire's two relay reads, and nothing else.
+  security.sudo.extraRules = [
+    {
+      users = [ "puck" ];
+      runAs = "root";
+      commands =
+        map
+          (f: {
+            command = "${pkgs.coreutils}/bin/cat /etc/household-relay/${f}";
+            options = [ "NOPASSWD" ];
+          })
+          [
+            "env"
+            "config.json"
+          ];
+    }
+  ];
 
   systemd.tmpfiles.rules = [
     "d /var/lib/house 0755 root root -"
