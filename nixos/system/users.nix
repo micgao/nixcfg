@@ -20,11 +20,10 @@ in
       # only ask for.
       #
       # isNormalUser rather than isSystemUser, checked in users-groups.nix:
-      # isSystemUser only picks a sub-1000 uid range and creates nothing, so
-      # /home/puck would not exist. isNormalUser is mkDefault-true for createHome,
-      # home and group, so the group can be overridden to a dedicated one while
-      # keeping home creation. No password: nothing logs in as puck; it exists to
-      # own files and run the server.
+      # isSystemUser only picks a sub-1000 uid range and creates nothing.
+      # isNormalUser is mkDefault-true for createHome, home and group, so each can
+      # be overridden; all three are, below. No password: nothing logs in as puck;
+      # it exists to own files and run the server.
       puck = {
         uid = 1001; # pinned: initrd ownership and runtime paths use the number
         isNormalUser = true;
@@ -42,8 +41,18 @@ in
         # puck's own files are now group-writable by everyone in `users` — accepted
         # deliberately, because nothing puck writes is secret from the household.
         group = "users";
-        home = "/home/puck";
-        createHome = true;
+        # Moved from /home/puck (2026-11-25) to /persist/puck: the home
+        # sits directly on the persistent subvolume, no persist entry and no
+        # bind. /persist is mounted in the initrd and never wiped, so the
+        # runtime just points at the storage. Michael's call over the
+        # canonical /var/lib address: one less initrd moving part.
+        home = "/persist/puck";
+        # Off. The directory is created by the one-time cutover copy with the
+        # old home's exact owner, mode and ACLs (docs/storage.md#pucks-home).
+        # createHome is a stage-2 tmpfiles rule: with it on, a `switch` made
+        # before the copy would conjure an empty home and puck-listener would
+        # start a fresh Letta in it. With it off, a missing home fails loudly.
+        createHome = false;
         extraGroups = [
           "users"
           "goodfellow"

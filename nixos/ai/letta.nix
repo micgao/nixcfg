@@ -9,6 +9,7 @@
 let
   package = pkgs.letta-patched;
   puckRuntimeDir = "/run/user/${toString config.users.users.puck.uid}";
+  puckHome = config.users.users.puck.home;
 
   # Git refuses repositories owned by another user unless listed. goodfellow-vault.git
   # is the retired mailbox, kept because old letters live in its history.
@@ -20,7 +21,7 @@ let
   '';
 
   # Outside ~/.letta on purpose: puck-shell can read that directory and shares loopback.
-  appServerTokenFile = "/home/puck/.config/letta-app-server/token";
+  appServerTokenFile = "${puckHome}/.config/letta-app-server/token";
   appServerToken = pkgs.writeShellScript "letta-app-server-token" ''
     set -eu
     export PATH=${lib.makeBinPath [ pkgs.coreutils ]}
@@ -55,7 +56,7 @@ in
       pkgs.openssh
     ];
     # Without existing state the server would start on a fresh, empty ~/.letta.
-    unitConfig.ConditionPathExists = "/home/puck/.letta/settings.json";
+    unitConfig.ConditionPathExists = "${puckHome}/.letta/settings.json";
     serviceConfig = {
       User = "puck";
       Group = "puck";
@@ -96,7 +97,7 @@ in
     serviceConfig = {
       User = "puck";
       Group = "puck";
-      WorkingDirectory = "/home/puck";
+      WorkingDirectory = "~";
       ExecStart = "${pkgs.util-linux}/bin/script -qfc \"${lib.getExe package} --backend local --agent agent-local-6e7b9ce6-880b-44ef-81cd-4a08c93fdf6d\" /dev/null";
       Restart = "always";
       RestartSec = 15;

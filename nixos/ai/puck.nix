@@ -7,13 +7,18 @@
 # No podman, no image, no CDI: the sandbox is a bubblewrap namespace over the
 # host's own store. Same uid inside as outside (what --userns=keep-id gave), the
 # same two binds, nothing else of /home visible.
-{ pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 let
   # Slork, on the Pi. A typo in either gives "no agents found", not an error.
   slorkHost = "micgao@pi";
   slorkAgent = "agent-local-909e6e5d-bcf1-4d2e-ba83-b5ff5666f731";
 
-  puckHome = "/home/puck";
+  puckHome = config.users.users.puck.home;
 
   # Tools visible inside puck-shell, and nothing else on PATH.
   sandboxTools = pkgs.buildEnv {

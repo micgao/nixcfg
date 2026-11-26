@@ -42,6 +42,14 @@ bypassing the wrapper; and upstream's in-service updater would download the
 generic binary. Ask upstream for a way to point the runtime at an existing
 install, then drop the wrapper.
 
+### Retire `/home/puck`
+
+Left in place as the fallback after the move to `/persist/puck`
+([storage.md](storage.md#pucks-home)). Delete it once the step 6 `find` has stayed
+empty for a while. Puck's hand-placed scripts in `~/bin` and `~/.local/bin`, and
+the user units that run them, are still imperative; packaging or retiring them is
+a separate decision.
+
 ## Ideas
 
 - Keep the previous root as a snapshot for a few boots instead of deleting it,
