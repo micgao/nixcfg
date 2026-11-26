@@ -141,7 +141,9 @@ Both land in later stages.
 ## One-way glass
 
 `nixos/system/one-way-glass.nix` lets micgao read Puck's home without Puck
-being able to read micgao's. It runs at boot as `puck`, because only the owner
+being able to read micgao's. The work is `pkgs/by-name/one-way-glass/`, a
+Python script with its tests beside it (`nix run .#one-way-glass.tests`, as
+puck); see [glue-law.md](glue-law.md). It runs at boot as `puck`, because only the owner
 may set ACLs; that is also why files owned by someone else are left alone. Puck's
 home is `/persist/puck`; the old `/home/puck` is retired and not covered.
 
