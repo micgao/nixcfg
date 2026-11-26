@@ -95,7 +95,7 @@ first runs at boot and the second at `switch`, so both must agree.
 | `/var/log` | logs and the journal |
 | `/var/lib/tailscale` | node identity, avoiding reauthentication after reboot |
 | `/var/lib/systemd/timers` | last-trigger stamps; without them `Persistent=true` timers (puck-heartbeat, puck-letters, btrbk, fstrim) never catch up a slot missed while the machine was off |
-| `/persist/puck` (`0700`, puck:users) | puck's home itself, not an entry ([below](#pucks-home)) |
+| `/persist/puck` (`0700`, puck:users, `bind = false`) | puck's home itself, declared so the directory is created under /persist with his owner and mode ([below](#pucks-home)) |
 | `/root` (`0700`) | root's home |
 | `/persist/userborn` (`bind = false`) | userborn's `passwd`, `group`, `shadow`, `subuid`, `subgid` (`passwordFilesLocation`), keeping uid/gid allocation stable |
 | `/persist/sops-nix` (`0700`, `bind = false`) | the sops machine key ([secrets.md](secrets.md)) |
@@ -104,11 +104,12 @@ first runs at boot and the second at `switch`, so both must agree.
 ## Puck's home
 
 puck's home is `/persist/puck`: the directory itself, flat under `/persist`
-beside `userborn` and `sops-nix`, not a persist entry and not a bind. `/persist` is mounted in the
-initrd and never wiped, so the runtime points straight at the storage and there
-is no initrd entry for it. The address is the backing address rather than the
-canonical `/var/lib` one the rest of the house uses — Michael's choice, for one
-less moving part.
+beside `userborn` and `sops-nix`. It is declared in `ephemeral-root.nix` with
+`bind = false` — the form those two use — so the initrd creates it under
+`/persist` with puck's owner and mode; nothing is bound over it, and the
+runtime points straight at the storage. The address is the backing address
+rather than the canonical `/var/lib` one the rest of the house uses —
+Michael's choice, for one less moving part.
 
 `createHome` is off: the cutover copy below creates the directory with the old
 home's exact owner, mode and ACLs, and nothing in stage 2 should conjure an
