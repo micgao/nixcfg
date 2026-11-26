@@ -130,6 +130,27 @@ not banked yet; and the uid is still 1000, so through the bind mount Puck can
 still write his own memory.
 Both land in later stages.
 
+## One-way glass
+
+`nixos/system/one-way-glass.nix` lets micgao read Puck's home without Puck
+being able to read micgao's. It runs at boot as `puck`, because only the owner
+may set ACLs; that is also why files owned by someone else are left alone. Puck's
+home is `/persist/puck`; the old `/home/puck` is retired and not covered.
+
+Directories get a default ACL, so files created later are readable too. The
+`secret` list is the exception: credential files, and whole directories of
+them (GnuPG private keys, the password store, browser profiles), are neither
+granted nor walked. ssh and msmtp also refuse a file whose mode shows a group
+bit, which an ACL mask does. The list was built from what is actually on disk
+(2026-11-26); when Puck gains a new credential, add it.
+
+Skipping is not enough on its own: a file created in a shared directory
+inherits the default ACL, and earlier grants stay put. So each run also
+removes micgao's entries from everything on the list, and fails if one
+remains. Between boots a rewritten credential in a shared directory (such as
+`.codex/auth.json`) can be readable again until the next run; whole-directory
+entries do not have that gap.
+
 ## Letta
 
 `nixos/ai/letta.nix` runs `letta-server` as a **system** unit under `User=puck`, with
