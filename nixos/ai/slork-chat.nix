@@ -37,8 +37,10 @@ in
   };
 
   # Runs as puck with Puck's own household key, reaching the Pi's puck account
-  # (docs/features.md#slork-chat). Puck's user unit puck-slork-tunnel.service binds the
-  # same port and is retired at switchover. The two must not run concurrently.
+  # (docs/features.md#slork-chat). The tailnet address refuses puck by policy, so this uses
+  # the LAN door to the Pi's OpenSSH, pinned to the same host key. Puck's user unit
+  # puck-slork-tunnel.service binds the same port and is retired at switchover. The two
+  # must not run concurrently.
   systemd.services.slork-tunnel = {
     description = "Loopback tunnel to Slork's App Server on the Pi";
     wantedBy = [ "multi-user.target" ];
@@ -46,7 +48,7 @@ in
     wants = [ "network-online.target" ];
     serviceConfig = {
       User = "puck";
-      ExecStart = "${lib.getExe pkgs.openssh} -N -o BatchMode=yes -o IdentitiesOnly=yes -i /persist/puck/.ssh/puck_household_ed25519 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes -L 127.0.0.1:4611:100.96.39.105:4610 puck@100.96.39.105";
+      ExecStart = "${lib.getExe pkgs.openssh} -N -o BatchMode=yes -o IdentitiesOnly=yes -o HostKeyAlias=100.96.39.105 -i /persist/puck/.ssh/puck_household_ed25519 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes -L 127.0.0.1:4611:100.96.39.105:4610 puck@10.37.1.129";
       Restart = "on-failure";
       RestartSec = 10;
     };

@@ -247,9 +247,10 @@ not for the upstream it patches.
 `nixos/ai/slork-chat.nix` puts Slork's terminal client in micgao's environment, because
 micgao cannot read Puck's home. The tunnel runs as puck, with Puck's own household key, to
 the Pi's puck account: lanes get their own identity, and Michael's is not a tool
-([id-migration-report-2026-11-26.md](id-migration-report-2026-11-26.md)). It only connects
-once the tailnet lets XDDD in as puck, or once the Pi's Tailscale SSH is off and OpenSSH checks
-the key. Before the first switch, stop and disable Puck's user unit
+([id-migration-report-2026-11-26.md](id-migration-report-2026-11-26.md)). It connects
+through the Pi's LAN address, where OpenSSH checks the key. The Pi's tailnet address is
+served by Tailscale SSH, whose policy refuses puck, and Michael keeps that rule as it is on
+purpose. The LAN address comes from DHCP: if it moves, the tunnel breaks. Before the first switch, stop and disable Puck's user unit
 (`systemctl --user disable --now puck-slork-tunnel` as puck): it holds the same port.
 
 The token is the sops secret `slork-chat/token`, committed as a placeholder until the real

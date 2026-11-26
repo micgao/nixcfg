@@ -251,3 +251,71 @@ Puck re-check: tailnet `puck@100.96.39.105` → refused by policy (as above); Op
 - **`-o IdentitiesOnly=yes` added** to the tunnel, so only the household key is offered.
 - **Fixed in passing:** the unresolved merge conflict in `docs/storage.md` (kept both rows).
 - **Not done:** `flake.lock` bump for the stale `porch` hash (see step 2).
+
+## Addendum — 2026-11-26, ~13:30 EST
+
+### Michael on the tailnet rule: it stays
+
+Michael, on the `tag:nixos-desktop` → `tag:pi` as `micgao` Tailscale SSH rule: "I know about
+it... left it as is". It's intentional and stays. So the spec's step-6 test
+(`ssh … micgao@100.96.39.105 true` must fail) **will never pass at the tailnet door**, and that
+is by his decision, not an open item. Item 1 of "What remains for Michael" is withdrawn. What
+the migration can and does guarantee is that **no Puck lane uses that route**.
+
+### Tunnel retargeted to the LAN door
+
+`slork-tunnel` (`nixos/ai/slork-chat.nix`) now targets `puck@10.37.1.129` with
+`-o IdentitiesOnly=yes -o HostKeyAlias=100.96.39.105 -i /persist/puck/.ssh/puck_household_ed25519`.
+The `-L 127.0.0.1:4611:100.96.39.105:4610` bind and the other options are unchanged. The
+forward's far end is resolved on the Pi, so it still reaches Slork's tailnet-bound 4610. The
+comment and `docs/features.md#slork-chat` now say the tailnet-as-puck route is refused by
+policy and the LAN door is the one that works.
+
+- Evaluated `ExecStart` (with `--override-input porch path:/srv/goodfellow/repos/porch-gpui`;
+  `flake.lock` unchanged):
+  `…/bin/ssh -N -o BatchMode=yes -o IdentitiesOnly=yes -o HostKeyAlias=100.96.39.105 -i /persist/puck/.ssh/puck_household_ed25519 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes -L 127.0.0.1:4611:100.96.39.105:4610 puck@10.37.1.129`.
+  Toplevel drvPath: `/nix/store/ylx9prbgjp0kq8sf8jbj1ix61wyq8mhh-nixos-system-XDDD-26.11.20261122.619c39f.drv`.
+- Live check: the same ssh with a spare local port (`-L 127.0.0.1:4699:…:4610`) connected as
+  puck, and a TCP connect to 127.0.0.1:4699 succeeded (`forward to 4610 open`).
+- Item 2 of "What remains" changes: the rebuild no longer waits on anything. Before the
+  switch, as puck: `systemctl --user disable --now puck-slork-tunnel`. Then
+  `sudo nixos-rebuild switch --flake .` (after `nix flake update porch` if the lock is still stale).
+- Risk, stated once: 10.37.1.129 comes from DHCP. If the Pi's lease moves, the tunnel and the
+  LAN door of the alarm wire and succession sync fail until the address is updated or reserved.
+  A DHCP reservation on the router would remove that risk.
+
+### micgao's passwordless sudo removed (not by this worker)
+
+`/etc/sudoers.d/010-puck-nopasswd` (micgao `NOPASSWD: ALL`) is gone, done around 13:2x EST.
+Verified 13:26:23 EST over the tailnet door: `sudo -n true` as micgao →
+`sudo: a password is required`, rc 1. `/etc/sudoers.d/` now holds the Debian defaults plus
+`020-puck-relay-reads`. Item 5 of "What remains" is done. Consequence: **the micgao route
+still logs in, but no longer reaches root non-interactively.**
+
+### Succession sync rehomed (not by this worker; verified here)
+
+Verified at 13:26 EST:
+
+- Pi: group `succession` (gid 1003) with members `puck,slork`. `puck` is in it
+  (`groups=1002(puck),1003(succession)`).
+- Mirror `/srv/store/slork/succession.git` (`/var/lib/slork` is a symlink to
+  `/srv/store/slork`): `drwxrwsr-x slork:succession`, `core.sharedRepository=1`, HEAD `697e07b`.
+- Thread `/var/lib/slork/succession-thread.md`: `-rw-rw-r-- slork:succession`, 188027 bytes,
+  13:25.
+- `~/bin/succession-sync.sh`: a plain `git push --mirror` and the thread copy, both as
+  `puck@10.37.1.129` (key, `HostKeyAlias`), then `puck@100.96.39.105`. No sudo, no micgao.
+  Item 4 of "What remains" is done.
+- Small gaps in the script, harmless for an idempotent mirror push and plain overwrite, not
+  changed: (a) its comment says only ssh exit 255 falls through, but the `if/elif` falls
+  through on any push failure (git reports an ssh failure as 128, not 255), so a rejected
+  push is retried rather than stopped; (b) the thread copy's `||` likewise falls through on
+  any failure; (c) the `git unchanged` branch doesn't exit, so it pushes every run anyway
+  (this was already so).
+
+### Where it stands
+
+Every Puck lane that reaches the Pi (tunnel on the branch; alarm wire, succession sync and the
+thread copy live) runs as `puck@pi` with the household key. On the Pi it has only the two relay
+reads and `succession` group writes. micgao's tailnet login stays by Michael's choice, now
+without passwordless sudo. Left for Michael: the XDDD rebuild, which turns on the retargeted
+tunnel and retires `puck-slork-tunnel.service`, plus the optional DHCP reservation.
