@@ -9,6 +9,7 @@
 # same two binds, nothing else of /home visible.
 {
   config,
+  inputs,
   pkgs,
   lib,
   ...
@@ -96,6 +97,12 @@ in
     # `letta` as puck, with a runtime dir: the CLI's local backend needs one.
     (asPuck "puck-letta" ''
       exec ${lib.getExe pkgs.letta-patched} "$@"
+    '')
+
+    # porch-chat as puck: it reads puck's own ~/.config/puck-chat/env and
+    # token, so nothing of the App Server is shared with the caller's uid.
+    (asPuck "porch-chat" ''
+      exec ${lib.getExe inputs.porch.packages.${pkgs.stdenv.hostPlatform.system}.porch-chat} "$@"
     '')
 
     # `letta` as Slork on the Pi, a throwaway session (NOT the resident

@@ -75,6 +75,14 @@ which `sudo -u puck` does not provide. The older documented form
 runtime dir the next time — so the environment setup lives in the wrapper now instead
 of in instructions someone has to remember.
 
+**`porch-chat` elevates the same way.** The client runs as puck and reads puck's own
+`~/.config/puck-chat/env` and App Server token, so the token stays 0600 and no other
+uid or group needs access to it. The binary comes from the `porch` flake input, which
+is `git+file:` rather than `path:`: a `path:` input would copy the whole checkout,
+including cargo's `target/`, and its hash would change on every local build. Because
+of that, porch-gpui changes reach the system only once they are committed and
+`nix flake update porch` has been run.
+
 **What it deliberately lacks** (all removed 2026-11-07):
 
 - **No `letta-patched` in the image.** With the binary present and the state mounted,
