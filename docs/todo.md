@@ -4,6 +4,15 @@ Open work only; completed decisions belong in the relevant operational doc.
 
 ## TODO
 
+### Convert the rest of the shell glue
+
+[glue-law.md](glue-law.md) bans shell in Nix; `one-way-glass` is the only
+unit converted so far. Still carrying shell strings (2026-11-26):
+`nixos/ai/puck.nix`, `nixos/ai/letta.nix`, `nixos/pi/configuration.nix`,
+`nixos/pi/forgejo.nix`, `nixos/search/letta-history-index.nix`,
+`nixos/storage/backup.nix`, `nixos/storage/ephemeral-root.nix` (`wipe-root`
+runs in the initrd, so it needs Python there or a different answer).
+
 ### Nix memory growth while substituting
 
 Likely cause of the desktop freezes ([features.md](features.md#memory)).
