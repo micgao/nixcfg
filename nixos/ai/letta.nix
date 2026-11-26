@@ -22,19 +22,28 @@ let
 
   # Outside ~/.letta on purpose: puck-shell can read that directory and shares loopback.
   appServerTokenFile = "${puckHome}/.config/letta-app-server/token";
+
+  # The house group (declared in nixos/system/users.nix, gid pinned). The
+  # token is group-readable by it, which is what makes the generated
+  # porch-chat client (nixos/ai/puck-client.nix) usable by any member,
+  # under any username: no declaration names a user.
+  tokenGroup = "goodfellow";
   appServerToken = pkgs.writeShellScript "letta-app-server-token" ''
     set -eu
     export PATH=${lib.makeBinPath [ pkgs.coreutils ]}
     umask 077
     dir=${builtins.dirOf appServerTokenFile}
     mkdir -p "$dir"
-    chmod 700 "$dir"
+    # Traverse for the house group, no listing; puck keeps the rest.
+    chgrp ${tokenGroup} "$dir"
+    chmod 710 "$dir"
     if [ ! -s ${appServerTokenFile} ]; then
       tmp=$(mktemp "$dir/.token.XXXXXX")
       head -c 32 /dev/urandom | base64 | tr -d '\n=' > "$tmp"
       mv "$tmp" ${appServerTokenFile}
     fi
-    chmod 600 ${appServerTokenFile}
+    chgrp ${tokenGroup} ${appServerTokenFile}
+    chmod 640 ${appServerTokenFile}
   '';
 in
 {
@@ -98,7 +107,7 @@ in
       User = "puck";
       Group = "puck";
       WorkingDirectory = "~";
-      ExecStart = "${pkgs.util-linux}/bin/script -qfc \"${lib.getExe package} --backend local --agent agent-local-6e7b9ce6-880b-44ef-81cd-4a08c93fdf6d\" /dev/null";
+      ExecStart = "${pkgs.util-linux}/bin/script -qfc \"${lib.getExe package} --backend local --agent ${config.household.puck.agentId}\" /dev/null";
       Restart = "always";
       RestartSec = 15;
     };
