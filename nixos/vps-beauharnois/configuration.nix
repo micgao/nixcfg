@@ -92,11 +92,16 @@
 
   services.succession-candidates.enable = true;
 
-  # Disabled until wired: `letta driver daemon` does not exist, so the unit
-  # crash-looped. The real driver is driver.mjs in the succession repo's
-  # apparatus (Caliper's Queue Item 2); point ExecStart at it, then drop enable.
+  # The heartbeat driver is driver.mjs in the succession repo's apparatus
+  # (Caliper's Queue Item 2), synced to /var/lib/succession/apparatus by
+  # `stage --platform ovh` and configured by a daemon config the stager
+  # generates at /var/lib/succession/driver/config.json. The unit stays
+  # quietly off (condition unmet, not failed) until that config exists.
+  systemd.tmpfiles.rules = [
+    "d /var/lib/succession/driver 0750 succession succession -"
+  ];
+
   systemd.services.succession-driver = {
-    enable = false;
     description = "Succession trial heartbeat driver";
     wantedBy = [ "multi-user.target" ];
     after = [
@@ -105,12 +110,13 @@
       "succession-spark.service"
       "succession-neon.service"
     ];
+    unitConfig.ConditionPathExists = "/var/lib/succession/driver/config.json";
     serviceConfig = {
       Type = "simple";
       User = "succession";
       Group = "succession";
-      Environment = "LETTA_DISABLE_SESSION_PERSIST=1";
-      ExecStart = "${pkgs.letta-patched}/bin/letta driver daemon";
+      WorkingDirectory = "/var/lib/succession/driver";
+      ExecStart = "${pkgs.nodejs_22}/bin/node /var/lib/succession/apparatus/driver.mjs daemon --config /var/lib/succession/driver/config.json --ledger /var/lib/succession/driver/fire-log.jsonl";
       Restart = "on-failure";
       RestartSec = 10;
     };
@@ -121,5 +127,8 @@
     jq
     vim
     letta-patched
+    # On-box staging/driver scripts run `node -e` (the apparatus's transport
+    # contract); the driver unit above pins its own nodejs_22 regardless.
+    nodejs_22
   ];
 }
