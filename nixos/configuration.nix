@@ -40,6 +40,7 @@
     ./ai/letta.nix
     ./ai/puck-door.nix
     ./ai/puck-client.nix
+    ./ai/musegadget.nix
     ./ai/puck.nix
     ./ai/ollama.nix
     ./ai/slork-chat.nix

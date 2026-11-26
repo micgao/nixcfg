@@ -12,6 +12,28 @@ unit converted so far. Still carrying shell strings (2026-11-26):
 `nixos/pi/forgejo.nix`, `nixos/search/letta-history-index.nix`,
 `nixos/storage/backup.nix`, `nixos/storage/ephemeral-root.nix` (`wipe-root`
 runs in the initrd, so it needs Python there or a different answer).
+### Muse gadget
+
+`nixos/ai/musegadget.nix` and `pkgs/by-name/musegadget/` (see
+[docs/musegadget.md](musegadget.md)) turn the desktop into a Muse gadget.
+Open, in order:
+
+1. Build it on the desktop — this was drafted without a Nix toolchain to
+   check it against: `nix flake check`, then `nix build .#musegadget`.
+   Most likely iteration: the `dbus` / `gi` wrapping, and the source hash
+   if upstream's archive differs from the codeload tarball used to compute
+   it.
+2. Pair it with the Muse phone app (`sudo musegadget pair`), then check
+   the log shows "registered with the Muse" and `musegadget chat` works.
+3. Move the SDK token into sops (`musegadget/sdk-token` in
+   `secrets/secrets.yaml`, declared in `nixos/system/secrets.nix`), with
+   the service reading it from there instead of a hand-placed
+   `/var/lib/musegadget/sdk_token`.
+4. Wire in upstream's opt-in command guard example
+   (`linux/examples/command_guard`, 2026-11-18) so every command Mira
+   runs passes a policy check with a hash-chained ledger.
+5. Voice: verify `musegadget voice-call --live` against the desktop's
+   microphone and speakers, then the `--wake-word` detector.
 
 ### Nix memory growth while substituting
 
