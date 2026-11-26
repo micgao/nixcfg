@@ -44,4 +44,5 @@ Repository rules are in [AGENTS.md](../AGENTS.md).
 - [Secrets](secrets.md): keys and recovery
 - [Install](install.md): reinstalling or moving hardware
 - [Features](features.md): service usage and local workarounds
+- [Glue law](glue-law.md): no shell in Nix; glue is Python under `pkgs/by-name`
 - [TODO](todo.md): unfinished work

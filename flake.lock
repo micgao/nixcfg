@@ -1031,14 +1031,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1795638197,
-        "narHash": "sha256-p80CmBCZiINBwiJ/SgZi/c42HApwyijToXlU3ui9Zvg=",
-        "path": "/srv/goodfellow/repos/porch-gpui",
-        "type": "path"
+        "lastModified": 1795671653,
+        "narHash": "sha256-jk/Z5fZk+ROdd2sDDGUyWE1m6YaGqeQOUOQUJFg1Tzs=",
+        "ref": "refs/heads/master",
+        "rev": "22dc3cc0a73cd92cf85518dece1a0c027914d70c",
+        "revCount": 21,
+        "type": "git",
+        "url": "file:///srv/goodfellow/repos/porch-gpui"
       },
       "original": {
-        "path": "/srv/goodfellow/repos/porch-gpui",
-        "type": "path"
+        "type": "git",
+        "url": "file:///srv/goodfellow/repos/porch-gpui"
       }
     },
     "pre-commit-hooks": {

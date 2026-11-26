@@ -75,6 +75,14 @@ which `sudo -u puck` does not provide. The older documented form
 runtime dir the next time — so the environment setup lives in the wrapper now instead
 of in instructions someone has to remember.
 
+**`porch-chat` elevates the same way.** The client runs as puck and reads puck's own
+`~/.config/puck-chat/env` and App Server token, so the token stays 0600 and no other
+uid or group needs access to it. The binary comes from the `porch` flake input, which
+is `git+file:` rather than `path:`: a `path:` input would copy the whole checkout,
+including cargo's `target/`, and its hash would change on every local build. Because
+of that, porch-gpui changes reach the system only once they are committed and
+`nix flake update porch` has been run.
+
 **What it deliberately lacks** (all removed 2026-11-07):
 
 - **No `letta-patched` in the image.** With the binary present and the state mounted,
@@ -133,7 +141,9 @@ Both land in later stages.
 ## One-way glass
 
 `nixos/system/one-way-glass.nix` lets micgao read Puck's home without Puck
-being able to read micgao's. It runs at boot as `puck`, because only the owner
+being able to read micgao's. The work is `pkgs/by-name/one-way-glass/`, a
+Python script with its tests beside it (`nix run .#one-way-glass.tests`, as
+puck); see [glue-law.md](glue-law.md). It runs at boot as `puck`, because only the owner
 may set ACLs; that is also why files owned by someone else are left alone. Puck's
 home is `/persist/puck`; the old `/home/puck` is retired and not covered.
 
