@@ -1,5 +1,3 @@
-# DRAFT — proposed replacement for puck.nix. Not imported. See SIMPLIFY-NOTES.md.
-#
 # Puck's tool sandbox and the three entry-point wrappers. Puck himself runs in
 # nixos/ai/letta.nix; this file only provides ways in. Reasoning:
 # docs/puck-container.md and SIMPLIFY-NOTES.md.
