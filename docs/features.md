@@ -132,23 +132,20 @@ Both land in later stages.
 
 ## Puck's user services
 
-`nixos/ai/puck-services.nix` declares Puck's two always-on user services — the
-aven sync daemon and his Proton Mail Bridge — and supersedes the hand-maintained
-unit files in `/persist/puck/.config/systemd/user` (last state preserved in git
-on the branch that introduced the module). Both are gated with
-`ConditionUser=puck`: the units live in the shared `/etc/systemd/user` tree and
-the `wantedBy` symlinks are shared too, so the condition is what keeps them from
-starting under anyone else's manager (skipped there, not failed).
+`nixos/ai/puck-services.nix` declares Puck's always-on user service — his Proton
+Mail Bridge — and supersedes the hand-maintained unit files in
+`/persist/puck/.config/systemd/user` (last state preserved in git history). It is
+gated with `ConditionUser=puck`: the unit lives in the shared `/etc/systemd/user`
+tree and the `wantedBy` symlinks are shared too, so the condition is what keeps it
+from starting under anyone else's manager (skipped there, not failed).
 
-**Aven daemon** runs the same `aven` package micgao's account carries, from the
-`llm-agents` input, so there is one version and one store path for the tool
-across the machine. The db is the long-lived file under `/persist/puck/.local/state/aven/`.
-The hand unit carried a PATH captured from an interactive shell (binutils and
-pkgconf wrappers, pciutils, a Hyprland helper). It is not needed: against a copy
-of the db in `/tmp`, `aven list` and `aven search` run clean with
+There is deliberately no aven-daemon: Puck never used it, and `aven` sync can be
+run manually whenever wanted (2026-11-26 ruling). For the same reason the hand
+unit carried a PATH captured from an interactive shell (binutils and pkgconf
+wrappers, pciutils, a Hyprland helper) — testing showed even that was unnecessary:
+against a copy of the db in `/tmp`, `aven list` and `aven search` run clean with
 `PATH=/run/current-system/sw/bin:/usr/bin:/bin` and nothing else (tested
-2026-11-26, aven 0.1.56), and the daemon never worked by shelling out to any of
-those tools. The unit therefore sets no PATH.
+2026-11-26, aven 0.1.56). Manual runs need no special environment.
 
 **Proton Mail Bridge (puck's)** is a separate unit named `puck-protonmail-bridge`
 because the name `protonmail-bridge` is already taken by the nixpkgs module
@@ -180,8 +177,11 @@ rm ~/.config/systemd/user/aven-daemon.service \
    ~/.config/systemd/user/default.target.wants/aven-daemon.service \
    ~/.config/systemd/user/default.target.wants/protonmail-bridge.service
 systemctl --user daemon-reload
-systemctl --user restart aven-daemon puck-protonmail-bridge
+systemctl --user restart puck-protonmail-bridge
 ```
+
+(The aven-daemon removals are unconditional: that unit is retired outright, no
+declarative replacement. Removed from puck's home 2026-11-26.)
 
 The enable symlinks were stale anyway — they pointed at `/home/puck/...` and
 still worked only because systemd loads the unit by name. `~/.local/bin/protonmail-cli`

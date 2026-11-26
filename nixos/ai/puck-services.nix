@@ -3,35 +3,16 @@
 # docs/features.md#pucks-user-services.
 {
   config,
-  inputs,
   lib,
   pkgs,
   ...
 }:
-let
-  system = pkgs.stdenv.hostPlatform.system;
-  aven = inputs.llm-agents.packages.${system}.aven;
-in
 {
   # `systemd.user.services` lands in /etc/systemd/user, visible to every user,
   # and the wantedBy symlinks are shared too — so each unit is gated with
   # ConditionUser=puck: other users' managers skip it at default.target instead
   # of starting it.
   systemd.user.services = {
-    aven-daemon = {
-      description = "Aven sync daemon";
-      wantedBy = [ "default.target" ];
-      unitConfig = {
-        ConditionUser = "puck";
-        StartLimitIntervalSec = 0;
-      };
-      serviceConfig = {
-        ExecStart = "${aven}/bin/aven --db ${config.users.users.puck.home}/.local/state/aven/db.sqlite daemon";
-        Restart = "always";
-        RestartSec = 30;
-      };
-    };
-
     # Distinct from the shared `protonmail-bridge` user unit that the nixpkgs
     # module (services.protonmail-bridge in base.nix) declares for whoever logs
     # into a graphical session — that one keeps serving micgao, untouched.
