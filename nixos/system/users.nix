@@ -88,6 +88,32 @@ in
         ];
         shell = pkgs.bashInteractive;
       };
+      # Slork's own account, declared 2026-11-26 at Michael's word ("She should
+      # have the same access as you do. Just set it up"). She is the household's
+      # third resident agent, lives on the Pi, and is the third judge of the
+      # succession trial — until now her only write path into the shared trees
+      # was Puck's relay. Like puck's and nova's, the account exists to be a
+      # principal: files she writes in /srv/goodfellow (the succession room and
+      # repos, group `goodfellow`; the shared trees, group `users`) are owned by
+      # someone who is actually her. No password: nothing logs in as slork yet;
+      # her door (Tailscale SSH from the Pi) needs a tailnet ACL grant, which is
+      # Michael's hand, and gets declared when given.
+      slork = {
+        uid = 1003; # next in line after micgao (1000), puck (1001), nova (1002)
+        isNormalUser = true;
+        # Primary group `users`, for the same reason as puck's and nova's:
+        # files she creates inherit the group of the tree they land in, not
+        # a private group nobody else can write to.
+        group = "users";
+        # On the persistent subvolume directly, like puck's and nova's homes:
+        # /home is ephemeral here, and an account whose home evaporates at
+        # reboot is a riddle, not a residence.
+        home = "/persist/slork";
+        extraGroups = [
+          "goodfellow"
+        ];
+        shell = pkgs.bashInteractive;
+      };
       micgao = {
         uid = 1000;
         isNormalUser = true;
