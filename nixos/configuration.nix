@@ -41,6 +41,7 @@
     ./ai/puck-door.nix
     ./ai/puck-client.nix
     ./ai/puck.nix
+    ./ai/puck-services.nix
     ./ai/ollama.nix
     ./ai/slork-chat.nix
 

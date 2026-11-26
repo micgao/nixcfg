@@ -18,6 +18,11 @@ sandbox with read-only memory, and `slork-letta` talks to Slork on the Pi. Delet
 those commands go, along with rootless podman, the GPU container specs, and the
 system-wide `letta`, `jq` and `bwrap`.
 
+**`puck-services.nix`** is Puck's always-on user services: the aven sync daemon and his
+Proton Mail Bridge, declared where the hand-maintained unit files used to be. Delete it
+and mail delivery and task sync stop (the hand files stay deleted; see
+[docs/features.md](../../docs/features.md#pucks-user-services)).
+
 **`ollama.nix`** runs local models, as a user service started by hand. Delete it and only
 local models stop.
 
