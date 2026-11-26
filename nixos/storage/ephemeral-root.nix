@@ -41,6 +41,13 @@ in
       # puck-heartbeat/puck-letters (nixos/ai/puck-door.nix). It also gives the
       # existing Persistent timers (btrbk, fstrim) their catch-up back.
       { path = "/var/lib/systemd/timers"; }
+      # Client state; must match the tmpfiles rule in ai/slork-chat.nix.
+      {
+        path = "/var/lib/slork-chat";
+        inherit (config.users.users.micgao) uid;
+        inherit (config.users.groups.users) gid;
+        mode = "0700";
+      }
       # Outside either home because both are 0700. Ownership here must match
       # system/goodfellow.nix. See docs/storage.md#shared-tree
       {

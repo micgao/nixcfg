@@ -5,6 +5,7 @@
     ./system/boot.nix
     ./system/users.nix
     ./system/goodfellow.nix
+    ./system/one-way-glass.nix
     ./system/programs.nix
     ./system/packages.nix
     ./system/nix.nix
@@ -41,6 +42,7 @@
     ./ai/puck-client.nix
     ./ai/puck.nix
     ./ai/ollama.nix
+    ./ai/slork-chat.nix
 
     ./search/letta-history-index.nix
 

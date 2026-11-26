@@ -1024,6 +1024,23 @@
         "url": "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.xz"
       }
     },
+    "porch": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795638197,
+        "narHash": "sha256-p80CmBCZiINBwiJ/SgZi/c42HApwyijToXlU3ui9Zvg=",
+        "path": "/srv/goodfellow/repos/porch-gpui",
+        "type": "path"
+      },
+      "original": {
+        "path": "/srv/goodfellow/repos/porch-gpui",
+        "type": "path"
+      }
+    },
     "pre-commit-hooks": {
       "inputs": {
         "flake-compat": "flake-compat_2",
@@ -1074,6 +1091,7 @@
         "nix-index-database": "nix-index-database",
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_8",
+        "porch": "porch",
         "rex": "rex",
         "sops-nix": "sops-nix",
         "wezterm": "wezterm",

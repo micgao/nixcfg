@@ -130,6 +130,27 @@ not banked yet; and the uid is still 1000, so through the bind mount Puck can
 still write his own memory.
 Both land in later stages.
 
+## One-way glass
+
+`nixos/system/one-way-glass.nix` lets micgao read Puck's home without Puck
+being able to read micgao's. It runs at boot as `puck`, because only the owner
+may set ACLs; that is also why files owned by someone else are left alone. Puck's
+home is `/persist/puck`; the old `/home/puck` is retired and not covered.
+
+Directories get a default ACL, so files created later are readable too. The
+`secret` list is the exception: credential files, and whole directories of
+them (GnuPG private keys, the password store, browser profiles), are neither
+granted nor walked. ssh and msmtp also refuse a file whose mode shows a group
+bit, which an ACL mask does. The list was built from what is actually on disk
+(2026-11-26); when Puck gains a new credential, add it.
+
+Skipping is not enough on its own: a file created in a shared directory
+inherits the default ACL, and earlier grants stay put. So each run also
+removes micgao's entries from everything on the list, and fails if one
+remains. Between boots a rewritten credential in a shared directory (such as
+`.codex/auth.json`) can be readable again until the next run; whole-directory
+entries do not have that gap.
+
 ## Letta
 
 `nixos/ai/letta.nix` runs `letta-server` as a **system** unit under `User=puck`, with
@@ -220,6 +241,32 @@ not for the upstream it patches.
   - **Verify a rebuild positively, never from the store path:** the bundle must
     carry `PATCHED-BY-NIXCFG: deepseek-effort`, and a fresh conversation's
     `usage.reasoning` must be nonzero.
+
+## Slork chat
+
+`nixos/ai/slork-chat.nix` puts Slork's terminal client in micgao's environment, because
+micgao cannot read Puck's home. The tunnel runs as micgao to use that account's SSH
+access to the Pi. Before the first switch, stop and disable Puck's user unit
+(`systemctl --user disable --now puck-slork-tunnel` as puck): it holds the same port.
+
+The token is the sops secret `slork-chat/token`, committed as a placeholder until the real
+one is set ([secrets.md](secrets.md)). Chat fails to authenticate until then. Client state
+in `/var/lib/slork-chat` is persisted ([storage.md](storage.md#what-persists)).
+
+The `porch` input is a local path, so the lock records the hash of the whole directory,
+including uncommitted files and `target/`. After that checkout changes, run
+`nix flake update porch` to pick the change up.
+
+## Rex
+
+An account can only be chosen in a network address, so the login server is also reached
+through Tailscale Serve, which needs HTTPS certificates enabled for the tailnet. Serve
+does not tell Rex who a tagged device is, so tagged devices would need a `tailnet://`
+listener and a `tailscale:tag:` principal. A caller allowed exactly one account gets it
+without asking.
+
+Serve is for people on other devices. On this host, run `rex` as puck with
+`sudo -u puck XDG_RUNTIME_DIR=/run/user/1001`, which reaches Puck's own server directly.
 
 ## DeepSeek Harness
 
