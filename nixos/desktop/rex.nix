@@ -8,7 +8,6 @@
       "peer:1000"
       "identified"
     ];
-    tailscaleServe.enable = true;
     defaults = {
       "peer:1000" = "micgao";
     };
