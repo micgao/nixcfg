@@ -319,3 +319,15 @@ thread copy live) runs as `puck@pi` with the household key. On the Pi it has onl
 reads and `succession` group writes. micgao's tailnet login stays by Michael's choice, now
 without passwordless sudo. Left for Michael: the XDDD rebuild, which turns on the retargeted
 tunnel and retires `puck-slork-tunnel.service`, plus the optional DHCP reservation.
+
+## Addendum — state out of nixcfg (Michael's ruling, 14:0x EST)
+
+Michael reviewed the retargeted tunnel and ruled the problem is state in the
+nixcfg repo, period — addresses, ports and key paths are household state, not
+config. Commit 122ca4a removes the declared service entirely. The tunnel is
+Puck's user unit `puck-slork-tunnel.service` again, reading its state from
+`/persist/puck/.config/pi-door/tunnel.env`; running and verified (listening on
+127.0.0.1:4611, a request crossed to Slork's App Server and answered 404 from
+the far end). The rebuild no longer changes the tunnel; it still brings the
+Pi-config mirror, the docs, and micgao's slork-chat client env. The §3 retire
+list loses `puck-slork-tunnel.service` — it is the tunnel now, not a relic.
