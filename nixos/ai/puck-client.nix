@@ -22,9 +22,9 @@ let
   appServerUrl = "ws://127.0.0.1:4610";
 
   # The token path is letta.nix's appServerTokenFile, derived here from
-  # the same home binding rather than copied. Read access to it rides the
-  # house group, granted where the token is provisioned: letta.nix,
-  # appServerToken. Nothing in this file names a user.
+  # the same home binding rather than copied. The token is puck-only
+  # (0600), so this env is inert for micgao: the porch-chat on PATH is
+  # puck.nix's asPuck wrapper, which reads puck's own env instead.
   puckChatEnv = pkgs.writeText "puck-chat-env" ''
     PUCK_APP_URL=${appServerUrl}
     PUCK_TOKEN_FILE=${puckHome}/.config/letta-app-server/token
