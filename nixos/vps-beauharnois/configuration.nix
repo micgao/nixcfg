@@ -116,6 +116,9 @@
       User = "succession";
       Group = "succession";
       WorkingDirectory = "/var/lib/succession/driver";
+      # APPARATUS_COMMIT for the fire ledger (the box has no git checkout);
+      # the file is written by the apparatus sync in stage --platform ovh.
+      EnvironmentFile = "-/var/lib/succession/apparatus/apparatus.env";
       ExecStart = "${pkgs.nodejs_22}/bin/node /var/lib/succession/apparatus/driver.mjs daemon --config /var/lib/succession/driver/config.json --ledger /var/lib/succession/driver/fire-log.jsonl";
       Restart = "on-failure";
       RestartSec = 10;

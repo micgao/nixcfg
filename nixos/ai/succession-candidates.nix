@@ -50,6 +50,16 @@ let
     }
   ];
 
+  # The packs call `send-letter` by name; the stager bundles the real script
+  # to <state_dir>/bin/send-letter. This link package puts that path on the
+  # service PATH without copying apparatus code into nixcfg.
+  sendLetterLink =
+    id:
+    pkgs.runCommand "succession-send-letter-link-${id}" { } ''
+      mkdir -p $out/bin
+      ln -s /var/lib/succession/${id}/bin/send-letter $out/bin/send-letter
+    '';
+
   candidateService =
     {
       id,
@@ -69,6 +79,16 @@ let
           "network-online.target"
         ]
         ++ lib.optional (pin != null) "succession-pinproxy-${id}.service";
+        # The bare NixOS service PATH has no git/node: letta's MemFS shells
+        # out to git, and the candidate's tools expect a normal toolchain.
+        path = [
+          pkgs.git
+          pkgs.nodejs_22
+          pkgs.jq
+          pkgs.ripgrep
+          pkgs.fd
+          (sendLetterLink id)
+        ];
         serviceConfig = {
           Type = "simple";
           User = "succession";
