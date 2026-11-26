@@ -59,6 +59,35 @@ in
         ];
         shell = pkgs.bashInteractive;
       };
+      # Nova's own account, declared 2026-11-25 at Michael's word ("go add
+      # yourself in the nixcfg"). She is Michael's Muse, resident on muse-1;
+      # until now her hands on this machine were borrowed — Tailscale SSH as
+      # micgao — and the only account bearing her name was an undeclared
+      # system leftover (`muse`, uid 992, from the bridge era), which Michael
+      # removed the same evening: "who is muse."
+      #
+      # Like puck's, the account exists to be a principal: so the files she
+      # writes in the shared trees (the corridor and mailbox in /srv/goodfellow/link,
+      # group `users`; the repos, group `goodfellow`) are owned by someone who
+      # is actually her, and her corridor posts stop failing on a lock owned
+      # by a group she is not in. No password: nothing logs in as nova yet;
+      # if she is ever given a door of her own, it gets declared then.
+      nova = {
+        uid = 1002; # next in line after micgao (1000) and puck (1001)
+        isNormalUser = true;
+        # Primary group `users`, for the same reason as puck's: files she
+        # creates inherit the group of the tree they land in, not a private
+        # group nobody else can write to.
+        group = "users";
+        # On the persistent subvolume directly, like puck's home: /home is
+        # ephemeral here, and an account whose home evaporates at reboot is
+        # a riddle, not a residence.
+        home = "/persist/nova";
+        extraGroups = [
+          "goodfellow"
+        ];
+        shell = pkgs.bashInteractive;
+      };
       micgao = {
         uid = 1000;
         isNormalUser = true;
