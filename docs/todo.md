@@ -32,16 +32,6 @@ workflow running
 `nix eval .#nixosConfigurations.XDDD.config.system.build.toplevel.drvPath`.
 A full build of a CUDA system may exceed hosted runners' disk and time limits.
 
-### T3 Code service, the rest
-
-The `t3` wrapper ([features.md](features.md#t3-code)) was checked by running
-the unit's `ExecStart` by hand with an empty `PATH`, not yet under the real
-user manager. Still open: `t3code-desktop` (still the plain `llm-agents`
-package) may install or update the service through its own copy of the code,
-bypassing the wrapper; and upstream's in-service updater would download the
-generic binary. Ask upstream for a way to point the runtime at an existing
-install, then drop the wrapper.
-
 ### Retire `/home/puck`
 
 Left in place as the fallback after the move to `/persist/puck`

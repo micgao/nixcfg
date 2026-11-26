@@ -92,7 +92,7 @@ in
           inputs.llm-agents.packages.${system}.opencode2
           inputs.llm-agents.packages.${system}.herdr-app
           inputs.llm-agents.packages.${system}.herdr-core
-          t3code
+          inputs.llm-agents.packages.${system}.orca
           dsh
           letta-patched
           unsloth-nix

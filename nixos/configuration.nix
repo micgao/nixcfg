@@ -46,7 +46,6 @@
     inputs.disko.nixosModules.disko
     inputs.sops-nix.nixosModules.sops
     inputs.nix-index-database.nixosModules.default
-    inputs.hyprland.nixosModules.default
     inputs.helium.nixosModules.default
     inputs.rex.nixosModules.default
   ];

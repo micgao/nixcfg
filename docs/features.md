@@ -233,18 +233,6 @@ After switching the system configuration, restart the Harness process so it
 inherits the new wrapper PATH, then retry plugin installation. Remove this
 override once upstream supplies these runtime dependencies.
 
-## T3 Code
-
-`pkgs/by-name/t3code/` wraps the CLI because `t3 service install` otherwise
-fetches a generic Linux executable whose dynamic loader is absent on NixOS.
-It seeds `~/.t3/runtime/versions/<version>` with a store-backed wrapper and
-completion marker, bypassing that download and using the store's Node.
-
-After updating `llm-agents`, run any `t3` command, then `t3 service install`
-again. The version symlink is **not a GC root**; old versions can disappear.
-Do not use `t3 update`, which downloads the incompatible binary again.
-Desktop/in-service updater coverage is still [unfinished](todo.md#t3-code-service-the-rest).
-
 ## Ollama
 
 `nixos/ai/ollama.nix` keeps models in `~/.ollama` rather than a wiped
