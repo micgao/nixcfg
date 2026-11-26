@@ -29,6 +29,11 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
     claude-desktop.url = "github:patrickjaja/claude-desktop-extra";
     nixos-hardware.url = "github:NixOS/nixos-hardware";
+    # Local checkout, no remote.
+    porch = {
+      url = "git+file:///srv/goodfellow/repos/porch-gpui";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     rex.url = "https://pkgs.superlogical.com/rex/nix/snapshot.tar.gz";
   };
 
