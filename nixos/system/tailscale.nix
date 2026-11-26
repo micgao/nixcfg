@@ -1,4 +1,6 @@
+{ pkgs, ... }:
 {
+  # pkgs is used by the tailscale-ssh unit below.
   services = {
     tailscale = {
       enable = true;
