@@ -36,21 +36,9 @@ in
     inherit (config.users.users.micgao) group;
   };
 
-  # Runs as puck with Puck's own household key, reaching the Pi's puck account
-  # (docs/features.md#slork-chat). The tailnet address refuses puck by policy, so this uses
-  # the LAN door to the Pi's OpenSSH, pinned to the same host key. Puck's user unit
-  # puck-slork-tunnel.service binds the same port and is retired at switchover. The two
-  # must not run concurrently.
-  systemd.services.slork-tunnel = {
-    description = "Loopback tunnel to Slork's App Server on the Pi";
-    wantedBy = [ "multi-user.target" ];
-    after = [ "network-online.target" ];
-    wants = [ "network-online.target" ];
-    serviceConfig = {
-      User = "puck";
-      ExecStart = "${lib.getExe pkgs.openssh} -N -o BatchMode=yes -o IdentitiesOnly=yes -o HostKeyAlias=100.96.39.105 -i /persist/puck/.ssh/puck_household_ed25519 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes -L 127.0.0.1:4611:100.96.39.105:4610 puck@10.37.1.129";
-      Restart = "on-failure";
-      RestartSec = 10;
-    };
-  };
+  # The loopback tunnel this module consumes (127.0.0.1:4611) is NOT declared
+  # here — and its state (Pi addresses, ports, key path) is not in this repo at
+  # all (Michael, 2026-11-26: state out of nixcfg, period). It is Puck's lane:
+  # the user unit puck-slork-tunnel.service, running as puck with his own key,
+  # state in /persist/puck/.config/pi-door/tunnel.env.
 }

@@ -245,13 +245,16 @@ not for the upstream it patches.
 ## Slork chat
 
 `nixos/ai/slork-chat.nix` puts Slork's terminal client in micgao's environment, because
-micgao cannot read Puck's home. The tunnel runs as puck, with Puck's own household key, to
-the Pi's puck account: lanes get their own identity, and Michael's is not a tool
-([id-migration-report-2026-11-26.md](id-migration-report-2026-11-26.md)). It connects
+micgao cannot read Puck's home. The tunnel it consumes is not declared in nixcfg and none of
+its state lives in this repo (Michael, 2026-11-26: state out of nixcfg, period): it is
+Puck's user unit `puck-slork-tunnel.service`, running as puck with his own household key to
+the Pi's puck account — lanes get their own identity, and Michael's is not a tool
+([id-migration-report-2026-11-26.md](id-migration-report-2026-11-26.md)). Its state file is
+`/persist/puck/.config/pi-door/tunnel.env` (addresses, ports, key path). It connects
 through the Pi's LAN address, where OpenSSH checks the key. The Pi's tailnet address is
 served by Tailscale SSH, whose policy refuses puck, and Michael keeps that rule as it is on
-purpose. The LAN address comes from DHCP: if it moves, the tunnel breaks. Before the first switch, stop and disable Puck's user unit
-(`systemctl --user disable --now puck-slork-tunnel` as puck): it holds the same port.
+purpose. The LAN address comes from DHCP: if it moves, the tunnel breaks — the env file is
+the one place to fix it.
 
 The token is the sops secret `slork-chat/token`, committed as a placeholder until the real
 one is set ([secrets.md](secrets.md)). Chat fails to authenticate until then. Client state
