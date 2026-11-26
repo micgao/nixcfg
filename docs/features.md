@@ -130,63 +130,6 @@ not banked yet; and the uid is still 1000, so through the bind mount Puck can
 still write his own memory.
 Both land in later stages.
 
-## Puck's user services
-
-`nixos/ai/puck-services.nix` declares Puck's always-on user service — his Proton
-Mail Bridge — and supersedes the hand-maintained unit files in
-`/persist/puck/.config/systemd/user` (last state preserved in git history). It is
-gated with `ConditionUser=puck`: the unit lives in the shared `/etc/systemd/user`
-tree and the `wantedBy` symlinks are shared too, so the condition is what keeps it
-from starting under anyone else's manager (skipped there, not failed).
-
-There is deliberately no aven-daemon: Puck never used it, and `aven` sync can be
-run manually whenever wanted (2026-11-26 ruling). For the same reason the hand
-unit carried a PATH captured from an interactive shell (binutils and pkgconf
-wrappers, pciutils, a Hyprland helper) — testing showed even that was unnecessary:
-against a copy of the db in `/tmp`, `aven list` and `aven search` run clean with
-`PATH=/run/current-system/sw/bin:/usr/bin:/bin` and nothing else (tested
-2026-11-26, aven 0.1.56). Manual runs need no special environment.
-
-**Proton Mail Bridge (puck's)** is a separate unit named `puck-protonmail-bridge`
-because the name `protonmail-bridge` is already taken by the nixpkgs module
-(`services.protonmail-bridge`, enabled in `base.nix`): that shared unit binds to
-`graphical-session.target` and serves micgao's account, and its environment
-cannot carry puck's overrides without changing micgao's too. Puck's runs from
-`default.target` so it works headless, with three environment values inherited
-from the retired `protonmail-cli` shim:
-
-- `PATH` leads with puck's profile so Bridge finds `pass` and `gpg`; without
-  them Bridge never sees the Pass helper. (`pass` and `oo7` also ride the shared
-  module's `path`, so they resolve from the store regardless.)
-- `DBUS_SESSION_BUS_ADDRESS` must be set, or godbus falls back to dbus-launch
-  and panics parsing its output ("slice bounds out of range [90:63]"). It points
-  at a socket that does not exist on purpose: Bridge probes the Secret Service
-  first, and on a headless session with oo7 that probe hangs ("Creating keychain
-  list" and nothing more). A failed connection makes the probe fail in ~1s and
-  Bridge falls through to `pass`.
-- `XDG_RUNTIME_DIR` is pinned to `/run/user/1001` (puck's uid is pinned in
-  `users.nix`, so the number is stable).
-
-**Migrating (once):** puck's home is ahead of `/etc` in the unit load path, so
-the old hand-maintained files shadow the declarative ones until removed. After
-the first switch, as puck:
-
-```sh
-rm ~/.config/systemd/user/aven-daemon.service \
-   ~/.config/systemd/user/protonmail-bridge.service \
-   ~/.config/systemd/user/default.target.wants/aven-daemon.service \
-   ~/.config/systemd/user/default.target.wants/protonmail-bridge.service
-systemctl --user daemon-reload
-systemctl --user restart puck-protonmail-bridge
-```
-
-(The aven-daemon removals are unconditional: that unit is retired outright, no
-declarative replacement. Removed from puck's home 2026-11-26.)
-
-The enable symlinks were stale anyway — they pointed at `/home/puck/...` and
-still worked only because systemd loads the unit by name. `~/.local/bin/protonmail-cli`
-may be removed with the unit; nothing else references it.
-
 ## One-way glass
 
 `nixos/system/one-way-glass.nix` lets micgao read Puck's home without Puck
