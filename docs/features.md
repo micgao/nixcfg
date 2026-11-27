@@ -220,6 +220,28 @@ not for the upstream it patches.
   as replacement syntax, potentially duplicating the base prompt. The patch
   uses a callback for literal insertion and fails when upstream changes/fixes
   the line. Remove it then, and restart the service after switching.
+- **Reflection error swallowed** (`patch-reflection-error.mjs`, added 2026-11-27):
+  automatic reflection is on for Juniper (`step-count`/25, merge `auto`) and has **never
+  succeeded** — five launches, five `status=failed commitCount=0`, each dead 6–10 s after
+  start, plus four skipped for a dirty parent. The reason is unrecoverable from any log
+  because `recordReflectionConfigurationFailure` asks `classifyReflectionConfigurationError`
+  to name the error, and on **no match** (not a provider/model/handle shape) it returns
+  false without logging `params.error`. The string exists in-process and is dropped. The
+  patch logs it under the `memory` debug prefix, so the next failure names itself instead
+  of being re-derived from source. **It is a diagnostic, not a cure** — the cause is still
+  unknown here, and the worker dies at start-up, before a model turn, so it is not a merge
+  or dirty-guard loss (`status` has distinct values for those). Drop the patch if upstream
+  ever logs the unclassified error; verify positively from the store path, same as
+  deepseek-effort: the bundle must carry `PATCHED-BY-NIXCFG: reflection-error-logged`.
+  Two things this does **not** explain, recorded so they are not mistaken for settled: the
+  404 `Reflection config not found` preceding every run (a cloud-only lookup; the
+  `isReflectionCutover` catch returns false and the launch proceeds, so it is adjacent,
+  not causal) and the missing completion apology (`recordReflectionIntegrationRetry` owes
+  `shouldNotify=true` for exactly this status, yet no "Tried to reflect" appears in any of
+  Juniper's transcripts. Two candidates, both read in source but neither traced to
+  delivery: the launch passes `silentCompletion: true`, and `resolveCompletionConversationId`
+  falls back to the worker's own thread — a conversation nobody reads. Marked probable,
+  because the absence of the message is measured and the mechanism is not.
 - **Reasoning, DeepSeek (the whole story, checked 2026-11-18):** reasoning is
   drawn in the chat live and on replay; nothing hides it — the old
   `patch-hide-reasoning.mjs` is gone (see
