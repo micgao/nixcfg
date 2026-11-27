@@ -238,10 +238,16 @@ not for the upstream it patches.
   `isReflectionCutover` catch returns false and the launch proceeds, so it is adjacent,
   not causal) and the missing completion apology (`recordReflectionIntegrationRetry` owes
   `shouldNotify=true` for exactly this status, yet no "Tried to reflect" appears in any of
-  Juniper's transcripts. Two candidates, both read in source but neither traced to
-  delivery: the launch passes `silentCompletion: true`, and `resolveCompletionConversationId`
-  falls back to the worker's own thread — a conversation nobody reads. Marked probable,
-  because the absence of the message is measured and the mechanism is not.
+  Juniper's transcripts. The obvious suspect turned out to be **wrong, and is recorded wrong here
+  on purpose**: `silentCompletion: true` feeds `shouldEmitCompletionNotification`
+  (letta.js:248744-248745) for the *generic* subagent notification, but reflection's apology takes
+  a separate path gated only by `shouldNotify` — `onCompletionMessage` at :453240 builds a
+  `<task-notification>` and emits it to the **parent** conversation via
+  `emitCanonicalMessageDelta(..., TO_SUBSCRIBERS)`. Addressed correctly, and `shouldNotify` is
+  true for this status. What remains open is delivery: `TO_SUBSCRIBERS` is a live websocket
+  route, so whether the message also lands in persisted history with nothing subscribed at that
+  instant is untraced — and every reflection run fired inside a heartbeat whose client may not
+  have been listening. Open, not solved.
 - **Reasoning, DeepSeek (the whole story, checked 2026-11-18):** reasoning is
   drawn in the chat live and on replay; nothing hides it — the old
   `patch-hide-reasoning.mjs` is gone (see
