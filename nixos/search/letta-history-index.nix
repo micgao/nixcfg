@@ -11,6 +11,21 @@ let
   # Without this timer the QMD `history` collection silently freezes and
   # searches return only the days it last saw.
   #
+  # The payload (refresh.sh + exporter + sources) lives in ./payload and is
+  # realized into the store here, rather than being fetched from
+  # ~/.letta/search/ at run time. That home path is not declarative: it was
+  # renamed to ~/.letta-frozen on 2026-11-25 and the unit kept pointing at the
+  # old location, so every fire exited 127 for nine days with the timer still
+  # `enabled` and nothing alerting. A store path cannot go missing under it.
+  # Explanations: docs/features.md.
+
+  payload = pkgs.runCommand "letta-history-search" { } ''
+    mkdir -p $out
+    cp ${./payload/letta-history-export.py} $out/letta-history-export.py
+    cp ${./payload/history-sources.json} $out/history-sources.json
+    install -m 755 ${./payload/refresh.sh} $out/refresh.sh
+  '';
+
   # `letta` is resolved at wake time from the user profile rather than pinned
   # here: letta-code is installed by a separate override and its store path
   # changes on every version bump, which would otherwise pin this unit to an
@@ -37,7 +52,7 @@ in
     ];
     serviceConfig = {
       Type = "oneshot";
-      ExecStart = "${pkgs.bash}/bin/bash %h/.letta/search/refresh.sh";
+      ExecStart = "${payload}/refresh.sh";
       Nice = 10;
     };
   };
