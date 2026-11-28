@@ -20,6 +20,10 @@ system-wide `letta`, `jq` and `bwrap`.
 
 
 
+**`juniper.nix`** runs Juniper's daily turn and puts her maintenance scripts on PATH. Her agent id
+lives in one option here, because it changed on 2026-11-28 and three hand-written paths changed
+silently with it. Delete it and her chores stop being scheduled; her conversations are unaffected.
+
 **`ollama.nix`** runs local models, as a user service started by hand. Delete it and only
 local models stop.
 

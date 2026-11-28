@@ -44,6 +44,7 @@
     ./ai/puck.nix
     ./ai/ollama.nix
     ./ai/slork-chat.nix
+    ./ai/juniper.nix
 
     ./search/letta-history-index.nix
 
