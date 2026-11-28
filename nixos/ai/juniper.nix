@@ -53,6 +53,16 @@ let
   # between turns. Guarded by name below instead of assumed present.
   searchDir = "${home}/.letta/search";
 
+  # Her refresh script runs this exporter. It is referenced as a repo file rather than
+  # a store hash on purpose: Juniper's own copy of the path was
+  # `/nix/store/4w0qv905…-letta-history-search/letta-history-export.py`, and two
+  # `*-letta-history-search` paths are live in the store right now (measured 18:40), so a
+  # hash written by hand is a countdown to "absent" with no ordering to recover the newest
+  # by -- store mtimes are all 1970. A path into this repo resolves at build time to
+  # whatever the deployed config contains, which is the same trick the `letta` wrapper
+  # below is for, but needs no lookup because the file is already pinned to this checkout.
+  historyExport = ../search/payload/letta-history-export.py;
+
   # Same reasoning as letta-history-index.nix: letta-code's store path changes on
   # every version bump, so pinning it here would freeze the unit on an old build.
   letta = pkgs.writeShellScriptBin "letta" ''
@@ -164,6 +174,7 @@ in
       # What the scripts would otherwise have to hardcode.
       JUNIPER_MEMFS = memDir;
       JUNIPER_AGENT_ID = config.household.juniper.agentId;
+      JUNIPER_HISTORY_EXPORT = "${historyExport}";
     };
     path = [
       pkgs.bash
