@@ -15,6 +15,7 @@
 {
   imports = [
     ../ai/succession-candidates.nix
+    ./letta-local.nix
     ./disko.nix
     (modulesPath + "/profiles/qemu-guest.nix")
     inputs.disko.nixosModules.disko
@@ -90,40 +91,10 @@
     };
   };
 
-  services.succession-candidates.enable = true;
-
-  # The heartbeat driver is driver.mjs in the succession repo's apparatus
-  # (Caliper's Queue Item 2), synced to /var/lib/succession/apparatus by
-  # `stage --platform ovh` and configured by a daemon config the stager
-  # generates at /var/lib/succession/driver/config.json. The unit stays
-  # quietly off (condition unmet, not failed) until that config exists.
-  systemd.tmpfiles.rules = [
-    "d /var/lib/succession/driver 0750 succession succession -"
-  ];
-
-  systemd.services.succession-driver = {
-    description = "Succession trial heartbeat driver";
-    wantedBy = [ "multi-user.target" ];
-    after = [
-      "succession-m3.service"
-      "succession-m31.service"
-      "succession-spark.service"
-      "succession-neon.service"
-    ];
-    unitConfig.ConditionPathExists = "/var/lib/succession/driver/config.json";
-    serviceConfig = {
-      Type = "simple";
-      User = "succession";
-      Group = "succession";
-      WorkingDirectory = "/var/lib/succession/driver";
-      # APPARATUS_COMMIT for the fire ledger (the box has no git checkout);
-      # the file is written by the apparatus sync in stage --platform ovh.
-      EnvironmentFile = "-/var/lib/succession/apparatus/apparatus.env";
-      ExecStart = "${pkgs.nodejs_22}/bin/node /var/lib/succession/apparatus/driver.mjs daemon --config /var/lib/succession/driver/config.json --ledger /var/lib/succession/driver/fire-log.jsonl";
-      Restart = "on-failure";
-      RestartSec = 10;
-    };
-  };
+  # The succession trial apparatus is retired (2026-11-28): the candidate App
+  # Servers and the heartbeat driver are off. The module stays imported so the
+  # switch can be flipped back; further tests use a local letta backend.
+  services.succession-candidates.enable = false;
 
   environment.systemPackages = with pkgs; [
     git
