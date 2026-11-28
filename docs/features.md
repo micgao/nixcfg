@@ -170,6 +170,11 @@ because NixOS restarts changed system units on `switch`. That interrupts any tur
 flight, so switch between scheduled fires. To restart it by hand, run
 `sudo systemctl restart letta-server`.
 
+**Michael's local backend (added 2026-11-28).** `letta-server-micgao` runs the same server
+shape under `User=micgao` on `127.0.0.1:4613`, serving his `~/.letta/lc-local-backend`
+(Juniper's seat). Its resident server holds that root's cron lease, which is what fires
+Juniper's heartbeat. Token at `~micgao/.config/letta-app-server-local/token`.
+
 Letta probes sandboxing by running `bwrap --ro-bind / / --unshare-user /bin/true`.
 NixOS has no `/bin/true`, so the probe fails and the memory subagent runs
 unsandboxed. **The tmpfiles link this doc used to describe was never actually
