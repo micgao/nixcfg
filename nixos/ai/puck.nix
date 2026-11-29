@@ -1,10 +1,10 @@
 # Puck's entry points. Puck himself runs in nixos/ai/letta.nix; this
-# file only provides ways in. The wrappers (household-letta, porch-chat)
-# are pkgs.puck-wrappers; see docs/glue-law.md.
+# file only provides ways in. household-letta (the CLI against the
+# household state) is pkgs.household-cli; see docs/glue-law.md.
 { pkgs, ... }:
 {
   environment.systemPackages = [
-    pkgs.puck-wrappers
+    pkgs.household-cli
 
     # On the system path so `letta` resolves for the services and door units.
     pkgs.letta-patched
