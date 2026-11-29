@@ -1,15 +1,16 @@
 {
   "timezone": "America/Toronto",
   "user_name": "Michael",
-  "out_dir": "~/.letta/search/history",
+  "out_dir": "/persist/letta-household/.letta/search/history",
   "letta_bin": "letta",
-  "local_backend_dir": "~/.letta/lc-local-backend",
+  "letta_home": "/persist/letta-household",
+  "local_backend_dir": "/persist/letta-household/.letta/lc-local-backend",
   "include_reasoning": false,
   "sources": [
     {
       "label": "puck",
       "name": "Puck",
-      "archive": "~/.letta/search/archive/puck-cloud-era.json",
+      "archive": "/persist/letta-household/.letta/search/archive/puck-cloud-era.json",
       "archive_agent_id": "agent-d4ca97df-9641-425a-858c-b9f32377e332",
       "conversation": "default"
     },

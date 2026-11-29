@@ -8,9 +8,9 @@ let
   system = pkgs.stdenv.hostPlatform.system;
 
   # Exports Letta conversation transcripts to per-day Markdown under
-  # ~/.letta/search/history/, then re-indexes and re-embeds them with qmd.
-  # Without this timer the QMD `history` collection silently freezes and
-  # searches return only the days it last saw.
+  # /persist/letta-household/.letta/search/history/, then re-indexes and
+  # re-embeds them with qmd. Without this timer the QMD `history` collection
+  # silently freezes and searches return only the days it last saw.
   #
   # The payload (refresh.sh + exporter + sources) lives in ./payload and is
   # realized into the store here, rather than being fetched from a home path
@@ -38,13 +38,14 @@ let
   '';
 in
 {
-  # The index runs as a micgao *user* unit, so a boot needs micgao's linger;
-  # it is set here because this is the unit that depends on it. /var/lib/systemd/linger
-  # is not in the persist list — without this line a reboot silently stops
-  # the house history index until someone runs loginctl by hand.
-  users.users.micgao.linger = true;
-
-  systemd.user.services.letta-history-index = {
+  # A system unit running as micgao, so no linger is needed (systemd sets
+  # HOME=/home/micgao for User= services). It reads the household letta state
+  # at /persist/letta-household/.letta: absolute paths in history-sources.json
+  # for the files it reads directly, and the exporter passes
+  # letta_home as HOME to the letta CLI it pages for conversations. The qmd
+  # collection registry stays in micgao's home (~/.config/qmd); its roots must
+  # name the same /persist/letta-household paths.
+  systemd.services.letta-history-index = {
     description = "Export Letta history and refresh QMD index";
     path = [
       pkgs.bash
@@ -55,12 +56,13 @@ in
     ];
     serviceConfig = {
       Type = "oneshot";
+      User = "micgao";
       ExecStart = "${payload}/refresh.sh";
       Nice = 10;
     };
   };
 
-  systemd.user.timers.letta-history-index = {
+  systemd.timers.letta-history-index = {
     wantedBy = [ "timers.target" ];
     timerConfig = {
       OnBootSec = "5min";

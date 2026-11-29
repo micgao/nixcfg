@@ -195,12 +195,18 @@ class Renderer:
         return None
 
 
-def run_letta(letta_bin: str, backend: str | None, args: list[str]) -> list:
+def run_letta(letta_bin: str, backend: str | None, args: list[str],
+              home: Path | None = None) -> list:
     cmd = [letta_bin]
     if backend:
         cmd += ["--backend", backend]
     cmd += args
     env = dict(os.environ, DISABLE_AUTOUPDATER="1")
+    if home:
+        # The CLI finds its local-backend state under $HOME/.letta; the
+        # household state lives at /persist/letta-household, which is not
+        # the service user's home.
+        env["HOME"] = str(home)
     proc = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=600)
     if proc.returncode != 0:
         raise RuntimeError(f"{' '.join(cmd)} failed: {proc.stderr.strip()[:500]}")
@@ -211,7 +217,8 @@ def run_letta(letta_bin: str, backend: str | None, args: list[str]) -> list:
     return json.loads(out[start:])
 
 
-def fetch_conversation(letta_bin, backend, agent_id, conversation_id) -> list:
+def fetch_conversation(letta_bin, backend, agent_id, conversation_id,
+                       home: Path | None = None) -> list:
     messages: list = []
     after = None
     seen: set = set()
@@ -220,7 +227,7 @@ def fetch_conversation(letta_bin, backend, agent_id, conversation_id) -> list:
                 conversation_id, "--order", "asc", "--limit", str(PAGE_SIZE)]
         if after:
             args += ["--after", after]
-        page = run_letta(letta_bin, backend, args)
+        page = run_letta(letta_bin, backend, args, home=home)
         fresh = [m for m in page if isinstance(m, dict) and m.get("id") not in seen]
         for m in fresh:
             seen.add(m.get("id"))
@@ -324,6 +331,7 @@ def main() -> int:
     tz_name = config.get("timezone", "UTC")
     tz = ZoneInfo(tz_name) if ZoneInfo else timezone.utc
     letta_bin = config.get("letta_bin", "letta")
+    letta_home = expand(config.get("letta_home", "")) or None
     storage_dir = expand(os.environ.get("LETTA_LOCAL_BACKEND_DIR") or config.get(
         "local_backend_dir", "~/.letta/lc-local-backend"))
     user_name = config.get("user_name", "User")
@@ -356,7 +364,8 @@ def main() -> int:
                     conversations = ["default"]
                 w, paths = 0, []
                 for conv in conversations:
-                    messages = fetch_conversation(letta_bin, backend, agent_id, conv)
+                    messages = fetch_conversation(letta_bin, backend, agent_id,
+                                                  conv, home=letta_home)
                     cw, cp = export_messages(messages, source_cfg=source_cfg, renderer=renderer,
                                              out_dir=out_dir, conversation=conv, source=f"letta-{backend}")
                     w += cw
