@@ -1,6 +1,7 @@
 {
   inputs,
   pkgs,
+  config,
   ...
 }:
 let
@@ -41,6 +42,13 @@ let
   '';
 in
 {
+  # The index runs as a micgao *user* unit, so a boot needs micgao's linger.
+  # Was set by juniper.nix until her module retired (2026-11-29); it lives here
+  # now because this is the unit that depends on it. /var/lib/systemd/linger
+  # is not in the persist list — without this line a reboot silently stops
+  # the house history index until someone runs loginctl by hand.
+  users.users.micgao.linger = true;
+
   systemd.user.services.letta-history-index = {
     description = "Export Letta history and refresh QMD index";
     path = [
