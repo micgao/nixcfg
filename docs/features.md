@@ -175,6 +175,13 @@ shape under `User=micgao` on `127.0.0.1:4613`, serving his `~/.letta/lc-local-ba
 (Juniper's seat). Its resident server holds that root's cron lease, which is what fires
 Juniper's heartbeat. Token at `~micgao/.config/letta-app-server-local/token`.
 
+**Household server under micgao (prepared 2026-11-28, off).** `letta-household.nix`
+can replace `letta-server` and `puck-listener` with `letta-server-household`: the same
+port 4610, but run as micgao with its own `HOME`, so it cannot share Juniper's `~/.letta`.
+The door and porch read the server's url, unit and token from `household.appServer`, so
+one flag moves them all. The cutover, why the data is copied rather than moved, and
+rollback are in [MIGRATION.md](../MIGRATION.md).
+
 Letta probes sandboxing by running `bwrap --ro-bind / / --unshare-user /bin/true`.
 NixOS has no `/bin/true`, so the probe fails and the memory subagent runs
 unsandboxed. **The tmpfiles link this doc used to describe was never actually

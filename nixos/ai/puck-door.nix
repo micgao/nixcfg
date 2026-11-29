@@ -6,8 +6,9 @@ let
   puckHome = config.users.users.puck.home;
   doorDir = "${puckHome}/puck-door";
 
-  # Must match the port pinned in letta.nix.
-  appServerUrl = "ws://127.0.0.1:4610/ws";
+  # Which server, and as whom, is decided in letta-household.nix.
+  appServer = config.household.appServer;
+  appServerUrl = "${appServer.url}/ws";
 
   mkDoorJob =
     { script, description }:
@@ -16,17 +17,17 @@ let
       # Requisite, not Wants: a fire must fail rather than start a server that was stopped
       # on purpose. The refusal shows only in the journal. After= covers boot ordering, and
       # the door retries its connect because "active" is not yet listening.
-      after = [ "letta-server.service" ];
-      requisite = [ "letta-server.service" ];
+      after = [ "${appServer.unit}.service" ];
+      requisite = [ "${appServer.unit}.service" ];
       # Skip the job until the door is checked out.
       unitConfig.ConditionPathExists = "${doorDir}/${script}";
       environment = {
         HOME = puckHome;
         # Unused by the door; kept because its spec asks for it.
-        LETTA_LOCAL_BACKEND_DIR = "${puckHome}/.letta/lc-local-backend";
+        LETTA_LOCAL_BACKEND_DIR = "${appServer.home}/.letta/lc-local-backend";
         PUCK_URL = appServerUrl;
-        # Named so a missing token fails the fire instead of dropping auth. Made by letta.nix.
-        PUCK_TOKEN_FILE = "${puckHome}/.config/letta-app-server/token";
+        # Named so a missing token fails the fire instead of dropping auth.
+        PUCK_TOKEN_FILE = appServer.tokenFile;
         # A store path, independent of the system profile.
         PUCK_FLOCK = "${pkgs.util-linux}/bin/flock";
       };

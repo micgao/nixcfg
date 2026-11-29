@@ -59,6 +59,15 @@ let
   '';
 in
 {
+  # Imported here, not from configuration.nix, so the household cutover is one
+  # flag beside the units it replaces. See MIGRATION.md. slork-door.nix rides
+  # the same chain because configuration.nix is micgao-owned; move it there if
+  # the door ever stops being household plumbing.
+  imports = [
+    ./letta-household.nix
+    ./slork-door.nix
+  ];
+
   systemd.services.letta-server = {
     description = "Letta Code listener (letta server)";
     wantedBy = [ "multi-user.target" ];
@@ -86,14 +95,11 @@ in
       # The port is fixed so puck-door can find the server. The token is required even on
       # loopback, which every local process and the sandbox share. Read once at start.
       ExecStartPre = "${appServerToken}";
-      ExecStart = "${lib.getExe package} server --backend local --listen ws://127.0.0.1:4610 --ws-auth capability-token --ws-token-file ${appServerTokenFile}";
+      ExecStart = "${lib.getExe package} server --backend local --listen ${config.household.appServer.url} --ws-auth capability-token --ws-token-file ${appServerTokenFile}";
       Restart = "always";
       RestartSec = 10;
     };
   };
-
-  # Rootless podman needs /run/user/<uid>; `loginctl enable-linger` state is wiped at boot.
-  users.users.puck.linger = true;
 
   # Replaces puck's ~/.gitconfig for the server; /etc/gitconfig still applies.
   systemd.services.letta-server.environment.GIT_CONFIG_GLOBAL = toString puckGitConfig;
