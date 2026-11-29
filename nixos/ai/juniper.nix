@@ -175,6 +175,16 @@ in
       JUNIPER_MEMFS = memDir;
       JUNIPER_AGENT_ID = config.household.juniper.agentId;
       JUNIPER_HISTORY_EXPORT = "${historyExport}";
+      # Which key answers for this repo when no agent is reachable. Measured
+      # 2026-11-28 19:2x EST: `id_ed25519` maps to the account `micgao` but is
+      # passphrase-protected, so it cannot sign headless (`env -i ... ssh -v` offers
+      # it and GitHub answers `Permission denied (publickey)`); `id_juniper` is a
+      # repo-scoped deploy key -- `ssh -T` reports `Hi micgao/juniper!` -- and has no
+      # passphrase. There is no ~/.ssh/config, and ssh's default identity list does not
+      # include id_juniper, so without this line the unit depends on whichever agent
+      # socket happens to be inherited. Verification only reads, so a read-only deploy
+      # key is enough here; pushes still happen from an attached session, under his key.
+      GIT_SSH_COMMAND = "ssh -i ${home}/.ssh/id_juniper -o IdentitiesOnly=yes -o BatchMode=yes";
     };
     path = [
       pkgs.bash
@@ -185,6 +195,17 @@ in
       pkgs.findutils
       pkgs.git
       pkgs.openssh
+      # memory-verify.sh parses its push log with awk and its remote lines with sed and
+      # grep. Declaring a `path` above *replaces* PATH rather than extending the system
+      # profile, so a tool the script happens to use and this list does not name fails as
+      # `command not found` inside a command substitution: at 19:01:57 the missing awk
+      # emptied `remote_sha`, and the script then re-probed successfully and reported
+      # "reachable, but has no refs/heads/main" -- a false LAG about my replication,
+      # caused by an absent binary. An inventory of the three scripts' external calls is
+      # what this list is for; keep it in step with them.
+      pkgs.gawk
+      pkgs.gnused
+      pkgs.gnugrep
       pkgs.nodejs
       pkgs.python3
       letta
@@ -225,6 +246,11 @@ in
       # passed in rather than remembered inside the script. Renaming a unit should not
       # silently turn the letter into an empty one.
       JUNIPER_ALERT_UNIT = "juniper-chores.service";
+      # The script defaults to the USER journal. juniper-chores is a system unit, so
+      # without this the letter quotes `-- No entries --` and reads like a job that never
+      # ran, which is the failure this file already documented once. Measured 19:01:58:
+      # the system journal holds the whole cause; the user journal holds nothing.
+      JUNIPER_ALERT_SCOPE = "system";
       # A system unit running as micgao is not inside his manager: without these,
       # `journalctl --user` in the alert finds no user bus and the letter arrives
       # with no cause. Linger keeps the manager up (set below).
