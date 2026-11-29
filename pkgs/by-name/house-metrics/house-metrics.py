@@ -3,8 +3,8 @@
 Usage: house-metrics [OUTPUT]  (default /var/lib/house/state.json)
 
 Deliberately dumb: gather facts, write JSON, exit. Everything
-interesting (what the facts mean) happens on the desktop. Replaces
-the writeShellApplication in nixos/pi/configuration.nix.
+interesting (what the facts mean) happens on the desktop. Written
+for the Pi's retired NixOS config; kept as a standalone tool.
 """
 
 import json

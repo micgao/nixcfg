@@ -6,12 +6,11 @@ Open work only; completed decisions belong in the relevant operational doc.
 
 ### Convert the rest of the shell glue
 
-[glue-law.md](glue-law.md) bans shell in Nix; `one-way-glass` is the only
-unit converted so far. Still carrying shell strings (2026-11-26):
-`nixos/ai/puck.nix`, `nixos/ai/letta.nix`, `nixos/pi/configuration.nix`,
-`nixos/pi/forgejo.nix`, `nixos/search/letta-history-index.nix`,
-`nixos/storage/backup.nix`, `nixos/storage/ephemeral-root.nix` (`wipe-root`
-runs in the initrd, so it needs Python there or a different answer).
+Mostly done 2026-11-29: the wrappers, token minters, rustic-backup and
+house-metrics are Python under `pkgs/by-name/` now (see
+[glue-law.md](glue-law.md)). The one remainder is
+`nixos/storage/ephemeral-root.nix`'s `wipe-root`, which runs in the
+initrd, so it needs Python there or a different answer.
 ### Muse gadget
 
 `nixos/ai/musegadget.nix` and `pkgs/by-name/musegadget/` (see

@@ -3,9 +3,9 @@
 XDDD, the desktop: no Home Manager. `/home` holds user state; `/` is wiped at boot.
 Read [storage.md](storage.md) before changing disks or persistence.
 
-The flake defines two more hosts, neither imported by XDDD: `pi`
-(aarch64, `nixos/pi/`) and `vps-beauharnois` (draft, not yet installed,
-`nixos/vps-beauharnois/`).
+The flake defines one more host, not imported by XDDD:
+`vps-beauharnois` (draft, not yet installed, `nixos/vps-beauharnois/`).
+The Pi runs PiOS, not NixOS; its old config was deleted 2026-11-29.
 
 ## Where things go
 
