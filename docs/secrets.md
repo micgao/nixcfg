@@ -1,8 +1,12 @@
 # Secrets
 
 [sops-nix](https://github.com/Mic92/sops-nix), configured in
-`nixos/system/secrets.nix`. Secrets are committed encrypted in `secrets/secrets.yaml`
-and decrypted at boot into `/run` (tmpfs).
+`nixos/system/secrets.nix`. Secrets are committed encrypted under `secrets/` and decrypted at boot
+into `/run` (tmpfs). `secrets/secrets.yaml` holds the shared secrets
+(password hashes, `rustic/env`); per-service files sit beside it —
+`secrets/slork-chat.yaml`, `secrets/slork-door.yaml` and
+`secrets/letta-household.yaml` — each declared in the module that uses it.
+The `.sops.yaml` creation rule covers every `secrets/*.yaml` file.
 
 ## Keys
 
@@ -38,8 +42,10 @@ Put both public keys in `.sops.yaml`. Password hashes come from `mkpasswd`.
 
 ```sh
 sops secrets/secrets.yaml                # edit (needs the personal key)
-sops updatekeys secrets/secrets.yaml     # after changing recipients
+sops updatekeys secrets/<file>.yaml      # after changing recipients, per file
 ```
 
-A new secret is a key in the YAML plus `sops.secrets."<path>"` in
-`nixos/system/secrets.nix`; its file is `config.sops.secrets."<path>".path`.
+A new secret is a key in the YAML plus a `sops.secrets."<path>"`
+declaration — in `nixos/system/secrets.nix` for shared secrets, or in the
+module that owns a per-service file; its file is
+`config.sops.secrets."<path>".path`.

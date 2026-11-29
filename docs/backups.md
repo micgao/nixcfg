@@ -38,14 +38,15 @@ Ollama models (can be downloaded again). Any directory holding `CACHEDIR.TAG`
 or `.nobackup` is skipped too, which is the easy way to exclude something
 else. btrbk snapshots include everything, since they are on the same disk.
 
-## Turning on rustic
+## Setting up rustic (done on XDDD)
 
 The two `stat failed NotFound … path=config` warnings on `rustic init` are
 normal: it is checking that no repository exists yet.
 
-`offsite` in `backup.nix` stays `false` on a system without the secret,
-because a key missing from `secrets.yaml` makes sops-nix fail every secret,
-password hashes included.
+On XDDD this is done: `offsite = true` in `backup.nix`. The steps below are
+the setup as performed, kept for a rebuild or a new machine. Leave `offsite`
+`false` on a system without the secret, because a key missing from
+`secrets.yaml` makes sops-nix fail every secret, password hashes included.
 
 The repository is a Backblaze B2 bucket, reached through B2's S3 endpoint.
 The native B2 backend (`opendal:b2`) sends uploads to many `pod-…` hosts, and
@@ -76,7 +77,7 @@ The native B2 backend (`opendal:b2`) sends uploads to many `pod-…` hosts, and
    repository can't be read, and the copy in sops needs the machine key,
    which is itself only in `/persist`. Letters and digits only, because
    systemd and the shell in step 4 would read quotes or `$` differently.
-3. Set `offsite = true`, then `nixos-rebuild switch`.
+3. Make sure `offsite = true` in `backup.nix`, then `nixos-rebuild switch`.
 4. Create the repository once: `sudo sh -c 'set -a; . /run/secrets/rustic/env; rustic init'`.
 5. Run a backup now: `sudo systemctl start rustic-backup`, and follow it with
    `journalctl -fu rustic-backup`.

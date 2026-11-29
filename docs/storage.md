@@ -80,10 +80,10 @@ group of the tree and of `repos/`. Three things make a new file writable by both
 Git is configured through an `includeIf` on the path, so no repository's own config
 needs editing. `git config` shows the value only from inside such a repository.
 
-`link/` and `mailbox/` stay in group `users` because `muse` writes there.
-The rules touch those directories only, never recursively: recursion would widen
-private files, and rewriting every inode in the tree delays boot. Content created
-before this needs a one-time repair, which must skip muse's repositories.
+`link/` is declared separately in `ephemeral-root.nix` (puck:users, `2775`);
+see the persist table above. The rules touch those directories only, never
+recursively: recursion would widen private files, and rewriting every inode
+in the tree delays boot. Content created before this needs a one-time repair.
 
 The initrd persist entries and the tmpfiles rules set the same ownership. The
 first runs at boot and the second at `switch`, so both must agree.
@@ -95,11 +95,15 @@ first runs at boot and the second at `switch`, so both must agree.
 | `/var/log` | logs and the journal |
 | `/var/lib/tailscale` | node identity, avoiding reauthentication after reboot |
 | `/var/lib/systemd/timers` | last-trigger stamps; without them `Persistent=true` timers (puck-heartbeat, puck-letters, btrbk, fstrim) never catch up a slot missed while the machine was off |
-| `/persist/puck` (`0700`, puck:users, `bind = false`) | puck's home itself, declared so the directory is created under /persist with his owner and mode ([below](#pucks-home)) |
+| `/puck` (`0700`, puck:users, `bind = false`, stored at `/persist/puck`) | puck's home itself, declared so the directory is created under /persist with his owner and mode ([below](#pucks-home)) |
 | `/var/lib/slork-chat` (`0700`, micgao) | Slork chat state and thread registry |
 | `/root` (`0700`) | root's home |
-| `/persist/userborn` (`bind = false`) | userborn's `passwd`, `group`, `shadow`, `subuid`, `subgid` (`passwordFilesLocation`), keeping uid/gid allocation stable |
-| `/persist/sops-nix` (`0700`, `bind = false`) | the sops machine key ([secrets.md](secrets.md)) |
+| `/userborn` (`bind = false`, stored at `/persist/userborn`) | userborn's `passwd`, `group`, `shadow`, `subuid`, `subgid` (`passwordFilesLocation`), keeping uid/gid allocation stable |
+| `/sops-nix` (`0700`, `bind = false`, stored at `/persist/sops-nix`) | the sops machine key ([secrets.md](secrets.md)) |
+| `/var/lib/musegadget` (`0700`) | Muse gadget state: identity, pairing and SDK token ([musegadget.md](musegadget.md)) |
+| `/srv/goodfellow` (`2775`, micgao:goodfellow) | the shared tree's root ([below](#shared-tree)) |
+| `/srv/goodfellow/link` (`2775`, puck:users) | Puck <-> Muse exchange |
+| `/srv/goodfellow/repos` (`2775`, micgao:goodfellow) | shared repositories |
 | `/etc/machine-id` (file, `0444`) | a stable machine id |
 
 ## Puck's home
@@ -112,72 +116,10 @@ runtime points straight at the storage. The address is the backing address
 rather than the canonical `/var/lib` one the rest of the house uses —
 Michael's choice, for one less moving part.
 
-`createHome` is off: the cutover copy below creates the directory with the old
-home's exact owner, mode and ACLs, and nothing in stage 2 should conjure an
-empty home before that copy exists. No entry re-asserts the mode at boot,
-either: the mode and any ACLs (micgao's read access) are whatever the copy
-carried, and stay as they are set.
-
-### Moving it from `/home/puck`
-
-A one-time cutover, run by hand. The old `/home/puck` stays as the fallback, so
-nothing below deletes it.
-
-1. While Puck still runs, make the first copy, which is the slow one:
-
-   ```sh
-   sudo rsync -aHAXS --numeric-ids /home/puck/ /persist/puck/
-   ```
-
-   `-A` keeps the ACLs and `--numeric-ids` keeps puck's uid and group ids.
-2. Stop everything that writes the home: the door timers and their jobs, the two
-   Letta units, and puck's user manager, which holds its user units and timers.
-
-   ```sh
-   sudo systemctl stop puck-heartbeat.timer puck-letters.timer
-   sudo systemctl stop puck-heartbeat.service puck-letters.service \
-     puck-listener.service letta-server.service user@1001.service
-   pgrep -u puck -a          # must print nothing; end any puck-shell or sudo -u puck
-   ```
-
-3. Copy what changed since step 1, and check that nothing differs:
-
-   ```sh
-   sudo rsync -aHAXS --numeric-ids --delete /home/puck/ /persist/puck/
-   sudo rsync -aHAXSn --numeric-ids --delete -i /home/puck/ /persist/puck/   # no output
-   date -Is                  # note it: the cutover time for the check in step 6
-   ```
-
-4. In the copy, fix absolute `/home/puck` paths in what runs: puck's user units and
-   their `default.target.wants`/`timers.target.wants` symlinks, the scripts in `bin/`
-   and `.local/bin/`, env files and config under `.config/`, `.letta/settings*.json`,
-   and the nix profile symlink in `.local/state/nix/`. Leave transcripts, memory and
-   logs alone; they are history. Nothing breaks if a path is missed, because the old
-   home is still there. That is the danger: the unit reads and writes the stale
-   copy without failing.
-
-   ```sh
-   sudo grep -rlI /home/puck /persist/puck/{bin,.local/bin,.config,.ssh} \
-     /persist/puck/.letta/settings.json /persist/puck/.letta/settings.local.json
-   sudo find /persist/puck -xdev -type l -lname '/home/puck/*'
-   ```
-
-5. `sudo nixos-rebuild boot --flake .`, then reboot.
-6. Check:
-
-   ```sh
-   getent passwd puck                              # home is /persist/puck
-   findmnt -T /persist/puck                # covered by the /persist mount
-   systemctl status letta-server puck-listener
-   systemctl list-timers 'puck-*'
-   sudo systemctl --user -M puck@ --failed          # puck's user units
-   sudo find /home/puck -xdev -newermt '<time from step 3>' | head   # anything still writing the old home
-   ```
-
-The last check should print nothing, even after a day of timers. It catches only
-writers: something that still reads the old home leaves no trace, which is why
-step 4 matters. Until the check stays empty, leave `/home/puck` alone. To roll back, boot the previous generation; it uses
-`/home/puck`, which lacks anything Puck wrote after the cutover.
+`createHome` is off in `users.nix`: the persist entry above creates the
+directory under `/persist`, and nothing in stage 2 should conjure an empty
+home. No entry re-asserts the mode at boot, either: the mode and any ACLs
+(micgao's read access) stay as they are set.
 
 ## Boot and shutdown ordering
 

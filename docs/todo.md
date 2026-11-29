@@ -15,7 +15,7 @@ runs in the initrd, so it needs Python there or a different answer).
 ### Muse gadget
 
 `nixos/ai/musegadget.nix` and `pkgs/by-name/musegadget/` (see
-[docs/musegadget.md](musegadget.md)) turn the desktop into a Muse gadget.
+[musegadget.md](musegadget.md)) turn the desktop into a Muse gadget.
 Open, in order:
 
 1. Build it on the desktop — this was drafted without a Nix toolchain to
@@ -37,7 +37,7 @@ Open, in order:
 
 ### Nix memory growth while substituting
 
-Likely cause of the desktop freezes ([features.md](features.md#memory)).
+Likely cause of the desktop freezes.
 An empty-store substitution repro reached 7.3 GB RSS after ~4,600 paths in
 ~10 minutes; logs are in `~/crashlog/`. Temperatures and Wi-Fi stayed normal.
 Next:
@@ -70,13 +70,6 @@ Left in place as the fallback after the move to `/persist/puck`
 empty for a while. Puck's hand-placed scripts in `~/bin` and `~/.local/bin`, and
 the user units that run them, are still imperative; packaging or retiring them is
 a separate decision.
-
-### Close XDDD's Tailscale SSH door to micgao on the Pi
-
-The tailnet policy lets `tag:nixos-desktop`, meaning every account on XDDD, log in to the
-Pi as micgao (who has root) without a key. Puck's lanes have moved to the Pi's `puck` account.
-The door stays open until Michael changes the tailnet or the Pi's Tailscale SSH setting
-([id-migration-report-2026-11-26.md](id-migration-report-2026-11-26.md#what-remains-for-michael)).
 
 ## Ideas
 

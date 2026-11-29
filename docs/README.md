@@ -1,7 +1,11 @@
 # XDDD NixOS config
 
-One desktop, no Home Manager. `/home` holds user state; `/` is wiped at boot.
+XDDD, the desktop: no Home Manager. `/home` holds user state; `/` is wiped at boot.
 Read [storage.md](storage.md) before changing disks or persistence.
+
+The flake defines two more hosts, neither imported by XDDD: `pi`
+(aarch64, `nixos/pi/`) and `vps-beauharnois` (draft, not yet installed,
+`nixos/vps-beauharnois/`).
 
 ## Where things go
 
@@ -14,7 +18,8 @@ Read [storage.md](storage.md) before changing disks or persistence.
 | `nixos/storage/` | Disk layout, root wiping, persistence entries, backups and trim |
 | `nixos/desktop/` | Session, fonts, portals, graphical programs, gaming and VMs |
 | `nixos/audio/` | PipeWire and music services |
-| `nixos/ai/` | Puck (Letta server, timers, sandbox) and Ollama; see its README |
+| `nixos/ai/` | Household agents: Puck/Letta (server, timers, sandbox), slork-chat, Muse gadget, Ollama |
+| `nixos/search/` | Letta history index |
 | `nixos/modules/` | Reusable option definitions, not host settings |
 | `pkgs/by-name/<name>/` | Local packages, automatically exposed by the overlay and flake |
 
@@ -43,6 +48,5 @@ Repository rules are in [AGENTS.md](../AGENTS.md).
 - [Backups](backups.md): off-site setup and restore
 - [Secrets](secrets.md): keys and recovery
 - [Install](install.md): reinstalling or moving hardware
-- [Features](features.md): service usage and local workarounds
 - [Glue law](glue-law.md): no shell in Nix; glue is Python under `pkgs/by-name`
 - [TODO](todo.md): unfinished work
