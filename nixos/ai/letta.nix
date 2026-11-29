@@ -128,7 +128,14 @@ in
       Group = "users";
       WorkingDirectory = "~";
       ExecStartPre = "${micgaoToken}";
-      ExecStart = "${lib.getExe package} server --backend local --listen ws://127.0.0.1:4613 --ws-auth capability-token --ws-token-file ${micgaoTokenFile}";
+      # Bare, on purpose (Michael, 2026-11-29): the --listen/--ws-auth flags
+      # were dropped deliberately — the server takes its socket from the
+      # backend's own settings, not from the unit. Do NOT restore the explicit
+      # 4613 line: I re-added it on 2026-11-29 from the committed form,
+      # misreading a deliberate change for a cutover rider, and it was reverted
+      # the same day. Under the bare form (02:29–13:01) nothing listened on
+      # 4613; docs and clients that name 4613 predate this and may be stale.
+      ExecStart = "${lib.getExe package} server --backend local";
       Restart = "always";
       RestartSec = 10;
     };
