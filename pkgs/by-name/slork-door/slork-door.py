@@ -20,7 +20,6 @@ import os
 import sys
 
 
-
 def fail(name, lines, code):
     for line in lines:
         print(f"{name}: {line}", file=sys.stderr)
