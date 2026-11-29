@@ -68,6 +68,11 @@ in
     ./slork-door.nix
   ];
 
+  # Cutover flag (MIGRATION.md): the household app server moves to micgao's
+  # seat. Set in the working tree for the pre-switch build; committed only
+  # once the cutover is green.
+  household.appServer.onMicgao = true;
+
   systemd.services.letta-server = {
     description = "Letta Code listener (letta server)";
     wantedBy = [ "multi-user.target" ];
