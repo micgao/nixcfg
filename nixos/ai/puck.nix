@@ -1,6 +1,5 @@
-# Puck's tool sandbox and the three entry-point wrappers. Puck himself runs in
-# nixos/ai/letta.nix; this file only provides ways in. Reasoning:
-# docs/puck-container.md and SIMPLIFY-NOTES.md.
+# Puck's tool sandbox and the entry-point wrappers. Puck himself runs in
+# nixos/ai/letta.nix; this file only provides ways in.
 #
 # No podman, no image, no CDI: the sandbox is a bubblewrap namespace over the
 # host's own store. Same uid inside as outside (what --userns=keep-id gave), the
@@ -34,9 +33,8 @@ let
     ];
   };
 
-  # Every wrapper re-execs itself as puck. Why each line is shaped this way
-  # (guard by name, store path not $0, cd / before sudo) is in
-  # SIMPLIFY-NOTES.md and the git history of puck.nix; it is written once here.
+  # Every wrapper re-execs itself as puck (guard by name, store path not
+  # $0, cd / before sudo).
   asPuck =
     name: body:
     pkgs.writeShellScriptBin name ''
@@ -58,16 +56,16 @@ in
     pkgs.letta-patched
 
     # Tools puck's own scripts exec by bare name must be here, not in a user
-    # profile (the 2026-11-10 jq/statusline failure).
+    # profile.
     pkgs.jq
 
-    # Present for general use; does NOT fix letta's /bin/true sandbox probe
-    # (docs/features.md#letta). Now also the puck-shell runtime.
+    # Present for general use; does NOT fix letta's /bin/true sandbox probe.
+    # Now also the puck-shell runtime.
     pkgs.bubblewrap
 
     # A shell with tools, ~/.letta read-only, the mailbox clone read-write, and
     # the rest of /home (including ~/.config/letta-app-server/token and ~/.ssh)
-    # absent. Host network, as before; see "Open" in docs/puck-container.md.
+    # absent. Host network, as before.
     # /etc's resolv.conf, passwd and group are symlinks into /run and /persist
     # on this host, so those three targets are bound individually.
     (asPuck "puck-shell" ''

@@ -1,7 +1,5 @@
 # The household App Server (Puck's agent, Slork's room, porch, relay, door),
-# moved from User=puck to micgao's seat. Prepared, OFF by default: with
-# `household.appServer.onMicgao = false` the system is unchanged. Cutover,
-# tradeoffs and rollback: MIGRATION.md.
+# running under User=micgao.
 #
 # Consumers (puck-door.nix, puck-client.nix) read url/unit/tokenFile from
 # household.appServer, so one flag moves all of them together.
@@ -20,12 +18,12 @@ let
   # wrappers, the Pi relay's tunnel) needs a new URL.
   port = 4610;
 
-  # Not micgao's ~/.letta: that is Juniper's live backend (letta-server-micgao).
+  # Not micgao's ~/.letta: that is a different backend's state.
   dataHome = "/persist/letta-household";
 in
 {
   options.household.appServer = {
-    onMicgao = lib.mkEnableOption "the household App Server under User=micgao (see MIGRATION.md)";
+    onMicgao = lib.mkEnableOption "the household App Server under User=micgao";
 
     unit = lib.mkOption {
       type = lib.types.str;
@@ -62,8 +60,8 @@ in
   };
 
   config = lib.mkIf cfg.onMicgao {
-    # The old pair. Both act on puck's ~/.letta, which after cutover is the
-    # frozen rollback copy; either running would fork the state.
+    # The old pair. Both act on puck's ~/.letta, which is now the frozen
+    # rollback copy; either running would fork the state.
     systemd.services.letta-server.enable = false;
     systemd.services.puck-listener.enable = false;
 
@@ -96,7 +94,7 @@ in
         pkgs.git
         pkgs.openssh
       ];
-      # Refuses to start on an empty dir: the data copy is a manual cutover step.
+      # Refuses to start on an empty dir: the state must be copied in by hand first.
       unitConfig.ConditionPathExists = "${dataHome}/.letta/settings.json";
       environment = {
         HOME = dataHome;

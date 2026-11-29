@@ -1,69 +1,31 @@
-# Slork's door: the client Puck, Nova and a human at a terminal use to reach her room.
+# Slork's door: the client Puck and a human at a terminal use to reach her room.
 #
-# Modelled on ./juniper.nix (an option for the one id that moves, thin
-# writeShellScriptBin wrappers, PATH-visible names). Wiring only: the client body
-# stays in /srv/goodfellow/slork-door, which this file names and does not copy.
+# Wiring only: the client body stays in /srv/goodfellow/slork-door, which this
+# file names and does not copy. The body is not a Nix path: that directory is
+# outside this flake, pure evaluation refuses absolute paths outside it, and
+# talk.mjs imports its SDK by absolute /srv/... paths, so a store copy would
+# still depend on that directory. The wrappers name the live files as strings
+# and fail by name if they are missing. They run `node talk.mjs`, so node's
+# store path is computed by Nix, never pasted into a shebang.
 #
-# ## Why this file exists
-#
-# Until 2026-11-28 the door was hand-written files, and the copies drifted apart:
-#
-# 1. Three trees, no owner. `/persist/puck/slork-door` (desktop),
-#    `/var/lib/slork/household-relay/agents` (Pi) and `/srv/goodfellow/slork-door`
-#    (shared) each held a `talk.mjs`, and nothing said which one a caller ran.
-#    The desktop copy still carries `talk.mjs.bak-20261128-narrow`.
-# 2. Hand-pinned shebangs. Each `talk.mjs` starts with
-#    `#!/nix/store/3kfmdqn711fq…-nodejs-24.22.2/bin/node`. That path still exists
-#    today (checked 2026-11-28) and is a GC or a nodejs bump from gone, at which
-#    point `./talk.mjs` fails as "no such file" for a door that looks fine. A hash
-#    written by hand is a countdown to absent. The wrapper below runs
-#    `node talk.mjs`, so the shebang is never read and node's store path is
-#    computed by Nix at build time instead of pasted.
-# 3. Her policy lived in a comment. From 2026-11-09 to 2026-11-28 her turns
-#    went through the Pi-era narrow canUseTool: read-only tools plus one narrow
-#    exception, git add/commit on her own memory dir (isMemoryCommit.mjs). Its
-#    first version banned every shell metacharacter, so none of her real commits
-#    got through, and the refusal said "read-only" when the actual cause was the
-#    shape test. On 2026-11-28 ~22:00 EST Michael widened it to blanket allow
-#    (`canUseTool: () => ({ behavior: "allow" })`) in both files. The only record
-#    of that change of hands is comments in two scripts outside any repo.
-# 4. Her room id is spelled three times in the scripts: the `SLORK_AGENT`
-#    default in each, and the memory dir in talk.mjs. Every room move so far has
-#    meant hunting for all of them.
-#
-# Not fixed here, and why the body is not a Nix path: `/srv/goodfellow/slork-door`
-# is outside this flake, and pure evaluation refuses absolute paths outside it, so
-# `historyExport`'s repo-path trick (./juniper.nix) does not apply until the
-# scripts move into this repo. Copying them into the store would not help either:
-# `talk.mjs` imports its SDK and isMemoryCommit.mjs by absolute `/srv/...` paths,
-# so a store copy would still depend on that directory. The wrappers name the
-# live files as strings and fail by name if they are missing. Moving the body into
-# the repo is follow-up work.
-#
-# ## slork-chat: the porch session, for micgao
-#
-# Michael, 2026-11-28: "I'm the one person this needs to work for." The door
-# token used to sit only in puck's home (`group::---`), so micgao could not open
-# her room without sudo. It is now the sops secret `slork-door/token`, owned by
-# micgao and readable by goodfellow, and both wrappers default to it.
+# The door token is the sops secret `slork-door/token`, owned by micgao and
+# readable by goodfellow; both wrappers default to it.
 #
 # - The secret is a copy. letta.nix generates the 4610 server's token once, in
 #   puck's home, and never rotates it. If that file is deleted and regenerated,
-#   this copy goes stale and both commands fail with an auth error: re-encrypt it
-#   (`sops secrets/slork-door.yaml`). The token opens Puck's whole server, not
-#   only her room.
+#   this copy goes stale and both commands fail with an auth error: re-encrypt
+#   it (`sops secrets/slork-door.yaml`). The token opens Puck's whole server,
+#   not only her room.
 # - `slork-chat` was already on PATH from ./slork-chat.nix, aimed at her old Pi
-#   room through the 4611 tunnel. system-path sets `ignoreCollisions`, so two
-#   `bin/slork-chat` would resolve by list order with only a build warning. The
-#   one here is `hiPrio` so her desktop room wins deterministically. The Pi-room
-#   wrapper is shadowed, not removed, until ./slork-chat.nix is retired.
-# - porch-chat reads process env before its env file, so the wrapper sets every
-#   key and points `PORCH_CHAT_ENV_FILE` at /dev/null. Otherwise
-#   ~/.config/puck-chat/env could point her session at Puck. The registry is set
-#   too, because porch-chat's fallback seeds it from Puck Chat's ids.
+#   room through the 4611 tunnel. The one here is `hiPrio` so her desktop room
+#   wins deterministically; the Pi-room wrapper is shadowed, not removed,
+#   until ./slork-chat.nix is retired.
+# - porch-chat reads process env before its env file, so the wrapper sets
+#   every key and points `PORCH_CHAT_ENV_FILE` at /dev/null. Otherwise
+#   ~/.config/puck-chat/env could point her session at Puck. The registry is
+#   set too, because porch-chat's fallback seeds it from Puck Chat's ids.
 # - The binary is the porch flake's `porch-chat-static` output, not the
-#   `result-static` symlink in that checkout: the symlink is a GC root from
-#   2026-11-22 that nothing updates.
+#   `result-static` symlink in that checkout, which nothing updates.
 {
   config,
   lib,
@@ -144,7 +106,7 @@ in
       type = lib.types.str;
       default = "agent-local-cb8ef97c-5104-4df5-a9cf-f3803d248c0d";
       description = ''
-        Letta agent id of Slork's desktop room (grafted 2026-11-28). This is the
+        Letta agent id of Slork's desktop room This is the
         one place her room id is spelled for the door. The wrappers pass it as
         SLORK_AGENT, which overrides the defaults hard-coded in talk.mjs and
         slork-talk.mjs. When her room moves, edit this, not the scripts.

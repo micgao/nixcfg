@@ -1,5 +1,5 @@
 # Puck's scheduled turns: one timer and oneshot per job, run by the scripts in
-# ~puck/puck-door (not managed here). See docs/features.md#letta and its README.
+# ~puck/puck-door (not managed here).
 { config, pkgs, ... }:
 let
   # %h would be root's home in a system unit, so the path is taken from users.nix.

@@ -19,7 +19,7 @@
   },
   "linux": {
     // The boundary. Default-deny for connect/bind on every pathname socket.
-    // Do not add any filesystem.unix_socket* grant: see the report (race).
+    // Do not add any filesystem.unix_socket* grant (race).
     "af_unix_mediation": "pathname",
     "isolate": { "network": true, "loopback": true, "ipc": true, "uts": true }
   },

@@ -1,12 +1,9 @@
 # Michael's porch-chat environment, generated — not maintained by hand.
 #
-# porch-chat reads ~/.config/puck-chat/env in the RUNNER's home. The only
-# copy was a hand-written file in puck's home naming puck's paths (it still
-# said /home/puck after the move to /persist/puck), so for anyone else the
-# client had no usable config, and every route in was a workaround: env
-# overrides, sudo -u puck, ACLs applied by hand. Here the file is a store
-# file derived from the same binding the server side reads. A future home
-# move propagates.
+# porch-chat reads ~/.config/puck-chat/env in the RUNNER's home. A
+# hand-written copy naming one user's paths leaves every other user with no
+# usable config. Here the file is a store file derived from the same binding
+# the server side reads, so a future home move propagates.
 {
   config,
   pkgs,
@@ -15,8 +12,7 @@
 }:
 let
   # From letta-household.nix. No /ws suffix: that is the door's PUCK_URL,
-  # a different consumer of the same server. With the cutover flag off this
-  # evaluates to the same paths as the old hard-coded ones.
+  # a different consumer of the same server.
   appServer = config.household.appServer;
 
   puckChatEnv = pkgs.writeText "puck-chat-env" ''

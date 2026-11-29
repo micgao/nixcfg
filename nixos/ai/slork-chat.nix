@@ -1,4 +1,3 @@
-# See docs/features.md#slork-chat
 # The token is a sops secret (system/secrets.nix).
 {
   config,
@@ -38,7 +37,7 @@ in
 
   # The loopback tunnel this module consumes (127.0.0.1:4611) is NOT declared
   # here — and its state (Pi addresses, ports, key path) is not in this repo at
-  # all (Michael, 2026-11-26: state out of nixcfg, period). It is Puck's lane:
+  # all: its state stays out of nixcfg, deliberately. It is Puck's lane:
   # the user unit puck-slork-tunnel.service, running as puck with his own key,
   # state in /persist/puck/.config/pi-door/tunnel.env.
 }

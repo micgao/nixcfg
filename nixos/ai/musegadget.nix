@@ -12,7 +12,6 @@
 { lib, pkgs, ... }:
 
 let
-  # Change this one value to let Mira run commands as another account.
   runAs = "puck";
 in
 {
