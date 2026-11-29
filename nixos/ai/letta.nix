@@ -21,20 +21,7 @@ let
 
   # Outside ~/.letta on purpose: puck-shell can read that directory and shares loopback.
   appServerTokenFile = "${puckHome}/.config/letta-app-server/token";
-  appServerToken = pkgs.writeShellScript "letta-app-server-token" ''
-    set -eu
-    export PATH=${lib.makeBinPath [ pkgs.coreutils ]}
-    umask 077
-    dir=${builtins.dirOf appServerTokenFile}
-    mkdir -p "$dir"
-    chmod 700 "$dir"
-    if [ ! -s ${appServerTokenFile} ]; then
-      tmp=$(mktemp "$dir/.token.XXXXXX")
-      head -c 32 /dev/urandom | base64 | tr -d '\n=' > "$tmp"
-      mv "$tmp" ${appServerTokenFile}
-    fi
-    chmod 600 ${appServerTokenFile}
-  '';
+
 in
 {
   # Imported here, not from configuration.nix, so the household flag sits
@@ -75,7 +62,7 @@ in
       WorkingDirectory = "~";
       # The port is fixed so puck-door can find the server. The token is required even on
       # loopback, which every local process and the sandbox share. Read once at start.
-      ExecStartPre = "${appServerToken}";
+      ExecStartPre = "${lib.getExe pkgs.letta-token} ${appServerTokenFile} --dir-mode 700 --file-mode 600";
       ExecStart = "${lib.getExe package} server --backend local --listen ${config.household.appServer.url} --ws-auth capability-token --ws-token-file ${appServerTokenFile}";
       Restart = "always";
       RestartSec = 10;

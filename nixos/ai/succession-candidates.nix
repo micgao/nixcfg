@@ -115,17 +115,7 @@ let
         };
         # Kept once made: the driver holds it. Must be the service-level preStart; systemd ignores
         # the key inside serviceConfig.
-        preStart = ''
-          if [ ! -s "/var/lib/succession/${id}/app-server.token" ]; then
-            mkdir -p "/var/lib/succession/${id}"
-            head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' > "/var/lib/succession/${id}/app-server.token"
-            chmod 600 "/var/lib/succession/${id}/app-server.token"
-          fi
-          mkdir -p "/var/lib/succession/${id}/r/bootstrap/backend" "/var/lib/succession/${id}/r/bootstrap/home" "/var/lib/succession/${id}/r/bootstrap/telemetry"
-          if [ ! -e "/var/lib/succession/${id}/current" ]; then
-            ln -s "r/bootstrap" "/var/lib/succession/${id}/current"
-          fi
-        '';
+        preStart = "${lib.getExe pkgs.succession-prepare} /var/lib/succession/${id}";
         environment = {
           LETTA_LOCAL_BACKEND_DIR = "/var/lib/succession/${id}/current/backend";
           LETTA_DISABLE_SESSION_PERSIST = "1";

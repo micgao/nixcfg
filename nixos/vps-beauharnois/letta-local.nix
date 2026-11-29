@@ -12,20 +12,6 @@ let
   home = "/var/lib/letta-local";
   port = 4520;
   tokenFile = "${home}/.config/letta-app-server/token";
-  token = pkgs.writeShellScript "letta-local-token" ''
-    set -eu
-    export PATH=${lib.makeBinPath [ pkgs.coreutils ]}
-    umask 027
-    dir=${builtins.dirOf tokenFile}
-    mkdir -p "$dir"
-    chmod 750 "$dir"
-    if [ ! -s ${tokenFile} ]; then
-      tmp=$(mktemp "$dir/.token.XXXXXX")
-      head -c 32 /dev/urandom | base64 | tr -d '\n=' > "$tmp"
-      mv "$tmp" ${tokenFile}
-    fi
-    chmod 640 ${tokenFile}
-  '';
 in
 {
   users.users.${user} = {
@@ -61,7 +47,7 @@ in
       User = user;
       Group = user;
       WorkingDirectory = "~";
-      ExecStartPre = "${token}";
+      ExecStartPre = "${lib.getExe pkgs.letta-token} ${tokenFile} --dir-mode 750 --file-mode 640";
       ExecStart = "${lib.getExe pkgs.letta-patched} server --backend local --listen ws://127.0.0.1:${toString port} --ws-auth capability-token --ws-token-file ${tokenFile}";
       Restart = "always";
       RestartSec = 10;
