@@ -18,21 +18,6 @@ let
     persist = "/persist";
   };
 
-  rusticBackup = pkgs.writeShellApplication {
-    name = "rustic-backup";
-    runtimeInputs = [ pkgs.rustic ];
-    text = ''
-      ${lib.concatMapAttrsStringSep "\n" (name: path: ''
-        snap=$(find ${snapshots} -mindepth 1 -maxdepth 1 -name '${name}.*' | sort | tail -n 1)
-        if [ -z "$snap" ]; then
-          echo "no btrbk snapshot of ${path} in ${snapshots}" >&2
-          exit 1
-        fi
-        rustic backup --as-path ${path} "$snap"
-      '') subvolumes}
-      rustic forget --prune
-    '';
-  };
 in
 lib.mkMerge [
   {
@@ -102,7 +87,7 @@ lib.mkMerge [
       unitConfig.RequiresMountsFor = pool;
       serviceConfig = {
         Type = "oneshot";
-        ExecStart = lib.getExe rusticBackup;
+        ExecStart = "${lib.getExe pkgs.rustic-backup} ${snapshots} ${lib.concatMapAttrsStringSep " " (name: path: "${name}=${path}") subvolumes}";
         EnvironmentFile = config.sops.secrets."rustic/env".path;
         Nice = 19;
         IOSchedulingClass = "idle";

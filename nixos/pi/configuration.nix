@@ -4,49 +4,10 @@
 {
   inputs,
   config,
+  lib,
   pkgs,
   ...
 }:
-let
-  # The Stage 1 poller. Deliberately dumb: gather facts, write JSON, exit.
-  # Everything interesting (what the facts mean) happens on the desktop.
-  houseMetrics = pkgs.writeShellApplication {
-    name = "house-metrics";
-    runtimeInputs = with pkgs; [
-      coreutils
-      procps
-    ];
-    text = ''
-      set -euo pipefail
-      out=/var/lib/house/state.json
-      mkdir -p "$(dirname "$out")"
-
-      tmp="$(mktemp)"
-      printf '{\n' > "$tmp"
-      printf '  "generated": "%s",\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$tmp"
-      printf '  "hostname": "%s",\n' "$(hostname)" >> "$tmp"
-      printf '  "uptime_s": %s,\n' "$(cut -d. -f1 /proc/uptime)" >> "$tmp"
-      printf '  "load": [%s],\n' "$(cut -d' ' -f1-3 /proc/loadavg | tr ' ' ',')" >> "$tmp"
-
-      # Pi temperature, if the board exposes it.
-      if [ -r /sys/class/thermal/thermal_zone0/temp ]; then
-        printf '  "temp_c": %s,\n' "$(($(cat /sys/class/thermal/thermal_zone0/temp) / 1000))" >> "$tmp"
-      fi
-
-      printf '  "mem": { "total_kb": %s, "available_kb": %s },\n' \
-        "$(awk '/^MemTotal:/{print $2}' /proc/meminfo)" \
-        "$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)" >> "$tmp"
-
-      printf '  "disk": { "total_kb": %s, "used_kb": %s }\n' \
-        "$(df -k /var/lib/house | awk 'NR==2{print $2}')" \
-        "$(df -k /var/lib/house | awk 'NR==2{print $3}')" >> "$tmp"
-
-      printf '}\n' >> "$tmp"
-
-      mv "$tmp" "$out"
-    '';
-  };
-in
 {
   imports = [
     # Not sd-image-aarch64.nix: it hard-declares fileSystems."/" by label,
@@ -117,11 +78,13 @@ in
     "d /var/lib/house 0755 root root -"
   ];
 
+  # The Stage 1 poller (pkgs.house-metrics): gather facts, write
+  # JSON, exit. Everything interesting happens on the desktop.
   systemd.services.house-metrics = {
     description = "Collect house facts for goodfellow";
     serviceConfig = {
       Type = "oneshot";
-      ExecStart = "${houseMetrics}/bin/house-metrics";
+      ExecStart = lib.getExe pkgs.house-metrics;
       User = "root";
     };
   };
