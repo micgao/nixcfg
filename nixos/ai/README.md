@@ -1,6 +1,6 @@
 # nixos/ai
 
-The household agents' modules. XDDD imports seven of these directly from
+The household agents' modules. XDDD imports six of these directly from
 `nixos/configuration.nix`; `letta.nix` imports two more.
 
 **`letta.nix`** runs Puck: `letta-server` (as `puck`, on the household
@@ -23,18 +23,14 @@ timers.
 **`puck-client.nix`** declares Puck's agent and conversation ids once, and
 generates micgao's porch-chat env file from the household options.
 
-**`puck.nix`** is how people reach Puck: `puck-shell` (a bubblewrap sandbox
-over the host store, `~/.letta` read-only), `puck-letta`, `porch-chat`, and
-`slork-letta` for Slork on the Pi. It also puts `letta`, `jq` and `bwrap` on
-the system path.
+**`puck.nix`** is how people reach Puck: it installs `pkgs.puck-wrappers`
+(`puck-shell`, a bubblewrap sandbox over the host store with `~/.letta`
+read-only; `puck-letta`; `porch-chat`; and `slork-letta` for Slork on the
+Pi). It also puts `letta`, `jq` and `bwrap` on the system path.
 
-**`slork-door.nix`** wires the client for Slork's desktop room: wrappers
-around the body in `/srv/goodfellow/slork-door`, and the sops door token.
-Its `slork-chat` is `hiPrio` over the one in `slork-chat.nix`.
-
-**`slork-chat.nix`** is the older `slork-chat` wrapper, aimed at Slork's Pi
-room through the 4611 tunnel (the tunnel itself is Puck's user unit, not
-declared here). Shadowed by `slork-door.nix`; a retirement candidate.
+**`slork-door.nix`** wires the client for Slork's desktop room: it
+installs `pkgs.slork-door` (wrappers around the body in
+`/srv/goodfellow/slork-door`) and declares the sops door token.
 
 **`musegadget.nix`** turns the desktop into a Muse gadget (see
 [docs/musegadget.md](../../docs/musegadget.md)). Dormant until paired.

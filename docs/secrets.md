@@ -4,7 +4,7 @@
 `nixos/system/secrets.nix`. Secrets are committed encrypted under `secrets/` and decrypted at boot
 into `/run` (tmpfs). `secrets/secrets.yaml` holds the shared secrets
 (password hashes, `rustic/env`); per-service files sit beside it —
-`secrets/slork-chat.yaml`, `secrets/slork-door.yaml` and
+`secrets/slork-door.yaml` and
 `secrets/letta-household.yaml` — each declared in the module that uses it.
 The `.sops.yaml` creation rule covers every `secrets/*.yaml` file.
 

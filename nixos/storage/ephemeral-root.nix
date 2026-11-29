@@ -41,13 +41,6 @@ in
       # puck-heartbeat/puck-letters (nixos/ai/puck-door.nix). It also gives the
       # existing Persistent timers (btrbk, fstrim) their catch-up back.
       { path = "/var/lib/systemd/timers"; }
-      # Client state; must match the tmpfiles rule in ai/slork-chat.nix.
-      {
-        path = "/var/lib/slork-chat";
-        inherit (config.users.users.micgao) uid;
-        inherit (config.users.groups.users) gid;
-        mode = "0700";
-      }
       # Muse gadget state: identity, pairing and SDK token. Without this,
       # a reboot wipes / and unpairs the device (see docs/musegadget.md).
       # Mode 0700, root-owned: the pairing holds device tokens.

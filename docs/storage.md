@@ -96,7 +96,6 @@ first runs at boot and the second at `switch`, so both must agree.
 | `/var/lib/tailscale` | node identity, avoiding reauthentication after reboot |
 | `/var/lib/systemd/timers` | last-trigger stamps; without them `Persistent=true` timers (puck-heartbeat, puck-letters, btrbk, fstrim) never catch up a slot missed while the machine was off |
 | `/puck` (`0700`, puck:users, `bind = false`, stored at `/persist/puck`) | puck's home itself, declared so the directory is created under /persist with his owner and mode ([below](#pucks-home)) |
-| `/var/lib/slork-chat` (`0700`, micgao) | Slork chat state and thread registry |
 | `/root` (`0700`) | root's home |
 | `/userborn` (`bind = false`, stored at `/persist/userborn`) | userborn's `passwd`, `group`, `shadow`, `subuid`, `subgid` (`passwordFilesLocation`), keeping uid/gid allocation stable |
 | `/sops-nix` (`0700`, `bind = false`, stored at `/persist/sops-nix`) | the sops machine key ([secrets.md](secrets.md)) |

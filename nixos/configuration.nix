@@ -43,7 +43,6 @@
     ./ai/musegadget.nix
     ./ai/puck.nix
     ./ai/ollama.nix
-    ./ai/slork-chat.nix
 
     ./search/letta-history-index.nix
 
