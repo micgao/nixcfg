@@ -54,6 +54,14 @@ in
       pkgs.jq
       pkgs.ripgrep
       pkgs.fd
+      # /usr/local/bin: send-letter (succession repo apparatus/container/, the
+      # outbox CLI TOOLS.md promises the candidate) is installed there by hand
+      # from the desktop repo; the pack calls it by bare name. Added 2026-11-29
+      # after checking on the box: the candidate's shell PATH is this service's
+      # PATH, and the bare name did not resolve — the exact dangling-reference
+      # flaw class the room caught in seed v1, caught this time before her
+      # first light.
+      "/usr/local/bin"
     ];
     serviceConfig = {
       User = user;
