@@ -1,41 +1,45 @@
-"""Puck's wrappers: puck-shell, puck-letta, porch-chat, slork-letta.
+"""Household wrappers: household-letta and porch-chat.
 
-One program, four names (dispatch on argv[0]). Run as anyone but puck,
-each re-executes itself as puck via sudo (micgao and root may sudo to
-puck without a password; see nixos/system/sudo.nix). As puck, each sets
-her session environment (XDG_RUNTIME_DIR and the D-Bus address default
-under her /run/user) and chdirs to her home, then execs its tool:
+One program, two names. Configuration arrives as PUCK_WRAPPERS_*
+environment variables, set by package.nix (makeWrapperArgs).
 
-- puck-letta: letta with the caller's arguments.
-- porch-chat: porch-chat with the caller's arguments.
-- puck-shell: bash inside a bubblewrap sandbox: only the store and
-  /etc read-only, a tmpfs /home holding just her .letta (read-only)
-  and goodfellow-vault (read-write), host network shared.
-- slork-letta: letta on the Pi as slork, over ssh. The remote command
-  is one string (ssh passes it to the Pi's shell); the caller's
-  arguments are quoted with shlex so each survives as one word.
+- household-letta: the letta CLI against the household backend state. Runs
+  as the calling user (no re-exec: the household state at
+  /persist/letta-household is micgao-owned 0700), with HOME pointed at the
+  household root, since the CLI finds its local-backend state under
+  $HOME/.letta.
+- porch-chat: re-executes itself as puck via sudo (micgao and root may sudo
+  to puck without a password; see nixos/system/sudo.nix), sets her session
+  environment (XDG_RUNTIME_DIR and the D-Bus address default under her
+  /run/user), chdirs to her home, then execs the porch-chat client.
 
-Configuration arrives as PUCK_WRAPPERS_* environment variables, set by
-package.nix (makeWrapperArgs).
+Dispatch: the store's exec wrapper runs the script as
+`.<name>-wrapped`, so argv[0] may be the hidden wrapped path rather than
+the bin name — the name is normalized before dispatch, and the re-exec
+resolves the visible sibling bin.
 """
 
-import pwd
 import os
-import shlex
+import pwd
 import shutil
 import sys
 
-SLORK_INNER = (
-    "cd /var/lib/slork/workspace && HOME=/var/lib/slork "
-    "PATH=/usr/local/bin:/usr/bin:/bin "
-    "exec /opt/nodejs/bin/letta --backend local --agent {agent} \"$@\""
-)
+
+def dispatch_name(argv0: str) -> str:
+    name = os.path.basename(argv0)
+    if name.startswith("."):
+        name = name[1:]
+    if name.endswith("-wrapped"):
+        name = name[: -len("-wrapped")]
+    return name
 
 
-def slork_remote(agent, args):
-    inner = SLORK_INNER.format(agent=agent)
-    quoted = " ".join(shlex.quote(a) for a in args)
-    return f"sudo -u slork sh -c '{inner}' _ {quoted}".strip()
+def self_path(argv0: str, name: str) -> str:
+    """The visible bin to re-exec: the sibling of a hidden wrapped script,
+    or argv[0] resolved on PATH."""
+    if os.path.sep in argv0:
+        return os.path.join(os.path.dirname(os.path.abspath(argv0)), name)
+    return shutil.which(argv0) or argv0
 
 
 def as_puck(name, args):
@@ -46,9 +50,8 @@ def as_puck(name, args):
         os.chdir("/")
     except OSError:
         pass
-    self_path = shutil.which(sys.argv[0]) or sys.argv[0]
-    os.execvp("sudo", ["sudo", "-u", "puck", "-H", "--",
-                       self_path, *args])
+    selfp = self_path(sys.argv[0], name)
+    os.execvp("sudo", ["sudo", "-u", "puck", "-H", "--", selfp, *args])
     return False
 
 
@@ -61,62 +64,21 @@ def session_env():
         env["DBUS_SESSION_BUS_ADDRESS"] = f"unix:path={runtime}/bus"
 
 
-def puck_shell(args):
-    env = os.environ
-    home = env["PUCK_WRAPPERS_HOME"]
-    bwrap = env["PUCK_WRAPPERS_BWRAP"]
-    argv = [
-        bwrap,
-        "--unshare-all",
-        "--share-net",
-        "--die-with-parent",
-        "--ro-bind", "/nix/store", "/nix/store",
-        "--ro-bind", "/etc", "/etc",
-        "--dev", "/dev",
-        "--proc", "/proc",
-        "--tmpfs", "/tmp",
-        "--tmpfs", "/run",
-        "--ro-bind", "/run/systemd/resolve", "/run/systemd/resolve",
-        "--ro-bind", "/persist/userborn/passwd",
-        "/persist/userborn/passwd",
-        "--ro-bind", "/persist/userborn/group",
-        "/persist/userborn/group",
-        "--tmpfs", "/home",
-        "--dir", home,
-        "--ro-bind", home + "/.letta", home + "/.letta",
-        "--bind", home + "/goodfellow-vault",
-        home + "/goodfellow-vault",
-        "--chdir", home,
-        "--clearenv",
-        "--setenv", "HOME", home,
-        "--setenv", "USER", "puck",
-        "--setenv", "TERM", env.get("TERM") or "xterm-256color",
-        "--setenv", "PATH", env["PUCK_WRAPPERS_SANDBOX_PATH"],
-        "--setenv", "SSL_CERT_FILE", env["PUCK_WRAPPERS_CACERT"],
-        "--", env["PUCK_WRAPPERS_BASH"], *args,
-    ]
-    os.execv(bwrap, argv)
-
-
 def main():
-    name = os.path.basename(sys.argv[0])
+    argv0 = sys.argv[0]
+    name = dispatch_name(argv0)
     args = sys.argv[1:]
-    if not as_puck(name, args):
-        return 1
-    session_env()
     env = os.environ
-    if name == "puck-shell":
-        puck_shell(args)
-    elif name == "puck-letta":
-        letta = env["PUCK_WRAPPERS_LETTA"]
-        os.execv(letta, [letta, *args])
-    elif name == "porch-chat":
+    if name == "porch-chat":
+        if not as_puck(name, args):
+            return 1
+        session_env()
         porch = env["PUCK_WRAPPERS_PORCH"]
         os.execv(porch, [porch, *args])
-    elif name == "slork-letta":
-        ssh = env["PUCK_WRAPPERS_SSH"]
-        remote = slork_remote(env["PUCK_WRAPPERS_SLORK_AGENT"], args)
-        os.execv(ssh, [ssh, "-t", "-t", "micgao@pi", remote])
+    elif name == "household-letta":
+        letta = env["PUCK_WRAPPERS_LETTA"]
+        os.environ["HOME"] = env["PUCK_WRAPPERS_HOUSEHOLD_HOME"]
+        os.execv(letta, [letta, *args])
     return 1
 
 

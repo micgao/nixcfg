@@ -3,66 +3,31 @@
   lib,
   writers,
   symlinkJoin,
-  buildEnv,
-  bashInteractive,
-  coreutils,
-  git,
-  ripgrep,
-  nodejs,
-  curl,
-  cacert,
-  bubblewrap,
   letta-patched,
-  openssh,
   inputs,
   stdenv,
 }:
 let
-  # PATH inside the puck-shell sandbox: the basic tools she uses,
-  # instead of whatever micgao's session happens to carry.
-  sandboxTools = buildEnv {
-    name = "puck-shell-tools";
-    paths = [
-      coreutils
-      bashInteractive
-      git
-      openssh
-      nodejs
-      ripgrep
-      curl
-      cacert
-    ];
-  };
   porchChat =
     inputs.porch.packages.${stdenv.hostPlatform.system}.porch-chat;
   config = [
-    "--set"
+    # --set-default: baked defaults, still overridable from the environment —
+    # which is what the tests need to intercept the execs.
+    # porch-chat re-execs as puck and chdirs to her home.
+    "--set-default"
     "PUCK_WRAPPERS_HOME"
     "/persist/puck"
-    "--set"
-    "PUCK_WRAPPERS_BWRAP"
-    (lib.getExe bubblewrap)
-    "--set"
+    "--set-default"
     "PUCK_WRAPPERS_LETTA"
     (lib.getExe letta-patched)
-    "--set"
+    "--set-default"
     "PUCK_WRAPPERS_PORCH"
     (lib.getExe porchChat)
-    "--set"
-    "PUCK_WRAPPERS_SSH"
-    "${openssh}/bin/ssh"
-    "--set"
-    "PUCK_WRAPPERS_SANDBOX_PATH"
-    "${sandboxTools}/bin"
-    "--set"
-    "PUCK_WRAPPERS_CACERT"
-    "${cacert}/etc/ssl/certs/ca-bundle.crt"
-    "--set"
-    "PUCK_WRAPPERS_SLORK_AGENT"
-    "agent-local-909e6e5d-bcf1-4d2e-ba83-b5ff5666f731"
-    "--set"
-    "PUCK_WRAPPERS_BASH"
-    "${bashInteractive}/bin/bash"
+    # household-letta: the live household backend state root (the CLI reads
+    # its state under $HOME/.letta). No re-exec: the state is micgao 0700.
+    "--set-default"
+    "PUCK_WRAPPERS_HOUSEHOLD_HOME"
+    "/persist/letta-household"
   ];
   mk =
     name:
@@ -71,10 +36,8 @@ let
   pkg = symlinkJoin {
     name = "puck-wrappers";
     paths = [
-      (mk "puck-shell")
-      (mk "puck-letta")
+      (mk "household-letta")
       (mk "porch-chat")
-      (mk "slork-letta")
     ];
   };
   tests = writers.writePython3Bin "puck-wrappers-tests" {

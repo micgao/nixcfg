@@ -19,7 +19,9 @@ let
         directory = /srv/goodfellow/goodfellow-vault.git
   '';
 
-  # Outside ~/.letta on purpose: puck-shell can read that directory and shares loopback.
+  # The pre-cutover token path: only the masked letta-server unit still
+  # mints and reads it (rollback image). The live server reads the sops
+  # token via household.appServer.tokenFile.
   appServerTokenFile = "${puckHome}/.config/letta-app-server/token";
 
 in

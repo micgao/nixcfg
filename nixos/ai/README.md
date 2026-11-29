@@ -24,9 +24,9 @@ timers.
 generates micgao's porch-chat env file from the household options.
 
 **`puck.nix`** is how people reach Puck: it installs `pkgs.puck-wrappers`
-(`puck-shell`, a bubblewrap sandbox over the host store with `~/.letta`
-read-only; `puck-letta`; `porch-chat`; and `slork-letta` for Slork on the
-Pi). It also puts `letta`, `jq` and `bwrap` on the system path.
+(`household-letta`, the letta CLI against the household state at
+`/persist/letta-household`; `porch-chat` for the porch). It also puts
+`letta` and `jq` on the system path.
 
 **`slork-door.nix`** wires the client for Slork's desktop room: it
 installs `pkgs.slork-door` (wrappers around the body in
