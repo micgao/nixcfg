@@ -1,4 +1,4 @@
-"""Give micgao read access to Puck's home; see docs/features.md#one-way-glass.
+"""Give micgao read access to Puck's home.
 
 Usage: one-way-glass [ROOT]   (ROOT defaults to /persist/puck)
 """

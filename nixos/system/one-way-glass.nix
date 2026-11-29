@@ -1,4 +1,3 @@
-# See docs/features.md#one-way-glass
 { pkgs, lib, ... }:
 let
   root = "/persist/puck";

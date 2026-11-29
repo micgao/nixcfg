@@ -92,9 +92,7 @@ in
       }
       # Puck's home lives directly under /persist (nixos/system/users.nix).
       # Declared bind=false so the directory is created under /persist with
-      # his owner and mode instead of by hand: without this entry the
-      # 2026-11-25 boot found no /persist/puck at all, and his units failed
-      # on the missing path.
+      # his owner and mode instead of by hand.
       {
         path = "/puck";
         inherit (config.users.users.puck) uid;

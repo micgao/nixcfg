@@ -1,4 +1,3 @@
-// See docs/features.md#letta — "The clock that never moved"
 //
 // `projectAgent()` projects an agent's state from the conversation literally
 // named `default` for that agent. Puck's `default` conversation ran from

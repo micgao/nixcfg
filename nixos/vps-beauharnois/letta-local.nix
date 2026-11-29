@@ -1,7 +1,6 @@
-# DRAFT FOR DISCUSSION (2026-11-28) — not applied, not reviewed by Michael.
-# A local letta App Server: the succession test backend after the candidate
-# apparatus was retired. Declared here so each redeploy gives the same
-# environment. Shape copied from letta-server-micgao (nixos/ai/letta.nix draft).
+# A local Letta App Server on loopback (port 4520): the test backend after
+# the candidate apparatus was retired. Declared here so each redeploy gives
+# the same environment.
 {
   config,
   lib,
@@ -54,13 +53,8 @@ in
       pkgs.jq
       pkgs.ripgrep
       pkgs.fd
-      # /usr/local/bin: send-letter (succession repo apparatus/container/, the
-      # outbox CLI TOOLS.md promises the candidate) is installed there by hand
-      # from the desktop repo; the pack calls it by bare name. Added 2026-11-29
-      # after checking on the box: the candidate's shell PATH is this service's
-      # PATH, and the bare name did not resolve — the exact dangling-reference
-      # flaw class the room caught in seed v1, caught this time before her
-      # first light.
+      # /usr/local/bin: send-letter is installed there by hand and called by
+      # bare name; the candidate's shell PATH is this service's PATH.
       "/usr/local/bin"
     ];
     serviceConfig = {

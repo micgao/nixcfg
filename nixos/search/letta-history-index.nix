@@ -13,12 +13,8 @@ let
   # searches return only the days it last saw.
   #
   # The payload (refresh.sh + exporter + sources) lives in ./payload and is
-  # realized into the store here, rather than being fetched from
-  # ~/.letta/search/ at run time. That home path is not declarative: it was
-  # renamed to ~/.letta-frozen on 2026-11-25 and the unit kept pointing at the
-  # old location, so every fire exited 127 for nine days with the timer still
-  # `enabled` and nothing alerting. A store path cannot go missing under it.
-  # Explanations: docs/features.md.
+  # realized into the store here, rather than being fetched from a home path
+  # at run time: a store path cannot go missing under it.
 
   payload = pkgs.runCommand "letta-history-search" { } ''
     mkdir -p $out
@@ -42,9 +38,8 @@ let
   '';
 in
 {
-  # The index runs as a micgao *user* unit, so a boot needs micgao's linger.
-  # Was set by juniper.nix until her module retired (2026-11-29); it lives here
-  # now because this is the unit that depends on it. /var/lib/systemd/linger
+  # The index runs as a micgao *user* unit, so a boot needs micgao's linger;
+  # it is set here because this is the unit that depends on it. /var/lib/systemd/linger
   # is not in the persist list — without this line a reboot silently stops
   # the house history index until someone runs loginctl by hand.
   users.users.micgao.linger = true;

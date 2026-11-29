@@ -1,4 +1,3 @@
-// See docs/features.md#core-memory-dollar-patterns
 import { readFileSync, writeFileSync } from "node:fs";
 
 const [bundlePath] = process.argv.slice(2);

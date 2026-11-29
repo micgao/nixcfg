@@ -1,4 +1,3 @@
-# See docs/features.md#letta
 {
   inputs,
   stdenv,

@@ -1,19 +1,16 @@
 # Forgejo — the family git server. Lives on the Pi; everything mirrors to GitHub.
 #
-# Status: DRAFT for Michael's review (by Slork, 2026-11-09). Not yet imported into
-# configuration.nix — reviewed lines only, then wire it in from flake.nix or the
-# Pi configuration imports.
+# Status: DRAFT. Not yet imported into configuration.nix.
 #
-# Design decisions (each one arguable — argue before merging):
+# Design decisions:
 #
 #  * SQLite, not Postgres. The workload is three-ish repos and a handful of
 #    writers on a Pi 4B with a USB SSD. Postgres is a second service to feed,
 #    back up, and wake; SQLite is a file. If the family ever outgrows this,
-#    the migration is Forgejo's own `gitea doctor` dump/restore path, and this
-#    comment dies first.
+#    the migration is Forgejo's own `gitea doctor` dump/restore path.
 #
 #  * Bound to tailscale0 only, no nginx, no ACME. The git server is a private
-#    road: desktop, muse-1, agents' VMs, phones-with-tailscale. Nothing speaks
+#    road: desktop, agents' VMs, phones-with-tailscale. Nothing speaks
 #    to it from the open internet. HTTPS termination via Tailscale serve is
 #    available later if a browser UI over the mesh wants a real cert
 #    (`tailscale serve` gives it MagicDNS-wide); HTTP inside the tailnet is
@@ -26,12 +23,10 @@
 #    system sshd to the database. Keep them separate: system ssh for humans
 #    and nixos-anywhere, forgejo ssh for agents and mirrors.
 #
-#  * State under /var/lib/forgejo (the module default) — RESOLVED: disko.nix
-#    gives the Pi a single ext4 root at "/" (no tmpfs, no impermanence —
-#    verified 2026-11-09), so /var/lib persists across reboots natively.
-#    The reviewer's check is done; this whole bullet is now just the note
-#    that the SD card is the durability boundary, which is why the dump
-#    timer below exists.
+#  * State under /var/lib/forgejo (the module default). disko.nix gives
+#    the Pi a single ext4 root, so /var/lib persists across reboots
+#    natively. The SD card is the durability boundary, which is why the
+#    dump timer below exists.
 #
 #  * GitHub mirroring uses Forgejo's push-mirror (repo settings → mirror),
 #    NOT a NixOS timer. Mirrors are per-repo state with credentials; they
@@ -64,11 +59,8 @@ let
   httpPort = 3000;
   sshPort = 2222; # forgejo's own git ssh, distinct from system sshd on 22
 
-  # The tailscale IPv4 assigned to the Pi. TODO(Michael): fill at first boot,
-  # or bind to HTTP_ADDR = the tailscale interface address via this same
-  # expression if you prefer it dynamic. Hardcoding is honest but brittle;
-  # the alternative is binding 127.0.0.1 + `tailscale serve` as a reverse
-  # proxy, which needs no address knowledge at all. DECISION POINT.
+  # The tailscale IPv4 assigned to the Pi. TODO(Michael): fill at first
+  # boot, or bind dynamically instead; hardcoding is honest but brittle.
   tailscaleIp = "100.96.39.105"; # from the 2026-11-09 probe; VERIFY at boot
 in
 {
@@ -194,7 +186,7 @@ in
   # when bound to tailscale0's IP only, but keep trustedInterfaces consistent
   # with the desktop's module.
   #
-  # imports = [ ../system/tailscale.nix ];  # REVIEWER: wire in configuration.nix instead
+  # imports = [ ../system/tailscale.nix ];  # wire in configuration.nix instead
 
   # The firewall on the Pi: nothing else needs to reach these ports.
   # (trustedInterfaces for tailscale0 already covers the traffic if the shared
@@ -205,15 +197,14 @@ in
     sshPort
   ];
 
-  # ---- the honesty footer -----------------------------------------------------
-  # Everything above is DRAFT until Michael has read it. Known open points:
+  # ---- open points ------------------------------------------------------------
   #   1. tailscale import location (here vs configuration.nix — module exists
   #      at nixos/system/tailscale.nix, not yet imported by the Pi config)
   #   2. HTTP_ADDR: hardcoded IP vs 127.0.0.1 + tailscale serve
   #   3. .sops.yaml recipients for pi/forgejo/* (after first boot, alongside
   #      the existing wifi_psk TODO)
   #   4. BUILTIN_SSH_SERVER_USER + authorized key flow for each agent
-  #   5. whether muse-1 / muse / slork-vms get user accounts pre-created
+  #   5. whether agent VMs get user accounts pre-created
   #   6. GitHub push-mirror credentials (per-repo, in Forgejo UI, never in nix)
   #   7. dump service User (forgejo may lack read on its own config secrets —
   #      if the dump fails on first run, switch User to root with HOME=/var/lib/forgejo)

@@ -1,4 +1,4 @@
-# See docs/features.md#one-way-glass and docs/glue-law.md
+# See docs/glue-law.md
 {
   lib,
   writers,

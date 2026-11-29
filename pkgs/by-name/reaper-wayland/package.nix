@@ -1,4 +1,3 @@
-# See docs/features.md#reaper-on-wayland
 {
   reaper,
   swell-wayland,

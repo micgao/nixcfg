@@ -1,6 +1,6 @@
 { config, lib, ... }:
 
-# Out-of-store symlinks in users' homes. See docs/features.md#home-links-home-linksnix
+# Out-of-store symlinks in users' homes.
 let
   inherit (lib) mkOption types;
 in

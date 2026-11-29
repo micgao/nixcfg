@@ -5,7 +5,6 @@
     priority = 100;
   };
 
-  # See docs/features.md#memory
   services.earlyoom = {
     enable = true;
     extraArgs = [

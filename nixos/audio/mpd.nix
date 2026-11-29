@@ -5,7 +5,6 @@
   ...
 }:
 let
-  # see docs/features.md#music-player-daemon
   port = 6600;
   mpdConfig = pkgs.writeText "mpd.conf" ''
     music_directory    "~/.media/music"
@@ -43,10 +42,4 @@ in
     };
   };
 
-  # systemd.user.sockets.mpd = {
-  #   description = "Music Player Daemon socket";
-  #   wantedBy = [ "sockets.target" ];
-  #   listenStreams = [ "127.0.0.1:${toString port}" ];
-  #   socketConfig.Backlog = 5;
-  # };
 }

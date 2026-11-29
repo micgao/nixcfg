@@ -5,7 +5,6 @@
   ...
 }:
 let
-  # see docs/features.md#upnp-renderer
   upnpPort = 30802;
   upmpdcliConfig = pkgs.writeText "upmpdcli.conf" ''
     friendlyname = XDDD
@@ -22,8 +21,6 @@ in
 
   systemd.user.services.upmpdcli = {
     description = "upmpdcli UPnP renderer for MPD";
-    # wants = [ "mpd.socket" ];
-    # after = [ "mpd.socket" ];
     wantedBy = [ "default.target" ];
     serviceConfig = {
       ExecStart = "${lib.getExe pkgs.upmpdcli} -c ${upmpdcliConfig}";

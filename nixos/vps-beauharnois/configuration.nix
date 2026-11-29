@@ -2,9 +2,9 @@
 # See ./README.md for the why and the install procedure, and the succession
 # repo (thread.md, DESIGN.md) for the trial this box serves.
 #
-# Minimal server host on purpose: no desktop, no desktop peripherals, one disk,
-# four candidate App Servers on loopback (see ../ai/succession-candidates.nix),
-# and the driver, which runs on this box and talks to them over loopback only.
+# Minimal server host on purpose: no desktop, no desktop peripherals, one
+# disk. The candidate App Servers and driver it used to run are retired
+# (see the note at the bottom of this file).
 {
   inputs,
   lib,
@@ -26,8 +26,8 @@
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
   boot = {
-    # BIOS/legacy boot — verified on the box 2026-11-23: /sys/firmware/efi is
-    # absent, so systemd-boot has no door. grub on the GPT BIOS-boot partition.
+    # BIOS/legacy boot: /sys/firmware/efi is absent on this box, so
+    # systemd-boot has no door. grub on the GPT BIOS-boot partition.
     # disko sets grub.devices from the EF02 partition; do not set it again.
     loader.grub.enable = true;
     # No wipe-root / ephemeral pattern here: candidate state is the box's value,
@@ -36,7 +36,7 @@
 
   # Root mount by physical partition path: bios-boot is partition 1, root is
   # partition 2 (disko partitions in declaration order). The by-label device
-  # hung the first boot forever (2026-11-24) — physical paths just exist.
+  # hung the first boot forever — physical paths just exist.
   fileSystems."/".device = lib.mkForce "/dev/sda2";
 
   networking = {
@@ -91,7 +91,7 @@
     };
   };
 
-  # The succession trial apparatus is retired (2026-11-28): the candidate App
+  # The succession trial apparatus is retired: the candidate App
   # Servers and the heartbeat driver are off. The module stays imported so the
   # switch can be flipped back; further tests use a local letta backend.
   services.succession-candidates.enable = false;

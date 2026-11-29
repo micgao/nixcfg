@@ -1,4 +1,3 @@
-# See docs/features.md#deepseek-harness
 {
   inputs,
   stdenv,

@@ -1,4 +1,3 @@
-// See docs/features.md#letta — "Reflection error swallowed"
 //
 // Logs the reflection error that classifyReflectionConfigurationError() discards.
 // Diagnostic, not a cure. debugLog is hoisted at top level (letta.js:4214), so it is

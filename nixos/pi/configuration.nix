@@ -1,7 +1,6 @@
-# Raspberry Pi 4B — the house box. See docs/pi.md
-#
-# Installed over SSH with nixos-anywhere (see ./README.md); the SD card layout
-# lives in ./disko.nix. Wi-Fi credentials come from sops, never from this file.
+# Raspberry Pi 4B — the house box. Declared only: the live Pi runs Debian,
+# not this config (see ./README.md). The SD card layout lives in ./disko.nix.
+# Wi-Fi credentials come from sops, never from this file.
 {
   inputs,
   config,
@@ -89,7 +88,6 @@ in
   };
 
   # The account Puck reaches it through, with Puck's own key and no general sudo.
-  # Mirrors the live Debian box (docs/id-migration-report-2026-11-26.md).
   users.users.puck = {
     isNormalUser = true;
     openssh.authorizedKeys.keys = [
