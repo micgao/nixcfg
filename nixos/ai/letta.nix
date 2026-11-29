@@ -106,7 +106,12 @@ in
 
   systemd.services.letta-server-micgao = {
     description = "Letta Code listener for micgao's local backend (Juniper's seat)";
-    wantedBy = [ "multi-user.target" ];
+    # Wound down 2026-11-29 (Michael's ruling: house caps at three residents;
+    # Juniper retired quietly, root frozen at ~/.letta/lc-local-backend). Kept
+    # OFF so a rebuild cannot resurrect her server against the frozen root.
+    # The bare-ExecStart note below records the design that ran here.
+    enable = false;
+    wantedBy = lib.mkForce [ ];
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
     path = [
