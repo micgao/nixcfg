@@ -26,8 +26,10 @@ let
         # Unused by the door; kept because its spec asks for it.
         LETTA_LOCAL_BACKEND_DIR = "${appServer.home}/.letta/lc-local-backend";
         PUCK_URL = appServerUrl;
-        # Named so a missing token fails the fire instead of dropping auth.
-        PUCK_TOKEN_FILE = appServer.tokenFile;
+        # Named so a missing token fails the fire instead of dropping auth. This is the
+        # door's own 0600 copy, not the group-readable one the server and porch read:
+        # the door rejects a credential that group or other can read.
+        PUCK_TOKEN_FILE = appServer.doorTokenFile;
         # A store path, independent of the system profile.
         PUCK_FLOCK = "${pkgs.util-linux}/bin/flock";
       };

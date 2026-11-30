@@ -101,6 +101,7 @@
     jq
     vim
     letta-patched
+    inputs.llm-agents.packages.${system}.herdr-core
     # On-box staging/driver scripts run `node -e` (the apparatus's transport
     # contract); the driver unit above pins its own nodejs_22 regardless.
     nodejs_22

@@ -57,6 +57,18 @@ in
       defaultText = lib.literalExpression ''"''${puck home}/.config/letta-app-server/token" or the sops secret letta-household/token'';
       description = "Capability token every client of the household server presents.";
     };
+
+    doorTokenFile = lib.mkOption {
+      type = lib.types.str;
+      readOnly = true;
+      default =
+        if cfg.onMicgao then
+          config.sops.secrets."letta-household/token-door".path
+        else
+          "${puckHome}/.config/letta-app-server/token";
+      defaultText = lib.literalExpression ''the sops secret letta-household/token-door, or puck's own token file before the cutover'';
+      description = ''The token puck-door reads: owner puck, mode 0600, because the door refuses a group-readable credential.'';
+    };
   };
 
   config = lib.mkIf cfg.onMicgao {
@@ -65,12 +77,24 @@ in
     systemd.services.letta-server.enable = false;
     systemd.services.puck-listener.enable = false;
 
-    # Owner micgao, group goodfellow so puck-door (User=puck) can read it.
+    # Owner micgao, group goodfellow for the house's other readers. NOT usable by
+    # puck-door: its client refuses any credential that group or other can read
+    # (common.mjs readToken), so it gets its own 0600 file below.
     sops.secrets."letta-household/token" = {
       sopsFile = ../../secrets/letta-household.yaml;
       owner = "micgao";
       group = "goodfellow";
       mode = "0440";
+    };
+
+    # The same key, second file: sops-nix's documented way to hand one secret to two
+    # principals with different rights. The door unit runs as puck and demands 0600.
+    sops.secrets."letta-household/token-door" = {
+      key = "letta-household/token";
+      sopsFile = ../../secrets/letta-household.yaml;
+      owner = "puck";
+      group = "puck";
+      mode = "0600";
     };
 
     # /persist is not wiped, so no persist entry. 0700: the agents' memory was
