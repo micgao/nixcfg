@@ -7,12 +7,12 @@
 #
 # The service runs as root, like upstream's unit: it needs Bluetooth and
 # the device credentials. Commands Mira runs execute as `runAs` below, not
-# as root and not as micgao — puck has no sudo, which is the point. See
-# nixos/system/users.nix for why puck exists as a separate principal.
+# as root and not as micgao — nova has no sudo, which is the point. See
+# nixos/system/users.nix for why the account exists.
 { lib, pkgs, ... }:
 
 let
-  runAs = "puck";
+  runAs = "nova";
 in
 {
   # Bluetooth is only needed for pairing, but the service also needs

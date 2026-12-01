@@ -32,8 +32,8 @@ in
   systemd.tmpfiles.rules = [
     "d /srv/goodfellow 2775 micgao goodfellow -"
     "d /srv/goodfellow/repos 2775 micgao goodfellow -"
-    "d /srv/goodfellow/link 2775 puck users -"
-    "d /srv/goodfellow/mailbox 2775 puck users -"
+    "d /srv/goodfellow/link 2775 micgao users -"
+    "d /srv/goodfellow/mailbox 2775 micgao users -"
   ];
 
   # Scoped by path so private repositories elsewhere keep the default.
