@@ -59,7 +59,7 @@ in
       # Muse could not write. 2775 makes it reproducible rather than a hand-fix.
       {
         path = "/srv/goodfellow/link";
-        inherit (config.users.users.puck) uid;
+        inherit (config.users.users.micgao) uid;
         inherit (config.users.groups.users) gid;
         mode = "2775";
       }
@@ -80,16 +80,6 @@ in
       }
       {
         path = "/sops-nix";
-        mode = "0700";
-        bind = false;
-      }
-      # Puck's home lives directly under /persist (nixos/system/users.nix).
-      # Declared bind=false so the directory is created under /persist with
-      # his owner and mode instead of by hand.
-      {
-        path = "/puck";
-        inherit (config.users.users.puck) uid;
-        inherit (config.users.groups.users) gid;
         mode = "0700";
         bind = false;
       }
