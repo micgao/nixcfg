@@ -39,4 +39,5 @@ before it reaches a boot.
 Port the behaviour first, then the tests, then run the tests against
 both the old and new version; they should pass on both, and fail on a
 mutant with the key step removed. `one-way-glass` was the first one
-converted and is the example to copy.
+converted, and is the example to copy; it was retired 2026-12-01 with the two-user
+split that justified it — its source lives in this repo's git history.
