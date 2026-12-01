@@ -2,9 +2,10 @@
 # ~puck/puck-door (not managed here).
 { config, pkgs, ... }:
 let
-  # %h would be root's home in a system unit, so the path is taken from users.nix.
-  puckHome = config.users.users.puck.home;
-  doorDir = "${puckHome}/puck-door";
+  # Puck's one tree. Was ~puck/puck-door: the seat moved inside the App Server's home on
+  # 2026-11-29, and that home is 0700 micgao, so uid 1001 cannot enter it — which is why the
+  # door runs as micgao under the one-shared-UID ruling (2026-11-26) instead of User=puck.
+  doorDir = "${appServer.home}/puck/puck-door";
 
   # Which server, and as whom, is decided in letta-household.nix.
   appServer = config.household.appServer;
@@ -22,7 +23,7 @@ let
       # Skip the job until the door is checked out.
       unitConfig.ConditionPathExists = "${doorDir}/${script}";
       environment = {
-        HOME = puckHome;
+        HOME = "${appServer.home}/puck";
         # Unused by the door; kept because its spec asks for it.
         LETTA_LOCAL_BACKEND_DIR = "${appServer.home}/.letta/lc-local-backend";
         PUCK_URL = appServerUrl;
@@ -35,8 +36,8 @@ let
       };
       serviceConfig = {
         Type = "oneshot";
-        User = "puck";
-        Group = "puck";
+        User = "micgao";
+        Group = "users";
         WorkingDirectory = doorDir;
         # The same node as the App Server.
         ExecStart = "${pkgs.nodejs}/bin/node ${doorDir}/${script} --once";

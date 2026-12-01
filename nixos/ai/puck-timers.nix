@@ -17,11 +17,7 @@ let
   liveHome = "${appServer.home}/puck";
   # The agent state is one level up, not in liveHome.
   lettaDir = "${appServer.home}/.letta";
-  # The door (puck-door.nix) still runs as puck from users.users.puck.home
-  # (nixos/system/users.nix:45) with HOME=/persist/puck, so its ledger is not
-  # under liveHome. Known cutover debt: rounds read liveHome's frozen
-  # pre-cutover copy and called a live door dead. One line when the door moves.
-  doorState = "${config.users.users.puck.home}/.local/state/puck-door";
+  doorState = "${liveHome}/.local/state/puck-door";
 
   # micgao runs these, but the vault checkout is puck-owned. Replaces
   # micgao's ~/.gitconfig for these units only; /etc/gitconfig still applies.
