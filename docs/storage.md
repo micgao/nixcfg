@@ -99,7 +99,6 @@ first runs at boot and the second at `switch`, so both must agree.
 | `/root` (`0700`) | root's home |
 | `/userborn` (`bind = false`, stored at `/persist/userborn`) | userborn's `passwd`, `group`, `shadow`, `subuid`, `subgid` (`passwordFilesLocation`), keeping uid/gid allocation stable |
 | `/sops-nix` (`0700`, `bind = false`, stored at `/persist/sops-nix`) | the sops machine key ([secrets.md](secrets.md)) |
-| `/var/lib/musegadget` (`0700`) | Muse gadget state: identity, pairing and SDK token ([musegadget.md](musegadget.md)) |
 | `/srv/goodfellow` (`2775`, micgao:goodfellow) | the shared tree's root ([below](#shared-tree)) |
 | `/srv/goodfellow/link` (`2775`, puck:users) | Puck <-> Muse exchange |
 | `/srv/goodfellow/repos` (`2775`, micgao:goodfellow) | shared repositories |

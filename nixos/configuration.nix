@@ -40,7 +40,6 @@
     ./ai/slork-door.nix
     ./ai/puck-jobs.nix
     ./ai/puck-client.nix
-    ./ai/musegadget.nix
     ./ai/puck.nix
     ./ai/ollama.nix
 

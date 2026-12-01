@@ -27,7 +27,7 @@ in
   };
 
   # `d`, not `z`/`Z`: those refuse puck's directories inside micgao's, and Z would
-  # make 0660 files such as muse-gadget/token world-readable.
+  # make 0660 files in here world-readable.
   # link and mailbox stay in `users`: their writers are not in goodfellow.
   systemd.tmpfiles.rules = [
     "d /srv/goodfellow 2775 micgao goodfellow -"

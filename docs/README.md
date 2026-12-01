@@ -18,7 +18,7 @@ The Pi runs PiOS, not NixOS; its old config was deleted 2026-11-29.
 | `nixos/storage/` | Disk layout, root wiping, persistence entries, backups and trim |
 | `nixos/desktop/` | Session, fonts, portals, graphical programs, gaming and VMs |
 | `nixos/audio/` | PipeWire and music services |
-| `nixos/ai/` | Household agents: Puck/Letta (server, timers, sandbox), Slork's door, Muse gadget, Ollama |
+| `nixos/ai/` | Household agents: Puck/Letta (server, timers, sandbox), Slork's door, Ollama |
 | `nixos/search/` | Letta history index |
 | `nixos/modules/` | Reusable option definitions, not host settings |
 | `pkgs/by-name/<name>/` | Local packages, automatically exposed by the overlay and flake |

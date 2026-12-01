@@ -41,10 +41,6 @@ in
       # puck-heartbeat/puck-letters (nixos/ai/puck-door.nix). It also gives the
       # existing Persistent timers (btrbk, fstrim) their catch-up back.
       { path = "/var/lib/systemd/timers"; }
-      # Muse gadget state: identity, pairing and SDK token. Without this,
-      # a reboot wipes / and unpairs the device (see docs/musegadget.md).
-      # Mode 0700, root-owned: the pairing holds device tokens.
-      { path = "/var/lib/musegadget"; mode = "0700"; }
       # Outside either home because both are 0700. Ownership here must match
       # system/goodfellow.nix. See docs/storage.md#shared-tree
       {
