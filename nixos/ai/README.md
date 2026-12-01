@@ -1,6 +1,6 @@
 # nixos/ai
 
-The household agents' modules. XDDD imports six of these directly from
+The household agents' modules. XDDD imports seven of these directly from
 `nixos/configuration.nix`; `letta.nix` imports two more.
 
 **`letta.nix`** runs Puck: `letta-server` (as `puck`, on the household
@@ -19,6 +19,15 @@ options.
 heartbeats, a second for the daily letters. The scripts live in puck's home,
 not here. Delete it and Puck still answers but never starts a turn by these
 timers.
+
+**`puck-timers.nix`** runs Puck's background jobs as system units: the
+hourly rounds (the household sweep that also catches new mail), the serving
+probe, the weekly self-audit and the hourly succession mirror push. They were
+`systemd --user` units of `puck` and died silently at the 2026-11-29 seat
+cutover, when puck lost its session; system units survive any uid or session
+change. They run as `micgao` because only micgao can enter the live tree
+(`/persist/letta-household`, 0700). The scripts live in its `puck/`
+directory, not here.
 
 **`puck-client.nix`** declares Puck's agent and conversation ids once, and
 generates micgao's porch-chat env file from the household options.
