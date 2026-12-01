@@ -11,5 +11,7 @@ inputs.llm-agents.packages.${stdenv.hostPlatform.system}.letta-code.overrideAttr
       $out/lib/node_modules/@letta-ai/letta-code/letta.js
     ${nodejs}/bin/node ${./patch-reflection-error.mjs} \
       $out/lib/node_modules/@letta-ai/letta-code/letta.js
+    ${nodejs}/bin/node ${./patch-compat-catalog.mjs} \
+      $out/lib/node_modules/@letta-ai/letta-code/letta.js
   '';
 })
