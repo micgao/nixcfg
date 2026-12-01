@@ -44,8 +44,8 @@ in
         # initrd moving part than the canonical /var/lib address.
         home = "/persist/puck";
         # Off: createHome is a stage-2 tmpfiles rule, and with it on a
-        # `switch` would conjure an empty home and puck-listener would start
-        # a fresh Letta in it. With it off, a missing home fails loudly.
+        # `switch` would conjure an empty home and start a fresh Letta in it.
+        # With it off, a missing home fails loudly.
         createHome = false;
         extraGroups = [
           "users"

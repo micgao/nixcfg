@@ -26,14 +26,14 @@ in
   imports = [ ../modules/home-links.nix ];
 
   # Puck's client-facing identifiers, declared once. The agent id had no
-  # declared home — it lived as a literal in letta.nix's puck-listener
-  # ExecStart, which now reads it from here — and the conversation id
+  # declared home — it lived as a literal in letta.nix's now-retired
+  # puck-listener ExecStart — and the conversation id
   # existed only in the hand-written env file.
   options.household.puck = {
     agentId = lib.mkOption {
       type = lib.types.str;
       default = "agent-local-6e7b9ce6-880b-44ef-81cd-4a08c93fdf6d";
-      description = "Puck's resident letta agent: the listener's --agent and the client's PUCK_CHAT_AGENT_ID.";
+      description = "Puck's resident letta agent: the client's PUCK_CHAT_AGENT_ID.";
     };
     porchConversationId = lib.mkOption {
       type = lib.types.str;

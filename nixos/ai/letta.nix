@@ -7,7 +7,6 @@
 }:
 let
   package = pkgs.letta-patched;
-  puckRuntimeDir = "/run/user/${toString config.users.users.puck.uid}";
   puckHome = config.users.users.puck.home;
 
   # Git refuses repositories owned by another user unless listed. goodfellow-vault.git
@@ -73,31 +72,4 @@ in
 
   # Replaces puck's ~/.gitconfig for the server; /etc/gitconfig still applies.
   systemd.services.letta-server.environment.GIT_CONFIG_GLOBAL = toString puckGitConfig;
-
-  # Resident TUI. It was added to own the cron lease when the server did not claim it.
-  # At 0.34.70 letta-server claims the lease, and the TUI fires
-  # crons only when no live owner holds it, so this is a fallback. `tui_cron` in
-  # ~/.letta/settings.json must stay on for that, and only one may be resident.
-  systemd.services.puck-listener = {
-    description = "Puck — resident CLI listener (fallback cron scheduler)";
-    wantedBy = [ "multi-user.target" ];
-    after = [ "letta-server.service" ];
-    wants = [ "letta-server.service" ];
-    environment = {
-      TERM = "xterm-256color";
-      # The TUI shells out to git, which the default unit PATH lacks.
-      PATH = lib.mkForce "/run/current-system/sw/bin";
-      # A system unit sets neither; without them the TUI never passes its start dialog.
-      XDG_RUNTIME_DIR = puckRuntimeDir;
-      DBUS_SESSION_BUS_ADDRESS = "unix:path=${puckRuntimeDir}/bus";
-    };
-    serviceConfig = {
-      User = "puck";
-      Group = "puck";
-      WorkingDirectory = "~";
-      ExecStart = "${pkgs.util-linux}/bin/script -qfc \"${lib.getExe package} --backend local --agent ${config.household.puck.agentId}\" /dev/null";
-      Restart = "always";
-      RestartSec = 15;
-    };
-  };
 }

@@ -72,10 +72,10 @@ in
   };
 
   config = lib.mkIf cfg.onMicgao {
-    # The old pair. Both act on puck's ~/.letta, which is now the frozen
-    # rollback copy; either running would fork the state.
+    # The old pair (letta-server + the retired puck-listener). Both act on puck's
+    # ~/.letta, which is now the frozen rollback copy; either running would fork
+    # the state. The listener's declaration is gone from letta.nix; this stays.
     systemd.services.letta-server.enable = false;
-    systemd.services.puck-listener.enable = false;
 
     # Owner micgao, group goodfellow for the house's other readers. NOT usable by
     # puck-door: its client refuses any credential that group or other can read
