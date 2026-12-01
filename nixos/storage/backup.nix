@@ -87,7 +87,9 @@ lib.mkMerge [
       unitConfig.RequiresMountsFor = pool;
       serviceConfig = {
         Type = "oneshot";
-        ExecStart = "${lib.getExe pkgs.rustic-backup} ${snapshots} ${lib.concatMapAttrsStringSep " " (name: path: "${name}=${path}") subvolumes}";
+        ExecStart = "${lib.getExe pkgs.rustic-backup} ${snapshots} ${
+          lib.concatMapAttrsStringSep " " (name: path: "${name}=${path}") subvolumes
+        }";
         EnvironmentFile = config.sops.secrets."rustic/env".path;
         Nice = 19;
         IOSchedulingClass = "idle";

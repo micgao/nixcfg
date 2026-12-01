@@ -1,8 +1,7 @@
 # See docs/glue-law.md
 { lib, writers }:
 let
-  prepare = writers.writePython3Bin "succession-prepare" { }
-    ./succession-prepare.py;
+  prepare = writers.writePython3Bin "succession-prepare" { } ./succession-prepare.py;
   tests = writers.writePython3Bin "succession-prepare-tests" {
     makeWrapperArgs = [
       "--set"

@@ -1,7 +1,8 @@
-{ lib
-, python3Packages
-, fetchFromGitHub
-, libopus
+{
+  lib,
+  python3Packages,
+  fetchFromGitHub,
+  libopus,
 }:
 
 python3Packages.buildPythonApplication rec {

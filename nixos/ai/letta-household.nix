@@ -66,8 +66,8 @@ in
           config.sops.secrets."letta-household/token-door".path
         else
           "${puckHome}/.config/letta-app-server/token";
-      defaultText = lib.literalExpression ''the sops secret letta-household/token-door, or puck's own token file before the cutover'';
-      description = ''The token puck-door reads: owner puck, mode 0600, because the door refuses a group-readable credential.'';
+      defaultText = lib.literalExpression "the sops secret letta-household/token-door, or puck's own token file before the cutover";
+      description = "The token puck-door reads: owner puck, mode 0600, because the door refuses a group-readable credential.";
     };
   };
 
