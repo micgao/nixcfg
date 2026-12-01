@@ -15,17 +15,13 @@ with the flag on, runs `letta-server-household` as `micgao` from
 `puck-listener` pair. Consumers read url, unit and tokenFile from these
 options.
 
-**`puck-door.nix`** wakes Puck on a schedule: a timer every 15 minutes for
-heartbeats, a second for the daily letters. The scripts live in puck's home,
-not here. Delete it and Puck still answers but never starts a turn by these
-timers.
-
-**`puck-timers.nix`** runs Puck's background jobs as system units: the
-hourly rounds (the household sweep that also catches new mail), the serving
-probe, the weekly self-audit and the hourly succession mirror push. They were
-`systemd --user` units of `puck` and died silently at the 2026-11-29 seat
-cutover, when puck lost its session; system units survive any uid or session
-change. They run as `micgao` because only micgao can enter the live tree
+**`puck-jobs.nix`** runs Puck's scheduled jobs as system units: the door
+(a heartbeat dispatch every 15 minutes, the daily letters) and the hourly
+rounds, the household sweep. Rounds only reports a stale search index; the
+`letta-history-index` timer is the one refresher. They were `systemd --user`
+units of `puck` and died silently at the 2026-11-29 seat cutover, when puck
+lost its session; system units survive any uid or session change. They run
+as `micgao` because only micgao can enter the live tree
 (`/persist/letta-household`, 0700). The scripts live in its `puck/`
 directory, not here.
 

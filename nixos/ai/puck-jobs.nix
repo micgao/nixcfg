@@ -1,13 +1,7 @@
-# Puck's scheduled jobs, in one place: the two door passes (heartbeat dispatch,
-# letters) and the four sweeps (rounds, probe, weekly health, succession mirror).
-# The scripts live in Puck's tree and are not managed here.
-#
-# These were systemd --user units of uid 1001. The seat cutover (2026-11-29) left
-# puck with no session and no linger, so all four sweeps froze at ~14:00 that day
-# and nothing said so for two days: no hourly check, no probe log, no mirror push.
-# System units do not depend on anyone's session. One shared UID (ruled
-# 2026-11-26) means they run as micgao, and /persist/letta-household is 0700
-# micgao, so uid 1001 could not even enter the tree the state now lives in.
+# Puck's scheduled jobs: the door (heartbeat dispatch, letters) and the hourly
+# rounds, which only reports on the search index; its companion, the
+# letta-history-index timer (nixos/search), is the one refresher. System units as
+# micgao, so they need no session. The scripts live in Puck's tree.
 { config, pkgs, ... }:
 let
   appServer = config.household.appServer;
@@ -20,7 +14,6 @@ let
   doorDir = "${liveHome}/puck-door";
   # The agent state is one level up, not in liveHome.
   lettaDir = "${appServer.home}/.letta";
-  doorState = "${liveHome}/.local/state/puck-door";
 
   # micgao runs these, but some checkouts are puck-owned. Replaces micgao's
   # ~/.gitconfig for these units only; /etc/gitconfig still applies.
@@ -45,7 +38,12 @@ let
       requisite ? [ ],
     }:
     {
-      inherit description unitConfig after requisite;
+      inherit
+        description
+        unitConfig
+        after
+        requisite
+        ;
       # Tools the scripts call by bare name. puck-rounds appends the system and
       # micgao profiles itself for its long tail (qmd and the rest).
       path = with pkgs; [
@@ -128,9 +126,8 @@ in
     }
   ];
 
-  # probe-serving and puck-rounds read $HOME/.letta, but the agent state is
-  # lettaDir, one level up. This link was hand-made on 2026-12-01: an undeclared
-  # symlink two timers depended on. Relative, so it survives a move.
+  # puck-rounds reads $HOME/.letta, but the agent state is lettaDir, one level
+  # up. Relative, so it survives a move.
   systemd.tmpfiles.rules = [
     "L+ ${liveHome}/.letta - - - - ../.letta"
   ];
@@ -157,18 +154,15 @@ in
     RandomizedDelaySec = 60;
   };
 
-  # No Requisite on the app server, unlike the door: rounds and health exist to
-  # report a dead server, so they must run when it is down.
+  # No Requisite on the app server, unlike the door: rounds exists to report a
+  # dead server, so it must run when it is down.
   systemd.services.puck-rounds = mkJob {
     name = "puck-rounds";
-    description = "Puck's rounds — household sweep, log kept, search index refreshed if stale";
-    exec = "${liveHome}/.local/bin/puck-rounds --refresh --quiet";
-    # The index refresh alone may take 15 min.
+    description = "Puck's rounds — household sweep, log kept";
+    exec = "${liveHome}/.local/bin/puck-rounds --quiet";
     timeout = "20min";
     # The script's own override; its default looks under $HOME/.letta.
     environment.MEMORY_DIR = "${lettaDir}/lc-local-backend/memfs/${config.household.puck.agentId}/memory";
-    # Where the door's heartbeat ledger lives (see doorState).
-    environment.PUCK_DOOR_STATE = doorState;
     serviceConfig = {
       Nice = 15;
       IOSchedulingClass = "idle";
@@ -180,48 +174,5 @@ in
     OnCalendar = "hourly";
     Persistent = true;
     RandomizedDelaySec = "2min";
-  };
-
-  systemd.services.probe-serving = mkJob {
-    name = "probe-serving";
-    description = "Probe DeepSeek/GLM serving fingerprint (what backend is behind the model)";
-    exec = "${liveHome}/probe-serving/probe.sh";
-    timeout = "5min";
-    # The script reads its keys from ~/.letta, which is not under liveHome
-    # today. Assert, not Condition: a skipped probe would look like a quiet one.
-    unitConfig.AssertPathExists = "${liveHome}/.letta/lc-local-backend/providers/auth.json";
-  };
-  # Monotonic: a missed sample is not worth catching up.
-  systemd.timers.probe-serving = mkTimer "probe-serving.service" {
-    OnBootSec = "2min";
-    OnUnitActiveSec = "10min";
-    AccuracySec = "30s";
-  };
-
-  systemd.services.puck-health = mkJob {
-    name = "puck-health";
-    description = "Puck's weekly healthcheck — self-audit via letta -p, verdict to Telegram";
-    exec = "${liveHome}/.local/bin/puck-health";
-    # letta -p is capped at 7 min by the script, then the relay send.
-    timeout = "10min";
-    # letta -p must open the live backend, not a fresh one under liveHome.
-    environment.LETTA_CONFIG_DIR = lettaDir;
-    serviceConfig.Nice = 15;
-  };
-  systemd.timers.puck-health = mkTimer "puck-health.service" {
-    OnCalendar = "Sun *-*-* 10:00:00";
-    Persistent = true;
-    RandomizedDelaySec = "5min";
-  };
-
-  systemd.services.succession-sync = mkJob {
-    name = "succession-sync";
-    description = "Push the succession repo mirror to Slork's Pi";
-    exec = "${liveHome}/bin/succession-sync.sh";
-    timeout = "5min";
-  };
-  systemd.timers.succession-sync = mkTimer "succession-sync.service" {
-    OnCalendar = "hourly";
-    Persistent = true;
   };
 }
