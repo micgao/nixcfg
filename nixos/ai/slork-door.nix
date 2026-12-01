@@ -21,14 +21,18 @@
 # Her agent id, the token path and the server URL are set in
 # pkgs/by-name/slork-door/package.nix; when her room moves, edit them
 # there.
-{ lib, config, pkgs, ... }:
+{
+  lib,
+  config,
+  pkgs,
+  ...
+}:
 let
   appServer = config.household.appServer;
   # The prompt is her memory file, versioned in her memfs repo: edit it in a
   # live conversation, never here. Absent (or the projection not yet mounted
   # at early boot) and the beat is skipped, not failed.
-  promptFile =
-    "${appServer.home}/.letta/lc-local-backend/memfs/agent-local-cb8ef97c-5104-4df5-a9cf-f3803d248c0d/memory/heartbeat/prompt.md";
+  promptFile = "${appServer.home}/.letta/lc-local-backend/memfs/agent-local-cb8ef97c-5104-4df5-a9cf-f3803d248c0d/memory/heartbeat/prompt.md";
 in
 {
   config = {
@@ -58,6 +62,11 @@ in
       requisite = [ "${config.household.appServer.unit}.service" ];
       unitConfig.ConditionPathExists = "${promptFile}";
       environment.HOME = appServer.home;
+      # gawk on the unit PATH: `script` below strips the prompt's YAML
+      # frontmatter with awk, and the service's default closure
+      # (coreutils/findutils/grep/sed/systemd) does not carry gawk. Without this
+      # line every fire dies: awk not found -> slork-talk empty message -> exit 2.
+      path = [ pkgs.gawk ];
       serviceConfig = {
         Type = "oneshot";
         User = "micgao";

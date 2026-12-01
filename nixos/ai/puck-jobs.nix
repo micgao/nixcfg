@@ -7,7 +7,11 @@ let
   doorDir = "${appServer.home}/puck/puck-door";
 
   mkDoorJob =
-    { name, script, description }:
+    {
+      name,
+      script,
+      description,
+    }:
     {
       inherit description;
       # Requisite, not Wants: a fire must fail rather than start a server that
@@ -47,7 +51,7 @@ let
     description = "Schedule for ${unit}";
     wantedBy = [ "timers.target" ];
     timerConfig = {
-      inherit onCalendar;
+      OnCalendar = onCalendar;
       # Catches up a missed slot; needs /var/lib/systemd/timers persisted (ephemeral-root.nix).
       Persistent = true;
       RandomizedDelaySec = 60;

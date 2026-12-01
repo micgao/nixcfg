@@ -22,7 +22,10 @@
 
   nixpkgs.hostPlatform = "x86_64-linux";
   nixpkgs.overlays = [ inputs.self.overlays.default ]; # pkgs.letta-patched
-  nix.settings.experimental-features = [ "nix-command" "flakes" ];
+  nix.settings.experimental-features = [
+    "nix-command"
+    "flakes"
+  ];
 
   boot = {
     # BIOS/legacy boot: /sys/firmware/efi is absent on this box, so
