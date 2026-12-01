@@ -94,6 +94,13 @@ in
     }
   ];
 
+  # probe-serving and puck-rounds read $HOME/.letta, but the agent state is
+  # lettaDir, one level up. This link was hand-made on 2026-12-01: an
+  # undeclared symlink two timers depended on. Relative, so it survives a move.
+  systemd.tmpfiles.rules = [
+    "L+ ${liveHome}/.letta - - - - ../.letta"
+  ];
+
   # No Requisite on the app server, unlike the door: rounds and health exist
   # to report a dead server, so they must run when it is down.
   systemd.services.puck-rounds = mkJob {
