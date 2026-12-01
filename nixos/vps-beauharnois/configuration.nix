@@ -3,8 +3,8 @@
 # repo (thread.md, DESIGN.md) for the trial this box serves.
 #
 # Minimal server host on purpose: no desktop, no desktop peripherals, one
-# disk. The candidate App Servers and driver it used to run are retired
-# (see the note at the bottom of this file).
+# disk. The candidate App Servers and driver it used to run are retired;
+# their module is deleted. Further tests use a local letta backend.
 {
   inputs,
   lib,
@@ -14,7 +14,6 @@
 }:
 {
   imports = [
-    ../ai/succession-candidates.nix
     ./letta-local.nix
     ./disko.nix
     (modulesPath + "/profiles/qemu-guest.nix")
@@ -91,11 +90,6 @@
       ];
     };
   };
-
-  # The succession trial apparatus is retired: the candidate App
-  # Servers and the heartbeat driver are off. The module stays imported so the
-  # switch can be flipped back; further tests use a local letta backend.
-  services.succession-candidates.enable = false;
 
   environment.systemPackages = with pkgs; [
     git

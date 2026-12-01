@@ -43,9 +43,3 @@ installs `pkgs.slork-door` (wrappers around the body in
 
 **`ollama.nix`** runs local models, as a user service started by hand.
 Delete it and only local models stop.
-
-**`succession-candidates.nix`** belongs to vps-beauharnois, which imports
-it; XDDD does not.
-
-**`nono/crew-worker.json`** is the sandbox profile for crew workers, not a
-Nix module.
