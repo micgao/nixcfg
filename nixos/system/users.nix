@@ -47,6 +47,7 @@ in
           "rtkit"
           "input"
           "kvm"
+          "dialout"
           "goodfellow"
         ];
         packages = with pkgs; [
