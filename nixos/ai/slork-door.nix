@@ -21,7 +21,15 @@
 # Her agent id, the token path and the server URL are set in
 # pkgs/by-name/slork-door/package.nix; when her room moves, edit them
 # there.
-{ lib, pkgs, ... }:
+{ lib, config, pkgs, ... }:
+let
+  appServer = config.household.appServer;
+  # The prompt is her memory file, versioned in her memfs repo: edit it in a
+  # live conversation, never here. Absent (or the projection not yet mounted
+  # at early boot) and the beat is skipped, not failed.
+  promptFile =
+    "${appServer.home}/.letta/lc-local-backend/memfs/agent-local-cb8ef97c-5104-4df5-a9cf-f3803d248c0d/memory/heartbeat/prompt.md";
+in
 {
   config = {
     # hiPrio so this slork-chat wins over any other on PATH.
@@ -34,6 +42,46 @@
       owner = "micgao";
       group = "goodfellow";
       mode = "0440";
+    };
+
+    # Her heartbeat, since 2026-11-30 a systemd beat instead of a letta cron:
+    # the cron dropped the 00:00 UTC fire in silence (fire_count frozen,
+    # missed_count 0) — exactly the failure family Puck's audit named. Puck's
+    # units ride his own door scripts under User=puck (puck-door.nix); hers is
+    # the household's own seat, so the timer runs the installed wrapper under
+    # micgao, whose backend her agent lives in and whose group membership
+    # reaches the token. Persistent is the whole point: a machine that slept
+    # through a slot catches up rather than losing the beat.
+    systemd.services.slork-heartbeat = {
+      description = "Slork — heartbeat knock: a fresh conversation holding her own prompt";
+      after = [ "${config.household.appServer.unit}.service" ];
+      requisite = [ "${config.household.appServer.unit}.service" ];
+      unitConfig.ConditionPathExists = "${promptFile}";
+      environment.HOME = appServer.home;
+      serviceConfig = {
+        Type = "oneshot";
+        User = "micgao";
+        Group = "users";
+        # slork-talk gives the turn ten minutes; this is the wedge backstop.
+        TimeoutStartSec = "15min";
+      };
+      # The wrapper named slork-talk runs the stdin-contract body script with
+      # the declared token and agent; redirect keeps the prompt off the argv.
+      # Exit 0 only on a completed turn; failures show in `systemctl status
+      # slork-heartbeat.service` and in the door's own line.
+      script = "${pkgs.slork-door}/bin/slork-talk < ${promptFile}";
+    };
+
+    systemd.timers.slork-heartbeat = {
+      description = "Schedule for slork-heartbeat.service";
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        # Three-hour UTC grid — the rhythm Michael set 2026-11-30.
+        OnCalendar = "*-*-* 00/3:00:00";
+        Persistent = true;
+        RandomizedDelaySec = 60;
+        Unit = "slork-heartbeat.service";
+      };
     };
   };
 }
