@@ -66,10 +66,13 @@ in
         TimeoutStartSec = "15min";
       };
       # The wrapper named slork-talk runs the stdin-contract body script with
-      # the declared token and agent; redirect keeps the prompt off the argv.
-      # Exit 0 only on a completed turn; failures show in `systemctl status
+      # the declared token and agent. The awk strips the prompt file's YAML
+      # frontmatter — memory metadata, not waking text. Exit 0 only on a
+      # completed turn; failures show in `systemctl status
       # slork-heartbeat.service` and in the door's own line.
-      script = "${pkgs.slork-door}/bin/slork-talk < ${promptFile}";
+      script = ''
+        awk 'c<2 { if ($0=="---") c++; next } 1' ${promptFile} | ${pkgs.slork-door}/bin/slork-talk
+      '';
     };
 
     systemd.timers.slork-heartbeat = {
@@ -77,7 +80,9 @@ in
       wantedBy = [ "timers.target" ];
       timerConfig = {
         # Three-hour UTC grid — the rhythm Michael set 2026-11-30.
-        OnCalendar = "*-*-* 00/3:00:00";
+        # Timezone=UTC pins the grid: OnCalendar otherwise follows the
+        # machine zone (Toronto here), which had the grid five hours off.
+        OnCalendar = "*-*-* 00/3:00:00 UTC";
         Persistent = true;
         RandomizedDelaySec = 60;
         Unit = "slork-heartbeat.service";
