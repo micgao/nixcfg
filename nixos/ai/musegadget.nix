@@ -30,10 +30,7 @@ in
   systemd.services.musegadget = {
     description = "Muse Home Link (Linux Device SDK)";
     wantedBy = [ "multi-user.target" ];
-    after = [
-      "network-online.target"
-      "bluetooth.target"
-    ];
+    after = [ "network-online.target" "bluetooth.target" ];
     wants = [ "network-online.target" ];
 
     # Dormant until paired: a rebuild before pairing must not leave the

@@ -21,18 +21,14 @@
 # Her agent id, the token path and the server URL are set in
 # pkgs/by-name/slork-door/package.nix; when her room moves, edit them
 # there.
-{
-  lib,
-  config,
-  pkgs,
-  ...
-}:
+{ lib, config, pkgs, ... }:
 let
   appServer = config.household.appServer;
   # The prompt is her memory file, versioned in her memfs repo: edit it in a
   # live conversation, never here. Absent (or the projection not yet mounted
   # at early boot) and the beat is skipped, not failed.
-  promptFile = "${appServer.home}/.letta/lc-local-backend/memfs/agent-local-cb8ef97c-5104-4df5-a9cf-f3803d248c0d/memory/heartbeat/prompt.md";
+  promptFile =
+    "${appServer.home}/.letta/lc-local-backend/memfs/agent-local-cb8ef97c-5104-4df5-a9cf-f3803d248c0d/memory/heartbeat/prompt.md";
 in
 {
   config = {

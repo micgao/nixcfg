@@ -8,7 +8,8 @@
   stdenv,
 }:
 let
-  porchChat = inputs.porch.packages.${stdenv.hostPlatform.system}.porch-chat-static;
+  porchChat =
+    inputs.porch.packages.${stdenv.hostPlatform.system}.porch-chat-static;
   config = [
     "--set"
     "SLORK_DOOR_AGENT"
@@ -27,7 +28,10 @@ let
     ":"
     (lib.makeBinPath [ nodejs ])
   ];
-  mk = name: writers.writePython3Bin name { makeWrapperArgs = config; } ./slork-door.py;
+  mk =
+    name:
+    writers.writePython3Bin name { makeWrapperArgs = config; }
+      ./slork-door.py;
   pkg = symlinkJoin {
     name = "slork-door";
     paths = [
