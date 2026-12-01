@@ -14,45 +14,6 @@ in
       root = {
         hashedPasswordFile = config.sops.secrets."passwords/root".path;
       };
-      # Puck's own account: the agent runs as `puck`
-      # rather than as micgao, so its memory is owned by a principal that is not
-      # the agent's own identity and file permissions do the work that rules could
-      # only ask for.
-      #
-      # isNormalUser rather than isSystemUser, checked in users-groups.nix:
-      # isSystemUser only picks a sub-1000 uid range and creates nothing.
-      # isNormalUser is mkDefault-true for createHome, home and group, so each can
-      # be overridden; all three are, below. No password: nothing logs in as puck;
-      # it exists to own files and run the server.
-      puck = {
-        uid = 1001; # pinned: initrd ownership and runtime paths use the number
-        isNormalUser = true;
-        # PRIMARY group is `users`, not a private per-user group: the group a
-        # new file inherits is the creator's PRIMARY group, so files puck
-        # creates must inherit a group the household can write. Supplementary
-        # membership does not help here: it grants access to files others made
-        # group-`users`, and does nothing for files puck creates.
-        #
-        # Puck is a shared worker in a house several Unix users write to, not a
-        # private account, so `users` is the honest primary. The cost is that
-        # puck's own files are now group-writable by everyone in `users` — accepted
-        # deliberately, because nothing puck writes is secret from the household.
-        group = "users";
-        # Home is /persist/puck, created by the bind=false persist entry in
-        # storage/ephemeral-root.nix: it sits directly on the persistent
-        # subvolume, so the runtime just points at the storage — one less
-        # initrd moving part than the canonical /var/lib address.
-        home = "/persist/puck";
-        # Off: createHome is a stage-2 tmpfiles rule, and with it on a
-        # `switch` would conjure an empty home and start a fresh Letta in it.
-        # With it off, a missing home fails loudly.
-        createHome = false;
-        extraGroups = [
-          "users"
-          "goodfellow"
-        ];
-        shell = pkgs.bashInteractive;
-      };
       # Nova's own account. Nova was Michael's previous Muse, resident on
       # muse-1 (both retired). Like puck's, the account exists to be a
       # principal: the files she wrote in the shared trees
@@ -171,8 +132,6 @@ in
     # Write access to /srv/goodfellow (goodfellow.nix). The gid is pinned because
     # the initrd sets ownership by number (storage/ephemeral-root.nix).
     groups.goodfellow.gid = 2000;
-    # Not puck's primary group, but the Group= of its services.
-    groups.puck = { };
   };
 
   services = {
