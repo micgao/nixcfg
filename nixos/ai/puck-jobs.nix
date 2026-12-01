@@ -1,27 +1,30 @@
-# Puck's background jobs: the hourly rounds, the serving probe, the weekly
-# self-audit and the succession mirror push. The scripts live in Puck's live
-# tree and are not managed here.
+# Puck's scheduled jobs, in one place: the two door passes (heartbeat dispatch,
+# letters) and the four sweeps (rounds, probe, weekly health, succession mirror).
+# The scripts live in Puck's tree and are not managed here.
 #
-# The hand-written versions were systemd --user units of uid 1001. The seat
-# cutover (2026-11-29) left puck with no session and no linger, so all four
-# froze at ~14:00 that day and nothing said so for two days: no hourly mail
-# check, no probe log, no mirror push. System units do not depend on anyone's
-# session.
+# These were systemd --user units of uid 1001. The seat cutover (2026-11-29) left
+# puck with no session and no linger, so all four sweeps froze at ~14:00 that day
+# and nothing said so for two days: no hourly check, no probe log, no mirror push.
+# System units do not depend on anyone's session. One shared UID (ruled
+# 2026-11-26) means they run as micgao, and /persist/letta-household is 0700
+# micgao, so uid 1001 could not even enter the tree the state now lives in.
 { config, pkgs, ... }:
 let
   appServer = config.household.appServer;
+  appServerUrl = "${appServer.url}/ws";
 
-  # Since the cutover the live tree is the server's home, 0700 micgao, with
-  # Puck's own files in puck/. The scripts take that as $HOME (~/.local/bin,
-  # ~/.ssh, ~/probe-serving); %h would be root's home in a system unit.
+  # Puck's one tree: the server's home, 0700 micgao, with Puck's files in puck/.
+  # The scripts take that as $HOME (~/.local/bin, ~/.ssh, ~/puck-door); %h would
+  # be root's home in a system unit.
   liveHome = "${appServer.home}/puck";
+  doorDir = "${liveHome}/puck-door";
   # The agent state is one level up, not in liveHome.
   lettaDir = "${appServer.home}/.letta";
   doorState = "${liveHome}/.local/state/puck-door";
 
-  # micgao runs these, but the vault checkout is puck-owned. Replaces
-  # micgao's ~/.gitconfig for these units only; /etc/gitconfig still applies.
-  gitConfig = pkgs.writeText "puck-timers-gitconfig" ''
+  # micgao runs these, but some checkouts are puck-owned. Replaces micgao's
+  # ~/.gitconfig for these units only; /etc/gitconfig still applies.
+  gitConfig = pkgs.writeText "puck-jobs-gitconfig" ''
     [safe]
         directory = /srv/goodfellow/repos/*
         directory = /srv/goodfellow/goodfellow-vault.git
@@ -38,9 +41,11 @@ let
       environment ? { },
       serviceConfig ? { },
       unitConfig ? { },
+      after ? [ ],
+      requisite ? [ ],
     }:
     {
-      inherit description unitConfig;
+      inherit description unitConfig after requisite;
       # Tools the scripts call by bare name. puck-rounds appends the system and
       # micgao profiles itself for its long tail (qmd and the rest).
       path = with pkgs; [
@@ -65,8 +70,6 @@ let
       // environment;
       serviceConfig = {
         Type = "oneshot";
-        # The live tree's owner, the same seat as letta-server-household and
-        # slork-heartbeat: puck cannot enter /persist/letta-household.
         User = "micgao";
         Group = "users";
         WorkingDirectory = liveHome;
@@ -86,24 +89,76 @@ let
       Unit = unit;
     };
   };
+
+  # A door pass: node, the same interpreter as the App Server, and it must not
+  # start a server that was stopped on purpose. Requisite, not Wants — the
+  # refusal shows only in the journal. After= covers boot ordering, and the door
+  # retries its connect because "active" is not yet listening.
+  mkDoorJob =
+    { script, description }:
+    mkJob {
+      name = script;
+      inherit description;
+      exec = "${pkgs.nodejs}/bin/node ${doorDir}/${script} --once";
+      # The door's own caps total nearly 15 min.
+      timeout = "15min";
+      after = [ "${appServer.unit}.service" ];
+      requisite = [ "${appServer.unit}.service" ];
+      # Skip the job until the door is checked out.
+      unitConfig.ConditionPathExists = "${doorDir}/${script}";
+      environment = {
+        LETTA_LOCAL_BACKEND_DIR = "${lettaDir}/lc-local-backend";
+        PUCK_URL = appServerUrl;
+        # Named so a missing token fails the fire instead of dropping auth. The
+        # door's own 0600 copy, not the group-readable one the server and porch
+        # read: the door rejects a credential that group or other can read.
+        PUCK_TOKEN_FILE = appServer.doorTokenFile;
+        # A store path, independent of the system profile.
+        PUCK_FLOCK = "${pkgs.util-linux}/bin/flock";
+      };
+      # Node runs directly, not through the bash wrapper mkJob assumes.
+      serviceConfig.ExecStart = "${pkgs.nodejs}/bin/node ${doorDir}/${script} --once";
+    };
 in
 {
   assertions = [
     {
       assertion = appServer.onMicgao;
-      message = "puck-timers.nix assumes the live tree under household.appServer.home (onMicgao = true).";
+      message = "puck-jobs.nix assumes the live tree under household.appServer.home (onMicgao = true).";
     }
   ];
 
   # probe-serving and puck-rounds read $HOME/.letta, but the agent state is
-  # lettaDir, one level up. This link was hand-made on 2026-12-01: an
-  # undeclared symlink two timers depended on. Relative, so it survives a move.
+  # lettaDir, one level up. This link was hand-made on 2026-12-01: an undeclared
+  # symlink two timers depended on. Relative, so it survives a move.
   systemd.tmpfiles.rules = [
     "L+ ${liveHome}/.letta - - - - ../.letta"
   ];
 
-  # No Requisite on the app server, unlike the door: rounds and health exist
-  # to report a dead server, so they must run when it is down.
+  # The dispatcher decides whether a heartbeat is due; the timer is only its tick.
+  systemd.services.puck-heartbeat = mkDoorJob {
+    script = "heartbeat-dispatch.mjs";
+    description = "Puck — adaptive-interval heartbeat dispatch (fires the heartbeat when the envelope says it is due)";
+  };
+  systemd.timers.puck-heartbeat = mkTimer "puck-heartbeat.service" {
+    OnCalendar = "*-*-* *:00/15:00";
+    # Catches up a missed slot; needs /var/lib/systemd/timers persisted (ephemeral-root.nix).
+    Persistent = true;
+    RandomizedDelaySec = 60;
+  };
+
+  systemd.services.puck-letters = mkDoorJob {
+    script = "letters.mjs";
+    description = "Puck — daily letters pass into the persistent letters thread";
+  };
+  systemd.timers.puck-letters = mkTimer "puck-letters.service" {
+    OnCalendar = "*-*-* 09:17:00";
+    Persistent = true;
+    RandomizedDelaySec = 60;
+  };
+
+  # No Requisite on the app server, unlike the door: rounds and health exist to
+  # report a dead server, so they must run when it is down.
   systemd.services.puck-rounds = mkJob {
     name = "puck-rounds";
     description = "Puck's rounds — household sweep, log kept, search index refreshed if stale";
@@ -123,7 +178,6 @@ in
   };
   systemd.timers.puck-rounds = mkTimer "puck-rounds.service" {
     OnCalendar = "hourly";
-    # Catches up a missed slot; needs /var/lib/systemd/timers persisted (ephemeral-root.nix).
     Persistent = true;
     RandomizedDelaySec = "2min";
   };
@@ -156,7 +210,6 @@ in
   };
   systemd.timers.puck-health = mkTimer "puck-health.service" {
     OnCalendar = "Sun *-*-* 10:00:00";
-    # Catches up a missed slot; needs /var/lib/systemd/timers persisted (ephemeral-root.nix).
     Persistent = true;
     RandomizedDelaySec = "5min";
   };
@@ -169,7 +222,6 @@ in
   };
   systemd.timers.succession-sync = mkTimer "succession-sync.service" {
     OnCalendar = "hourly";
-    # Catches up a missed slot; needs /var/lib/systemd/timers persisted (ephemeral-root.nix).
     Persistent = true;
   };
 }

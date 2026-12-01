@@ -38,8 +38,7 @@
     ./audio/reaper.nix
 
     ./ai/letta.nix
-    ./ai/puck-door.nix
-    ./ai/puck-timers.nix
+    ./ai/puck-jobs.nix
     ./ai/puck-client.nix
     ./ai/musegadget.nix
     ./ai/puck.nix
