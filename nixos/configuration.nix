@@ -36,7 +36,8 @@
     ./audio/upmpdcli.nix
     ./audio/reaper.nix
 
-    ./ai/letta.nix
+    ./ai/letta-household.nix
+    ./ai/slork-door.nix
     ./ai/puck-jobs.nix
     ./ai/puck-client.nix
     ./ai/musegadget.nix

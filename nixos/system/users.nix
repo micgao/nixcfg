@@ -30,7 +30,7 @@ in
         # On the persistent subvolume directly, like puck's home: /home is
         # ephemeral here, and an account whose home evaporates at reboot is
         # a riddle, not a residence.
-        home = "/persist/nova";
+        home = "/var/empty"; # phantom home: the uid is a file principal, nothing more
         extraGroups = [
           "goodfellow"
         ];
@@ -53,7 +53,7 @@ in
         # On the persistent subvolume directly, like puck's and nova's homes:
         # /home is ephemeral here, and an account whose home evaporates at
         # reboot is a riddle, not a residence.
-        home = "/persist/slork";
+        home = "/var/empty"; # phantom home: the uid is a file principal, nothing more
         extraGroups = [
           "goodfellow"
         ];

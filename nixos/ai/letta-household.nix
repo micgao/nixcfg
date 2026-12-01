@@ -12,7 +12,13 @@
 let
   cfg = config.household.appServer;
   package = pkgs.letta-patched;
-  puckHome = config.users.users.puck.home;
+
+  # Git refuses repositories owned by another user unless listed.
+  gitConfig = pkgs.writeText "household-gitconfig" ''
+    [safe]
+        directory = /srv/goodfellow/repos/*
+        directory = /srv/goodfellow/nova-house
+  '';
 
   # Same port as before, so nothing that dials 4610 (porch, door, Slork's
   # wrappers, the Pi relay's tunnel) needs a new URL.
@@ -23,12 +29,11 @@ let
 in
 {
   options.household.appServer = {
-    onMicgao = lib.mkEnableOption "the household App Server under User=micgao";
 
     unit = lib.mkOption {
       type = lib.types.str;
       readOnly = true;
-      default = if cfg.onMicgao then "letta-server-household" else "letta-server";
+      default = "letta-server-household";
       description = "systemd service (without .service) that serves the household backend.";
     };
 
@@ -42,44 +47,29 @@ in
     home = lib.mkOption {
       type = lib.types.str;
       readOnly = true;
-      default = if cfg.onMicgao then dataHome else puckHome;
+      default = dataHome;
       description = "HOME of the server; its state is <home>/.letta.";
     };
 
     tokenFile = lib.mkOption {
       type = lib.types.str;
       readOnly = true;
-      default =
-        if cfg.onMicgao then
-          config.sops.secrets."letta-household/token".path
-        else
-          "${puckHome}/.config/letta-app-server/token";
-      defaultText = lib.literalExpression ''"''${puck home}/.config/letta-app-server/token" or the sops secret letta-household/token'';
+      default = config.sops.secrets."letta-household/token".path;
       description = "Capability token every client of the household server presents.";
     };
 
     doorTokenFile = lib.mkOption {
       type = lib.types.str;
       readOnly = true;
-      default =
-        if cfg.onMicgao then
-          config.sops.secrets."letta-household/token-door".path
-        else
-          "${puckHome}/.config/letta-app-server/token";
-      defaultText = lib.literalExpression ''the sops secret letta-household/token-door, or puck's own token file before the cutover'';
-      description = ''The token puck-door reads: owner micgao, mode 0600; the door refuses a world-readable credential.'';
+      default = config.sops.secrets."letta-household/token-door".path;
+      description = "The separate 0600 copy the door unit reads (sops secret letta-household/token-door).";
     };
   };
 
-  config = lib.mkIf cfg.onMicgao {
-    # The old pair (letta-server + the retired puck-listener). Both act on puck's
-    # ~/.letta, which is now the frozen rollback copy; either running would fork
-    # the state. The listener's declaration is gone from letta.nix; this stays.
-    systemd.services.letta-server.enable = false;
-
-    # Owner micgao, group goodfellow for the house's other readers. NOT usable by
-    # puck-door: its client refuses any credential that group or other can read
-    # (common.mjs readToken), so it gets its own 0600 file below.
+  config = {
+    # Owner micgao, group goodfellow: house readers. The door client only
+    # refuses WORLD-readable credentials (common.mjs readToken, mode & 0o007),
+    # but it gets its own 0600 file below anyway.
     sops.secrets."letta-household/token" = {
       sopsFile = ../../secrets/letta-household.yaml;
       owner = "micgao";
@@ -123,8 +113,8 @@ in
       unitConfig.ConditionPathExists = "${dataHome}/.letta/settings.json";
       environment = {
         HOME = dataHome;
-        # The same safe.directory list puck's server used, taken from letta.nix.
-        inherit (config.systemd.services.letta-server.environment) GIT_CONFIG_GLOBAL;
+        # safe.directory list for turns that touch other people's repos.
+        GIT_CONFIG_GLOBAL = toString gitConfig;
       };
       serviceConfig = {
         User = "micgao";

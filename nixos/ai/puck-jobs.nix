@@ -56,13 +56,6 @@ let
   };
 in
 {
-  assertions = [
-    {
-      assertion = appServer.onMicgao;
-      message = "puck-jobs.nix assumes the door under household.appServer.home (onMicgao = true).";
-    }
-  ];
-
   # The dispatcher decides whether a heartbeat is due; the timer is only its tick.
   systemd.services.puck-heartbeat = mkDoorJob {
     name = "puck-heartbeat";
