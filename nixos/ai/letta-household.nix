@@ -67,7 +67,7 @@ in
         else
           "${puckHome}/.config/letta-app-server/token";
       defaultText = lib.literalExpression ''the sops secret letta-household/token-door, or puck's own token file before the cutover'';
-      description = ''The token puck-door reads: owner puck, mode 0600, because the door refuses a group-readable credential.'';
+      description = ''The token puck-door reads: owner micgao, mode 0600; the door refuses a world-readable credential.'';
     };
   };
 
@@ -88,12 +88,13 @@ in
     };
 
     # The same key, second file: sops-nix's documented way to hand one secret to two
-    # principals with different rights. The door unit runs as puck and demands 0600.
+    # principals with different rights. The door runs as micgao now; its client still
+    # refuses a world-readable credential (common.mjs readToken: mode & 0o007).
     sops.secrets."letta-household/token-door" = {
       key = "letta-household/token";
       sopsFile = ../../secrets/letta-household.yaml;
-      owner = "puck";
-      group = "puck";
+      owner = "micgao";
+      group = "users";
       mode = "0600";
     };
 
