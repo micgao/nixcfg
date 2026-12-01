@@ -77,29 +77,25 @@ in
         packages = with pkgs; [
           inputs.wezterm.packages.${system}.default
           inputs.fsel.packages.${system}.default
-          inputs.llm-agents.packages.${system}.pi
           inputs.claude-desktop.packages.${system}.claude-desktop
-          inputs.llm-agents.packages.${system}.fx
+          inputs.llm-agents.packages.${system}.pi
           inputs.llm-agents.packages.${system}.aven
           inputs.llm-agents.packages.${system}.antigravity-hub
           inputs.llm-agents.packages.${system}.antigravity-cli
           inputs.llm-agents.packages.${system}.nono
-          inputs.llm-agents.packages.${system}.grok-bot
-          inputs.llm-agents.packages.${system}.grok
           inputs.llm-agents.packages.${system}.chatgpt
           inputs.llm-agents.packages.${system}.codex
           inputs.llm-agents.packages.${system}.qmd
           inputs.llm-agents.packages.${system}.opencode2
           inputs.llm-agents.packages.${system}.herdr-app
           inputs.llm-agents.packages.${system}.herdr-core
-          inputs.llm-agents.packages.${system}.orca
+          inputs.llm-agents.packages.${system}.omp
           dsh
           letta-patched
           unsloth-nix
           magpie
           reaper-wayland
           claude-code
-          signal-cli
           telegram-desktop
           spotify
           wl-clipboard-rs
