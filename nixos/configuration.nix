@@ -5,7 +5,6 @@
     ./system/boot.nix
     ./system/users.nix
     ./system/goodfellow.nix
-    ./system/one-way-glass.nix
     ./system/programs.nix
     ./system/packages.nix
     ./system/nix.nix
