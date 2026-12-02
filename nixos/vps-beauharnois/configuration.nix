@@ -42,12 +42,12 @@
   fileSystems."/".device = lib.mkForce "/dev/sda2";
 
   networking = {
-    hostName = "vps-beauharnois";
+    hostName = "XDDD";
     useDHCP = false;
     interfaces."ens3".useDHCP = true;
     firewall = {
       enable = true;
-      allowedTCPPorts = [ 22 ]; # candidates bind 127.0.0.1 only — nothing else crosses the wire
+      allowedTCPPorts = [ 22 ];
     };
   };
 
@@ -75,18 +75,12 @@
       ];
     };
     puck = {
-      # The house sprite reads the trial's records and runs the readiness
-      # sweeps; the candidates themselves are reachable only by the driver
-      # on this box.
       isNormalUser = true;
       openssh.authorizedKeys.keys = [
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGxXd5I+mdftyqhCsMGWyfRTIwet8T0VVlif0XwhB4tN puck — succession VPS (vps-beauharnois)"
       ];
     };
     nova = {
-      # The trial's operator: stages candidates, pulls the records, and
-      # keeps the lane's books from the succession repo; reaches the
-      # candidates only through the apparatus, same as everyone else.
       isNormalUser = true;
       openssh.authorizedKeys.keys = [
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGnuINHdN4vNmZug9rM9xSpzJwhoSadJ9jsVHYJppM4T nova — succession VPS (vps-beauharnois)"
@@ -100,8 +94,6 @@
     vim
     letta-patched
     inputs.llm-agents.packages.${system}.herdr-core
-    # On-box staging/driver scripts run `node -e` (the apparatus's transport
-    # contract); the driver unit above pins its own nodejs_22 regardless.
     nodejs_22
   ];
 }
