@@ -40,6 +40,7 @@ in
         hashedPasswordFile = config.sops.secrets."passwords/micgao".path;
         shell = pkgs.zsh;
         extraGroups = [
+          "dialout"
           "wheel"
           "video"
           "audio"
@@ -73,6 +74,7 @@ in
           reaper-wayland
           claude-code
           telegram-desktop
+          arduino-ide
           spotify
           wl-clipboard-rs
           wl-clip-persist
