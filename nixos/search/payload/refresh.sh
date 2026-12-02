@@ -42,8 +42,32 @@ if ! command -v qmd >/dev/null 2>&1; then
   fi
 fi
 
+# The writer must land on the index the reader reads. The memfs_search mod runs
+# qmd with cwd=MEMORY_DIR, which walks up from there and finds the seat's local
+# .qmd, shadowing the shared default. This service has no working directory of
+# its own (systemd starts it at /), so without an explicit cd the update/embed
+# calls resolve the shared default instead — the local index freezes while
+# `qmd status` from home keeps looking healthy. The unit sets WorkingDirectory
+# to the seat's memfs checkout root; the script cds there too (hand-runs from
+# anywhere agree with the timer) and asserts the Index: line, so a wrong-store
+# refresh fails loudly instead of silently. Found by Slork, 2026-12-02.
+index_root="${QMD_INDEX_ROOT:-/persist/letta-household/.letta/lc-local-backend/memfs/agent-local-6e7b9ce6-880b-44ef-81cd-4a08c93fdf6d}"
+if ! cd "$index_root" 2>/dev/null; then
+  echo "refresh.sh: cannot cd to $index_root — index left STALE" >&2
+  exit 1
+fi
+
 "$qmd_cmd" update || status=$?
 # Only new or changed day files need vectors; otherwise this is a no-op.
 "$qmd_cmd" embed || status=$?
+
+# A count moving in the wrong sqlite is a refresh that did nothing useful:
+# establish which store was fed before trusting the run (Slork's rule).
+index_line="$("$qmd_cmd" status 2>/dev/null | sed -n 's/^Index: *//p')"
+case "$index_line" in
+  */.qmd/index.sqlite) ;;
+  "") echo "refresh.sh: could not read Index: line — WHICH STORE WAS FED IS UNKNOWN" >&2; status=1 ;;
+  *) echo "refresh.sh: wrong store fed: '$index_line' (expected a seat-local .qmd/index.sqlite)" >&2; status=1 ;;
+esac
 
 exit "$status"

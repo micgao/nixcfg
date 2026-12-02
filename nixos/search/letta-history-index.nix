@@ -57,6 +57,14 @@ in
     serviceConfig = {
       Type = "oneshot";
       User = "micgao";
+      # The refresh script must run from Puck's memfs checkout root so its qmd
+      # calls resolve the seat-local .qmd index (the one memfs_search reads via
+      # cwd-walking) rather than the shared default at ~/.cache/qmd — a writer
+      # that feeds an index nobody reads leaves the searched one silently
+      # stale. The script cds to the same root itself and asserts the Index:
+      # line, so this setting and the script cannot drift apart unnoticed.
+      WorkingDirectory = "/persist/letta-household/.letta/lc-local-backend/memfs/agent-local-6e7b9ce6-880b-44ef-81cd-4a08c93fdf6d";
+      Environment = "QMD_INDEX_ROOT=/persist/letta-household/.letta/lc-local-backend/memfs/agent-local-6e7b9ce6-880b-44ef-81cd-4a08c93fdf6d";
       ExecStart = "${payload}/refresh.sh";
       Nice = 10;
     };
