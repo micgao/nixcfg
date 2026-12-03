@@ -73,6 +73,7 @@ in
           magpie
           reaper-wayland
           claude-code
+	  tern
           telegram-desktop
           arduino-ide
           spotify
