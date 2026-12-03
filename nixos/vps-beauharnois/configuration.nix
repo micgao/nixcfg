@@ -14,7 +14,7 @@
 }:
 {
   imports = [
-    ./letta-local.nix
+    # ./letta-local.nix
     ./disko.nix
     (modulesPath + "/profiles/qemu-guest.nix")
     inputs.disko.nixosModules.disko
@@ -42,7 +42,7 @@
   fileSystems."/".device = lib.mkForce "/dev/sda2";
 
   networking = {
-    hostName = "XDDD";
+    hostName = "vps-beauharnois";
     useDHCP = false;
     interfaces."ens3".useDHCP = true;
     firewall = {
@@ -95,6 +95,5 @@
     vim
     letta-patched
     inputs.llm-agents.packages.${system}.herdr-core
-    nodejs_22
   ];
 }

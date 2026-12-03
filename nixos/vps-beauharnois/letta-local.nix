@@ -25,12 +25,13 @@ in
   # Members can read the token to drive the round over loopback (or an ssh
   # tunnel).
   users.groups.${user}.members = [
+    "micgao"
     "puck"
     "nova"
   ];
 
-  systemd.services.letta-research = {
-    description = "Letta App Server, local backend (open research round)";
+  systemd.services.letta-app-server = {
+    description = "Letta App Server, local backend";
     wantedBy = [ "multi-user.target" ];
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
