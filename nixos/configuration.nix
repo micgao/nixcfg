@@ -38,6 +38,7 @@
 
     ./ai/letta-household.nix
     ./ai/slork-door.nix
+    ./ai/household-backend-sync.nix
     ./ai/puck-jobs.nix
     ./ai/puck-client.nix
     ./ai/puck.nix
