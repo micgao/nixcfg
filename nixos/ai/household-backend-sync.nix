@@ -64,11 +64,13 @@ in
     systemd.timers.household-backend-sync = {
       description = "Schedule for household-backend-sync.service";
       # Not wantedBy yet — HELD pending Puck's word (see header). When
-      # enabled: daily at 05:00 UTC, between heartbeat slots, Persistent
-      # so a slept-through day catches up.
+      # enabled: daily at 07:00 UTC, between heartbeat slots (Puck's
+      # quiet floor is 06:00–13:00 UTC year-round), Persistent so a
+      # slept-through day catches up. House convention (Michael,
+      # 2026-12-04): schedules are UTC, no DST dance.
       wantedBy = [ ];
       timerConfig = {
-        OnCalendar = "*-*-* 05:00:00 UTC";
+        OnCalendar = "*-*-* 07:00:00 UTC";
         Persistent = true;
         RandomizedDelaySec = 300;
         Unit = "household-backend-sync.service";
