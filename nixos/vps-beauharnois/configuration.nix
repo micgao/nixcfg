@@ -15,6 +15,7 @@
 {
   imports = [
     # ./letta-local.nix
+    ./vps-pulse.nix
     ./disko.nix
     (modulesPath + "/profiles/qemu-guest.nix")
     inputs.disko.nixosModules.disko

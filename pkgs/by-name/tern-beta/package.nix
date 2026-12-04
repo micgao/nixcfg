@@ -36,6 +36,7 @@
   zenity,
   perf,
   gst_all_1,
+  writeText,
 }:
 
 let
@@ -94,6 +95,26 @@ let
   } ./tern-login-probe.py;
 
   tests = writers.writePython3Bin "tern-login-probe-tests" { } ./test_tern-login-probe.py;
+
+  # Tern's Rust fontconfig parser fails on NixOS's fonts.conf and
+  # falls back to its known FHS font dirs (/usr/share/fonts,
+  # /usr/local/share/fonts, ~/.fonts), none of which hold NixOS
+  # fonts -- it ends up rendering with its own bundled fonts
+  # instead of the desktop's. Point FONTCONFIG_FILE at a minimal
+  # config naming the real font dirs, plus the system conf.d so
+  # the desktop's rendering settings (hinting, antialiasing) apply.
+  fontsConf = writeText "tern-fonts.conf" ''
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+    <fontconfig>
+      <dir>/run/current-system/sw/share/fonts</dir>
+      <dir>/nix/var/nix/profiles/default/share/fonts</dir>
+      <dir prefix="xdg">fonts</dir>
+      <dir>~/.fonts</dir>
+      <include ignore_missing="yes">/etc/fonts/conf.d</include>
+      <cachedir prefix="xdg_cache">fontconfig</cachedir>
+    </fontconfig>
+  '';
 in
 stdenv.mkDerivation {
   pname = "tern-beta";
@@ -166,6 +187,7 @@ stdenv.mkDerivation {
       --prefix PATH : "${loginShell}/bin" \
       --prefix PATH : "${lib.makeBinPath runtimePrograms}" \
       --set SHELL "${loginShell}/bin/nu" \
+      --set FONTCONFIG_FILE "${fontsConf}" \
       --prefix GIO_EXTRA_MODULES : "${glib-networking}/lib/gio/modules" \
       --prefix XDG_DATA_DIRS : "${gsettings-desktop-schemas}/share/gsettings-schemas/${gsettings-desktop-schemas.name}" \
       --prefix GST_PLUGIN_SYSTEM_PATH_1_0 : "${lib.getLib gst_all_1.gst-plugins-base}/lib/gstreamer-1.0"
