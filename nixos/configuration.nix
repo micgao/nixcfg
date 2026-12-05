@@ -15,6 +15,7 @@
     ./hardware/hardware-configuration.nix
     ./hardware/devices.nix
     ./hardware/nvidia.nix
+    ./hardware/gpu-wedge-capture.nix
     ./hardware/memory.nix
 
     ./storage/disko-config.nix
