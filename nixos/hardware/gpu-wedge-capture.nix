@@ -40,11 +40,13 @@ let
     klog="$(journalctl -b -1 -k --no-pager 2>/dev/null || true)"
     tail_all="$(journalctl -b -1 --no-pager 2>/dev/null | tail -n 300 || true)"
 
-    # grep -c reads to EOF — a match-count, never an early-close SIGPIPE.
+    # grep -c reads to EOF — a match-count, never an early-close SIGPIPE. It
+    # always yields a number, so the tests below need no default. (A bash
+    # default would be eaten as Nix interpolation — found by test 23:57.)
     nhits="$(printf '%s\n' "$klog" | grep -cE 'Xid|PMU has halted|GPU is probably locked' || true)"
     nclean="$(printf '%s\n' "$tail_all" | grep -cE 'systemd-shutdown|Reached target (Reboot|Power-Off|Halt|Shutdown)' || true)"
-    [ "${nhits:-0}" -gt 0 ] && wedged=yes || wedged=no
-    [ "${nclean:-0}" -gt 0 ] && clean=yes || clean=no
+    [ "$nhits" -gt 0 ] && wedged=yes || wedged=no
+    [ "$nclean" -gt 0 ] && clean=yes || clean=no
 
     [ "$wedged" = yes ] || [ "$clean" = no ] || exit 0
 
