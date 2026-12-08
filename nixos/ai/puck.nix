@@ -17,10 +17,12 @@
     # user profile.
     pkgs.jq
 
-    # Michael's chat client: the raw stoop-chat package, no wrapper.
-    # It reads the runner's profiles in ~/.config/stoop (declared in
-    # stoop-client.nix homeLinks for micgao) and selects a resident
-    # with --profile.
+    # Michael's chat clients: the raw stoop packages, no wrappers.
+    # They read the runner's profiles in ~/.config/stoop (declared in
+    # stoop-client.nix homeLinks for micgao) and select a resident
+    # with --profile. stoop-chat is the terminal client (break-glass);
+    # stoop-gpui is the GPUI window over the same worker core.
     inputs.stoop.packages.${pkgs.stdenv.hostPlatform.system}.stoop-chat
+    inputs.stoop.packages.${pkgs.stdenv.hostPlatform.system}.stoop-gpui
   ];
 }
