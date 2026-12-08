@@ -14,6 +14,13 @@ in
       root = {
         hashedPasswordFile = config.sops.secrets."passwords/root".path;
       };
+      puck = {
+        uid = 1001;
+        isNormalUser = true;
+        group = "users";
+        home = "/persist/puck";
+        shell = pkgs.bashInteractive;
+      };
       nova = {
         uid = 1002;
         isNormalUser = true;
@@ -26,6 +33,16 @@ in
       };
       slork = {
         uid = 1003;
+        isNormalUser = true;
+        group = "users";
+        home = "/var/empty";
+        extraGroups = [
+          "goodfellow"
+        ];
+        shell = pkgs.bashInteractive;
+      };
+      skye = {
+        uid = 1004;
         isNormalUser = true;
         group = "users";
         home = "/var/empty";
