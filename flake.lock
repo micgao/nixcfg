@@ -1179,11 +1179,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796771861,
-        "narHash": "sha256-sH0Mnm/hCL5TrKAR19tCQ2+/zlI49JfkIowviJB17go=",
+        "lastModified": 1796772874,
+        "narHash": "sha256-46pavWTMjcajpZlNdbUD1oesnTjDHb/2RV2vXIezly0=",
         "ref": "refs/heads/master",
-        "rev": "5f0704bf8d38df9292220e2022ab78b0f3f96669",
-        "revCount": 46,
+        "rev": "b8c914155e12ae698105b268229dfdea5a953536",
+        "revCount": 47,
         "type": "git",
         "url": "file:///srv/goodfellow/repos/stoop"
       },
