@@ -1037,26 +1037,6 @@
         "type": "github"
       }
     },
-    "porch": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796765029,
-        "narHash": "sha256-x8N/113IuYdKZYIk0mgnky7eFBPEEX9j6ewtqTQ66gI=",
-        "ref": "refs/heads/master",
-        "rev": "45e47859f4b72982ad432190974dae3836ba9b74",
-        "revCount": 43,
-        "type": "git",
-        "url": "file:///srv/goodfellow/repos/porch-gpui"
-      },
-      "original": {
-        "type": "git",
-        "url": "file:///srv/goodfellow/repos/porch-gpui"
-      }
-    },
     "pre-commit-hooks": {
       "inputs": {
         "flake-compat": "flake-compat_2",
@@ -1106,9 +1086,9 @@
         "neovim": "neovim",
         "nix-index-database": "nix-index-database",
         "nixpkgs": "nixpkgs_7",
-        "porch": "porch",
         "rex": "rex",
         "sops-nix": "sops-nix",
+        "stoop": "stoop",
         "wezterm": "wezterm",
         "yazi": "yazi"
       }
@@ -1190,6 +1170,26 @@
         "owner": "Mic92",
         "repo": "sops-nix",
         "type": "github"
+      }
+    },
+    "stoop": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796767436,
+        "narHash": "sha256-QAxtYzb38638sRpMCrh1qilS8gWyg736MXpqucT7gY0=",
+        "ref": "refs/heads/master",
+        "rev": "a3912225edf527b50e7dd0cc89fd9ef6e8498d1b",
+        "revCount": 44,
+        "type": "git",
+        "url": "file:///srv/goodfellow/repos/stoop"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///srv/goodfellow/repos/stoop"
       }
     },
     "systems": {

@@ -41,7 +41,7 @@
     ./ai/slork-door.nix
     ./ai/household-backend-sync.nix
     ./ai/puck-jobs.nix
-    ./ai/porch-client.nix
+    ./ai/stoop-client.nix
     ./ai/puck.nix
     ./ai/ollama.nix
     ./ai/open-webui.nix

@@ -1,8 +1,8 @@
 # Slork's door: the clients Puck and a human at a terminal use to reach
 # her room. The wrappers (slork-door, slork-talk) are pkgs.slork-door;
 # this file only installs them and declares their token. Chatting with
-# her is porch-chat's job now (`porch-chat --profile slork`, profile in
-# porch-client.nix). See docs/glue-law.md.
+# her is stoop-chat's job now (`stoop-chat --profile slork`, profile in
+# stoop-client.nix). See docs/glue-law.md.
 #
 # The client body stays in /srv/goodfellow/repos/slork-door, named as a
 # string, not copied: that directory is outside this flake, pure

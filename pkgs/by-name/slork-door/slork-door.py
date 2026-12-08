@@ -6,9 +6,9 @@ SLORK_AGENT, SLORK_TOKEN_FILE and SLORK_TOKEN (read from the token
 file when the caller did not provide it). Exit 127 when the body is
 missing, 77 when the token cannot be read.
 
-Chatting with her is not here any more: porch-chat reads her profile
-from ~/.config/porch/slork.env (nixos/ai/porch-client.nix), so
-`porch-chat --profile slork` replaces the old slork-chat wrapper.
+Chatting with her is not here any more: stoop-chat reads her profile
+from ~/.config/stoop/slork.env (nixos/ai/stoop-client.nix), so
+`stoop-chat --profile slork` replaces the old slork-chat wrapper.
 
 Configuration arrives as SLORK_DOOR_* environment variables, set by
 package.nix (makeWrapperArgs). The token itself is never in the store.

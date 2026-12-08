@@ -1,7 +1,7 @@
-# The household App Server (Puck's agent, Slork's room, porch, relay, door),
+# The household App Server (Puck's agent, Slork's room, stoop, relay, door),
 # running under User=micgao.
 #
-# Consumers (puck-jobs.nix, porch-client.nix) read url/unit/tokenFile from
+# Consumers (puck-jobs.nix, stoop-client.nix) read url/unit/tokenFile from
 # household.appServer, so one flag moves all of them together.
 {
   config,
@@ -19,7 +19,7 @@ let
         directory = /srv/goodfellow/repos/*
   '';
 
-  # Same port as before, so nothing that dials 4610 (porch, door, Slork's
+  # Same port as before, so nothing that dials 4610 (stoop, door, Slork's
   # wrappers, the Pi relay's tunnel) needs a new URL.
   port = 4610;
 
