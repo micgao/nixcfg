@@ -17,7 +17,6 @@ let
   gitConfig = pkgs.writeText "household-gitconfig" ''
     [safe]
         directory = /srv/goodfellow/repos/*
-        directory = /srv/goodfellow/nova-house
   '';
 
   # Same port as before, so nothing that dials 4610 (porch, door, Slork's

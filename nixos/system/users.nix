@@ -74,6 +74,7 @@ in
           reaper-wayland
           claude-code
           tern-beta
+	  languid
           telegram-desktop
           arduino-ide
           spotify
@@ -82,6 +83,7 @@ in
           passt
           inori
           rmpc
+	  nh
           kitty
           ghostty
           zed-editor

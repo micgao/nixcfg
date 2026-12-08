@@ -3,7 +3,7 @@
 # pkgs.slork-door; this file only installs them and declares their
 # token. See docs/glue-law.md.
 #
-# The client body stays in /srv/goodfellow/slork-door, named as a
+# The client body stays in /srv/goodfellow/repos/slork-door, named as a
 # string, not copied: that directory is outside this flake, pure
 # evaluation refuses absolute paths outside it, and talk.mjs imports
 # its SDK by absolute /srv/... paths, so a store copy would still

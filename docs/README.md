@@ -42,6 +42,15 @@ persistence, kernel and NVIDIA). New files must be Git-tracked for the Git flake
 to see them. Package updates use their `pkgs/by-name/<name>/update.*` scripts.
 Repository rules are in [AGENTS.md](../AGENTS.md).
 
+### Languid CLI
+
+Use `nix run .#languid -- --version` from the checkout, or put `languid`
+in `users.users.micgao.packages` for a system-managed install. The package
+provides its own Node and pi, without an npm install or a Node shell. It
+uses the normal Languid sign-in state; building it does not sign in or
+change any runner services. Update the release and pnpm dependency pins
+in `pkgs/by-name/languid/package.nix`, not with `languid update`.
+
 ## Operational notes
 
 - [Storage](storage.md): persistence and boot-order traps

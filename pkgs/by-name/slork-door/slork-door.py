@@ -3,7 +3,7 @@
 One program, three names (dispatch on argv[0]):
 
 - slork-door / slork-talk run the door body scripts in
-  /srv/goodfellow/slork-door with node, providing SLORK_AGENT,
+  /srv/goodfellow/repos/slork-door with node, providing SLORK_AGENT,
   SLORK_TOKEN_FILE and SLORK_TOKEN (read from the token file when the
   caller did not provide it). Exit 127 when the body is missing, 77
   when the token cannot be read.
@@ -88,7 +88,7 @@ def main():
     if name == "slork-chat":
         return chat(name, args)
     door_dir = os.environ.get(
-        "SLORK_DOOR_DIR", "/srv/goodfellow/slork-door")
+        "SLORK_DOOR_DIR", "/srv/goodfellow/repos/slork-door")
     script = os.path.join(
         door_dir, "talk.mjs" if name == "slork-door"
         else "slork-talk.mjs")

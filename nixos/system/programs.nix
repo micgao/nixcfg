@@ -5,7 +5,6 @@ in
 {
   programs = {
     nano.enable = false;
-    nh.enable = true;
     zsh.enable = true;
     nushell.enable = true;
     ssh.startAgent = true;

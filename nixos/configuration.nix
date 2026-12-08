@@ -44,6 +44,7 @@
     ./ai/puck-client.nix
     ./ai/puck.nix
     ./ai/ollama.nix
+    ./ai/open-webui.nix
 
     # Manual-only: qmd-history-refresh bin (no timer — the 30-min indexing
     # service is the GPU-wedge suspect, convicted 2026-12-02)
