@@ -1,12 +1,11 @@
-"""Tests for slork-door / slork-talk / slork-chat.
+"""Tests for slork-door / slork-talk.
 
 Run: nix run .#slork-door.tests
-Builds a fake door directory, a fake node and a fake porch-chat in a
-temp dir and checks the wrappers' env plumbing and exit codes.
+Builds a fake door directory and a fake node in a temp dir and
+checks the wrappers' env plumbing and exit codes.
 """
 
 import os
-import stat
 import subprocess
 import sys
 import tempfile
@@ -23,9 +22,7 @@ def fake_exe(path, body):
 
 ECHO_ENV = (
     "import os, sys\n"
-    "for k in ('SLORK_AGENT', 'SLORK_TOKEN', 'SLORK_TOKEN_FILE',\n"
-    "          'PUCK_APP_URL', 'PUCK_TOKEN_FILE',\n"
-    "          'PUCK_CHAT_AGENT_ID', 'PORCH_CHAT_STATE'):\n"
+    "for k in ('SLORK_AGENT', 'SLORK_TOKEN', 'SLORK_TOKEN_FILE'):\n"
     "    print(k + '=' + os.environ.get(k, ''))\n"
     "print('ARGS=' + ' '.join(sys.argv[1:]))\n"
 )
@@ -40,9 +37,14 @@ class Door(unittest.TestCase):
         fake_exe(os.path.join(self.door_dir, "slork-talk.mjs"), "")
         bin_dir = os.path.join(tmp, "bin")
         os.makedirs(bin_dir)
-        fake_exe(os.path.join(bin_dir, "node"), ECHO_ENV)
-        self.porch = os.path.join(tmp, "porch-chat")
-        fake_exe(self.porch, ECHO_ENV)
+        # The fake node runs under this test's own interpreter: a
+        # /usr/bin/env python3 shebang is not on PATH in the test env.
+        node = os.path.join(bin_dir, "node")
+        fake_exe(node, ECHO_ENV)
+        with open(node) as f:
+            body = f.read()
+        with open(node, "w") as f:
+            f.write("#!" + sys.executable + "\n" + body.split("\n", 1)[1])
         self.token = os.path.join(tmp, "token")
         with open(self.token, "w") as f:
             f.write("sekrit\n")
@@ -53,7 +55,7 @@ class Door(unittest.TestCase):
             "SLORK_DOOR_AGENT": "agent-test",
             "SLORK_DOOR_TOKEN_FILE": self.token,
             "SLORK_DOOR_URL": "ws://127.0.0.1:9999",
-            "SLORK_DOOR_PORCH_CHAT": self.porch,
+            "SLORK_DOOR_NODE": os.path.join(bin_dir, "node"),
             "HOME": tmp,
         }
         for key in ("SLORK_TOKEN", "SLORK_AGENT", "SLORK_TOKEN_FILE"):
@@ -80,15 +82,6 @@ class Door(unittest.TestCase):
         env = {**self.env, "SLORK_DOOR_TOKEN_FILE": "/nonexistent/tok"}
         r = self.call("slork-talk", env=env)
         self.assertEqual(r.returncode, 77)
-
-    def test_chat_env_defaults(self):
-        r = self.call("slork-chat")
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("PUCK_APP_URL=ws://127.0.0.1:9999", r.stdout)
-        self.assertIn("PUCK_CHAT_AGENT_ID=agent-test", r.stdout)
-        self.assertTrue(os.path.isdir(
-            os.path.join(self.env["HOME"], ".local", "state",
-                         "slork-chat")))
 
 
 if __name__ == "__main__":

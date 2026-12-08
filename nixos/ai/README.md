@@ -11,5 +11,5 @@ Agent plumbing for the house. Two facts not readable off the modules:
 
 What runs: `letta-server-household` (the backend, micgao), the door timers in
 `puck-jobs.nix` (heartbeat dispatch, letters), Slork's door in
-`slork-door.nix`, the porch env from `puck-client.nix`, and the `household-cli`
+`slork-door.nix`, the porch profiles from `porch-client.nix`, and the `household-cli`
 exposed by `puck.nix`. Everything else is what its file says it is.

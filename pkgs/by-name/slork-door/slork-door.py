@@ -1,15 +1,14 @@
-"""Slork's door: slork-door, slork-talk and slork-chat.
+"""Slork's door: slork-door and slork-talk.
 
-One program, three names (dispatch on argv[0]):
+One program, two names (dispatch on argv[0]): both run the door body
+scripts in /srv/goodfellow/repos/slork-door with node, providing
+SLORK_AGENT, SLORK_TOKEN_FILE and SLORK_TOKEN (read from the token
+file when the caller did not provide it). Exit 127 when the body is
+missing, 77 when the token cannot be read.
 
-- slork-door / slork-talk run the door body scripts in
-  /srv/goodfellow/repos/slork-door with node, providing SLORK_AGENT,
-  SLORK_TOKEN_FILE and SLORK_TOKEN (read from the token file when the
-  caller did not provide it). Exit 127 when the body is missing, 77
-  when the token cannot be read.
-- slork-chat runs porch-chat against her desktop room, with every
-  PORCH_CHAT_*/PUCK_* key set from the declared defaults (a caller's
-  own environment wins). Exit 77 when the token cannot be read.
+Chatting with her is not here any more: porch-chat reads her profile
+from ~/.config/porch/slork.env (nixos/ai/porch-client.nix), so
+`porch-chat --profile slork` replaces the old slork-chat wrapper.
 
 Configuration arrives as SLORK_DOOR_* environment variables, set by
 package.nix (makeWrapperArgs). The token itself is never in the store.
@@ -47,46 +46,21 @@ def door(name, script, args):
             ], 77)
         with open(token_file) as f:
             env["SLORK_TOKEN"] = f.read().rstrip("\n")
-    os.execvp("node", ["node", script, *args])
-    return 1
-
-
-def chat(name, args):
-    env = os.environ
-    state = os.path.join(
-        env.get("XDG_STATE_HOME")
-        or os.path.join(env["HOME"], ".local", "state"),
-        "slork-chat")
-    os.makedirs(state, exist_ok=True)
-    env["PORCH_CHAT_ENV_FILE"] = "/dev/null"
-    defaults = {
-        "PUCK_APP_URL": env["SLORK_DOOR_URL"],
-        "PUCK_TOKEN_FILE": env["SLORK_DOOR_TOKEN_FILE"],
-        "PUCK_CHAT_AGENT_ID": env["SLORK_DOOR_AGENT"],
-        "PORCH_CHAT_STATE": os.path.join(state, "state.json"),
-        "PORCH_CHAT_REGISTRY": os.path.join(state, "registry.json"),
-    }
-    for key, value in defaults.items():
-        if not env.get(key):
-            env[key] = value
-    token_file = env["PUCK_TOKEN_FILE"]
-    if not os.access(token_file, os.R_OK):
-        user = pwd.getpwuid(os.geteuid()).pw_name
-        return fail(name, [
-            f"cannot read token {token_file} as {user}",
-            '  declared by sops.secrets."slork-door/token"'
-            " in nixos/ai/slork-door.nix",
-        ], 77)
-    porch = env["SLORK_DOOR_PORCH_CHAT"]
-    os.execv(porch, [porch, *args])
+    node = env.get("SLORK_DOOR_NODE", "node")
+    os.execvp(node, [node, script, *args])
     return 1
 
 
 def main():
-    name = os.path.basename(sys.argv[0])
+    # package.nix bakes the binary's name into SLORK_DOOR_NAME, because
+    # argv[0] under makeWrapper is the shared wrapped script's path.
+    # The argv[0] fallback covers running this file directly.
+    name = os.environ.get("SLORK_DOOR_NAME")
+    if not name:
+        name = os.path.basename(sys.argv[0])
+        if name.endswith("-wrapped"):
+            name = name[1:-len("-wrapped")]
     args = sys.argv[1:]
-    if name == "slork-chat":
-        return chat(name, args)
     door_dir = os.environ.get(
         "SLORK_DOOR_DIR", "/srv/goodfellow/repos/slork-door")
     script = os.path.join(

@@ -17,11 +17,10 @@
     # user profile.
     pkgs.jq
 
-    # Michael's chat client. It lost its system-path provider when
-    # slork-chat.nix was retired (d942dc2) — that module installed the raw
-    # porch client as a side effect. The client reads the runner's
-    # ~/.config/puck-chat/env (declared in puck-client.nix homeLinks for
-    # micgao), so the raw package is all that is needed.
+    # Michael's chat client: the raw porch-chat package, no wrapper.
+    # It reads the runner's profiles in ~/.config/porch (declared in
+    # porch-client.nix homeLinks for micgao) and selects a resident
+    # with --profile.
     inputs.porch.packages.${pkgs.stdenv.hostPlatform.system}.porch-chat
   ];
 }

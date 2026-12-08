@@ -1,7 +1,7 @@
 # The household App Server (Puck's agent, Slork's room, porch, relay, door),
 # running under User=micgao.
 #
-# Consumers (puck-door.nix, puck-client.nix) read url/unit/tokenFile from
+# Consumers (puck-jobs.nix, porch-client.nix) read url/unit/tokenFile from
 # household.appServer, so one flag moves all of them together.
 {
   config,

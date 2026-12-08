@@ -1044,11 +1044,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796287123,
-        "narHash": "sha256-iClvE+L34U2XmrNwWlHnAUQ5WSrDCErxSBY8f1uAtXk=",
+        "lastModified": 1796764097,
+        "narHash": "sha256-4wWdKpKozp1texd3Er1kAXDkg9L5hAtNJ+S4xwkAylg=",
         "ref": "refs/heads/master",
-        "rev": "e29f1079398b7568a7cbe6dbc20ae1868eadbedb",
-        "revCount": 40,
+        "rev": "315bca0a137bd879c28080b29a64d8d12a6772fc",
+        "revCount": 42,
         "type": "git",
         "url": "file:///srv/goodfellow/repos/porch-gpui"
       },

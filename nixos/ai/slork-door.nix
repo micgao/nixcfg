@@ -1,7 +1,8 @@
 # Slork's door: the clients Puck and a human at a terminal use to reach
-# her room. The wrappers (slork-door, slork-talk, slork-chat) are
-# pkgs.slork-door; this file only installs them and declares their
-# token. See docs/glue-law.md.
+# her room. The wrappers (slork-door, slork-talk) are pkgs.slork-door;
+# this file only installs them and declares their token. Chatting with
+# her is porch-chat's job now (`porch-chat --profile slork`, profile in
+# porch-client.nix). See docs/glue-law.md.
 #
 # The client body stays in /srv/goodfellow/repos/slork-door, named as a
 # string, not copied: that directory is outside this flake, pure
@@ -36,8 +37,7 @@ let
 in
 {
   config = {
-    # hiPrio so this slork-chat wins over any other on PATH.
-    environment.systemPackages = [ (lib.hiPrio pkgs.slork-door) ];
+    environment.systemPackages = [ pkgs.slork-door ];
 
     # One file of its own, so editing it cannot touch the login
     # passwords. goodfellow so puck's door callers keep reading it.
