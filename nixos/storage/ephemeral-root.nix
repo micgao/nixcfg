@@ -70,10 +70,10 @@ in
         path = "/root";
         mode = "0700";
       }
-      {
-        path = "/userborn";
-        bind = false;
-      }
+      # {
+      #   path = "/userborn";
+      #   bind = false;
+      # }
       {
         path = "/sops-nix";
         mode = "0700";

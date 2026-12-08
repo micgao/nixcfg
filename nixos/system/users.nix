@@ -18,7 +18,7 @@ in
         uid = 1001;
         isNormalUser = true;
         group = "users";
-        home = "/persist/puck";
+        home = "/var/empty";
         shell = pkgs.bashInteractive;
       };
       nova = {
