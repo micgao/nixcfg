@@ -53,7 +53,8 @@ def door(name, script, args):
 
 def main():
     # package.nix bakes the binary's name into SLORK_DOOR_NAME, because
-    # argv[0] under makeWrapper is the shared wrapped script's path.
+    # argv[0] under makeWrapper is the hidden .<name>-wrapped
+    # script's path, never the command name.
     # The argv[0] fallback covers running this file directly.
     name = os.environ.get("SLORK_DOOR_NAME")
     if not name:

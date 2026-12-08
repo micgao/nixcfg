@@ -54,7 +54,6 @@ class Door(unittest.TestCase):
             "SLORK_DOOR_DIR": self.door_dir,
             "SLORK_DOOR_AGENT": "agent-test",
             "SLORK_DOOR_TOKEN_FILE": self.token,
-            "SLORK_DOOR_URL": "ws://127.0.0.1:9999",
             "SLORK_DOOR_NODE": os.path.join(bin_dir, "node"),
             "HOME": tmp,
         }
@@ -71,7 +70,15 @@ class Door(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("SLORK_TOKEN=sekrit", r.stdout)
         self.assertIn("SLORK_AGENT=agent-test", r.stdout)
-        self.assertIn("talk.mjs hello there", r.stdout)
+        self.assertIn(
+            os.path.join(self.door_dir, "talk.mjs") + " hello there",
+            r.stdout)
+
+    def test_talk_runs_the_talk_body(self):
+        r = self.call("slork-talk")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(
+            os.path.join(self.door_dir, "slork-talk.mjs"), r.stdout)
 
     def test_door_missing_body_is_127(self):
         os.unlink(os.path.join(self.door_dir, "talk.mjs"))

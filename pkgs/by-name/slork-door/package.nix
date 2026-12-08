@@ -17,18 +17,15 @@ let
     "--set-default"
     "SLORK_DOOR_TOKEN_FILE"
     "/run/secrets/slork-door/token"
-    "--set-default"
-    "SLORK_DOOR_URL"
-    "ws://127.0.0.1:4610"
     "--prefix"
     "PATH"
     ":"
     (lib.makeBinPath [ nodejs ])
   ];
   # The name is baked in per binary: dispatch on argv[0] does not
-  # survive makeWrapper, whose binaries all exec the same
-  # .slork-door-wrapped script — before this, every name ran the
-  # slork-talk body.
+  # survive makeWrapper — each binary execs its own hidden
+  # .<name>-wrapped script, so argv[0] is that script's path, never
+  # the command name. Before this, every name ran the slork-talk body.
   mk =
     name:
     writers.writePython3Bin name

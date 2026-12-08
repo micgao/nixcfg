@@ -19,9 +19,9 @@
 # (`sops secrets/slork-door.yaml`). The token opens Puck's whole
 # server, not only her room.
 #
-# Her agent id, the token path and the server URL are set in
+# Her agent id and the token path are set in
 # pkgs/by-name/slork-door/package.nix; when her room moves, edit them
-# there.
+# there. (The door bodies default the server URL themselves.)
 {
   lib,
   config,
