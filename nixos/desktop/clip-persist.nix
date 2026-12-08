@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 {
   systemd.user.services.wl-clip-persist = {
     description = "Clipboard persistence for Wayland";
@@ -6,7 +6,7 @@
     after = [ "graphical-session.target" ];
     wantedBy = [ "graphical-session.target" ];
     serviceConfig = {
-      ExecStart = "${pkgs.wl-clip-persist}/bin/wl-clip-persist --clipboard regular";
+      ExecStart = "${lib.getExe pkgs.wl-clip-persist} --clipboard regular";
     };
   };
 }

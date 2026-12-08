@@ -96,9 +96,7 @@ in
           arduino-ide
           spotify
           wl-clipboard-rs
-          wl-clip-persist
           passt
-          inori
           rmpc
 	  nh
           kitty
@@ -106,7 +104,6 @@ in
           zed-editor
           discord
           protonplus
-          gitui
           wiremix
           obsidian
           feather
