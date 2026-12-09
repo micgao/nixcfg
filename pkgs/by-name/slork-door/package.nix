@@ -28,15 +28,13 @@ let
   # the command name. Before this, every name ran the slork-talk body.
   mk =
     name:
-    writers.writePython3Bin name
-      {
-        makeWrapperArgs = config ++ [
-          "--set"
-          "SLORK_DOOR_NAME"
-          name
-        ];
-      }
-      ./slork-door.py;
+    writers.writePython3Bin name {
+      makeWrapperArgs = config ++ [
+        "--set"
+        "SLORK_DOOR_NAME"
+        name
+      ];
+    } ./slork-door.py;
   pkg = symlinkJoin {
     name = "slork-door";
     paths = [

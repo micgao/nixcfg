@@ -91,14 +91,15 @@ in
           reaper-wayland
           claude-code
           tern-beta
-	  languid
+          languid
+          zellij
           telegram-desktop
           arduino-ide
           spotify
           wl-clipboard-rs
           passt
           rmpc
-	  nh
+          nh
           kitty
           ghostty
           zed-editor
