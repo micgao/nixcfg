@@ -34,8 +34,6 @@
     # systemd-boot has no door. grub on the GPT BIOS-boot partition.
     # disko sets grub.devices from the EF02 partition; do not set it again.
     loader.grub.enable = true;
-    # No wipe-root / ephemeral pattern here: candidate state is the box's value,
-    # and a plain ext4 root keeps it across reboots (see ./disko.nix).
   };
 
   # Root mount by physical partition path: bios-boot is partition 1, root is
@@ -64,6 +62,8 @@
     };
   };
 
+  services.tailscale.enable = true;
+
   users.users = {
     root.openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGxXd5I+mdftyqhCsMGWyfRTIwet8T0VVlif0XwhB4tN puck — succession VPS (vps-beauharnois)"
@@ -72,6 +72,7 @@
     ];
     micgao = {
       isNormalUser = true;
+      shell = pkgs.nushell;
       openssh.authorizedKeys.keys = [
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINTNRGoX7I7lW1xE/PRII9J+g2COFiovW9AdnG/+bAXP micgao@pm.me"
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFNDyQFISrBF9Rgk21x7q47BT+Yt4lhxam7CLjOychkn skye"
@@ -101,8 +102,13 @@
   environment.systemPackages = with pkgs; [
     git
     jq
-    vim
+    neovim
     letta-patched
+    nodejs
     inputs.llm-agents.packages.${system}.herdr-core
+    inputs.llm-agents.packages.${system}.paperclip
+  ];
+  environment.shells = with pkgs; [
+    nushell
   ];
 }
