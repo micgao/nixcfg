@@ -28,9 +28,8 @@
     firefox-nightly.url = "github:nix-community/flake-firefox-nightly";
     llm-agents.url = "github:numtide/llm-agents.nix";
     claude-desktop.url = "github:patrickjaja/claude-desktop-extra";
-    # Local checkout, no remote.
     stoop = {
-      url = "git+file:///srv/goodfellow/repos/stoop";
+      url = "github:micgao/stoop";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     rex.url = "https://pkgs.superlogical.com/rex/nix/snapshot.tar.gz";
