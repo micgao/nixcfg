@@ -33,8 +33,7 @@
 
     ./audio/pipewire.nix
     ./audio/audirvana.nix
-    ./audio/mpd.nix
-    ./audio/upmpdcli.nix
+    ./audio/gmediarender.nix
     ./audio/reaper.nix
 
     ./ai/letta-household.nix
