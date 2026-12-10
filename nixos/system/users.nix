@@ -90,9 +90,7 @@ in
           magpie
           reaper-wayland
           claude-code
-          tern-beta
           languid
-          zellij
           telegram-desktop
           arduino-ide
           spotify

@@ -2,8 +2,6 @@
   description = "NixOS config";
   inputs = {
     nixpkgs.url = "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.zst";
-    # private repo needs fixing
-    # household.url = "github:micgao/household";
     disko = {
       url = "github:nix-community/disko/latest";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -16,22 +14,37 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    hyprland.url = "github:hyprwm/Hyprland";
-    wezterm.url = "github:wez/wezterm/?dir=nix";
-    neovim.url = "github:nix-community/neovim-nightly-overlay";
-    yazi.url = "github:sxyazi/yazi";
-    fsel.url = "github:Mjoyufull/fsel";
     helium = {
       url = "github:oxcl/nix-flake-helium-browser";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    firefox-nightly.url = "github:nix-community/flake-firefox-nightly";
-    llm-agents.url = "github:numtide/llm-agents.nix";
-    claude-desktop.url = "github:patrickjaja/claude-desktop-extra";
+    llm-agents = {
+      url = "github:numtide/llm-agents.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     stoop = {
       url = "github:micgao/stoop";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    fsel = {
+      url = "github:Mjoyufull/fsel";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    claude-desktop = {
+      url = "github:patrickjaja/claude-desktop-extra";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    firefox-nightly = {
+      url = "github:nix-community/flake-firefox-nightly";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    wezterm = {
+      url = "github:wez/wezterm/?dir=nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    hyprland.url = "github:hyprwm/Hyprland";
+    neovim.url = "github:nix-community/neovim-nightly-overlay";
+    yazi.url = "github:sxyazi/yazi";
     rex.url = "https://pkgs.superlogical.com/rex/nix/snapshot.tar.gz";
   };
 
@@ -66,12 +79,8 @@
       );
       nixosConfigurations.XDDD = nixpkgs.lib.nixosSystem {
         specialArgs = { inherit inputs; };
-        modules = [
-          ./nixos/configuration.nix
-        ];
+        modules = [ ./nixos/configuration.nix ];
       };
-      # Succession trial second platform — DRAFT, not yet installed
-      # (see nixos/vps-beauharnois/README.md).
       nixosConfigurations.vps-beauharnois = nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";
         specialArgs = { inherit inputs; };

@@ -7,7 +7,6 @@ in
 {
   imports = [ ../modules/persist.nix ];
 
-  # See docs/storage.md#the-ephemeral-root
   boot.initrd.systemd.services.wipe-root = {
     description = "Recreate the root subvolume empty";
     wantedBy = [ "initrd-root-device.target" ];
@@ -27,45 +26,31 @@ in
     '';
   };
 
-  # See docs/storage.md#persist-mounts-in-the-initrd
   fileSystems."/persist".neededForBoot = true;
 
-  # See docs/storage.md#what-persists
   persist = {
     directories = [
       { path = "/var/log"; }
       { path = "/var/lib/tailscale"; }
-      # systemd's last-trigger stamps for Persistent=true timers. Without them a
-      # wiped root makes every boot look like the first, and the catch-up of a
-      # slot missed while the machine was off never happens. Added for
-      # puck-heartbeat/puck-letters (nixos/ai/puck-door.nix). It also gives the
-      # existing Persistent timers (btrbk, fstrim) their catch-up back.
       { path = "/var/lib/systemd/timers"; }
-      # Outside either home because both are 0700. Ownership here must match
-      # system/goodfellow.nix. See docs/storage.md#shared-tree
       {
         path = "/srv/goodfellow";
         inherit (config.users.users.micgao) uid;
         inherit (config.users.groups.goodfellow) gid;
         mode = "2775";
       }
-      # Puck <-> Muse exchange. A child of the directory above, declared separately
-      # because those settings apply to the path only, not what is created inside
-      # it: `mkdir -p` inherits the umask and produced drwxr-sr-x, group r-x, and
-      # Muse could not write. 2775 makes it reproducible rather than a hand-fix.
-      {
-        path = "/srv/goodfellow/link";
-        inherit (config.users.users.micgao) uid;
-        inherit (config.users.groups.users) gid;
-        mode = "2775";
-      }
-      # Declared for the mode: the parent's settings do not reach what is created in it.
-      {
-        path = "/srv/goodfellow/repos";
-        inherit (config.users.users.micgao) uid;
-        inherit (config.users.groups.goodfellow) gid;
-        mode = "2775";
-      }
+      # {
+      #   path = "/srv/goodfellow/link";
+      #   inherit (config.users.users.micgao) uid;
+      #   inherit (config.users.groups.users) gid;
+      #   mode = "2775";
+      # }
+      # {
+      #   path = "/srv/goodfellow/repos";
+      #   inherit (config.users.users.micgao) uid;
+      #   inherit (config.users.groups.goodfellow) gid;
+      #   mode = "2775";
+      # }
       {
         path = "/root";
         mode = "0700";
@@ -80,7 +65,6 @@ in
         bind = false;
       }
     ];
-    # See docs/storage.md#machine-id-first-boot
     files = [
       {
         path = "/etc/machine-id";
@@ -90,13 +74,11 @@ in
     ];
   };
 
-  # See docs/storage.md#journal-without-copy-on-write
   boot.initrd.systemd.tmpfiles.settings.persist-journal."/sysroot/persist/var/log/journal" = {
     d.mode = "2755";
     h.argument = "+C";
   };
 
-  # See docs/storage.md#machine-id-first-boot
   environment.etc.machine-id = {
     text = "";
     mode = "0444";
