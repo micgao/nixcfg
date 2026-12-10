@@ -1181,15 +1181,15 @@
       "locked": {
         "lastModified": 1796772874,
         "narHash": "sha256-46pavWTMjcajpZlNdbUD1oesnTjDHb/2RV2vXIezly0=",
-        "ref": "refs/heads/main",
+        "owner": "micgao",
+        "repo": "stoop",
         "rev": "b8c914155e12ae698105b268229dfdea5a953536",
-        "revCount": 47,
-        "type": "git",
-        "url": "ssh://git@github.com/micgao/stoop"
+        "type": "github"
       },
       "original": {
-        "type": "git",
-        "url": "ssh://git@github.com/micgao/stoop"
+        "owner": "micgao",
+        "repo": "stoop",
+        "type": "github"
       }
     },
     "systems": {
