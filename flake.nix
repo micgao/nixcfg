@@ -29,7 +29,7 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
     claude-desktop.url = "github:patrickjaja/claude-desktop-extra";
     stoop = {
-      url = "github:micgao/stoop";
+      url = "git+ssh://git@github.com/micgao/stoop";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     rex.url = "https://pkgs.superlogical.com/rex/nix/snapshot.tar.gz";
