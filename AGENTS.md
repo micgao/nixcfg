@@ -1,10 +1,8 @@
-# CLAUDE.md
-
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+# Working in nixcfg
 
 ## What this is
 
-A single-host NixOS flake for the desktop `XDDD` (x86_64, AMD CPU, NVIDIA GPU, Hyprland). Stateful `/home`, stateless system: `/` is wiped on every boot. There is no home-manager; per-user packages live in `users.users.micgao.packages` in `nixos/system/users.nix`.
+The flake configures the `XDDD` desktop (x86_64, AMD CPU, NVIDIA GPU, Hyprland) and the [Beauharnois VPS](nixos/vps-beauharnois/README.md). On XDDD, `/home` persists and `/` is wiped on every boot. Michael's packages are declared in `users.users.micgao.packages` in `nixos/system/users.nix`.
 
 Documentation is in [`docs/`](docs/README.md). Read [`docs/storage.md`](docs/storage.md) before touching anything in disko, `ephemeral-root.nix` or `persist.nix`.
 
@@ -15,7 +13,7 @@ Documentation is in [`docs/`](docs/README.md). Read [`docs/storage.md`](docs/sto
 - Any `nix` or `nixos-rebuild` command is fine. `switch` and `boot` need the wheel password; when you can't run them, give the exact command.
 - Check a change builds before calling it done (see Commands).
 - Changes that run in the initrd (`persist` entries, `wipe-root`, kernel, NVIDIA) need `nixos-rebuild boot` and a reboot.
-- Anything outside `/home`, `/nix`, `/persist` is lost on reboot unless it has a `persist` entry in `nixos/storage/ephemeral-root.nix`. Say so if new state matters.
+- On XDDD, state written to the root subvolume is lost on reboot. Use an existing persistent mount or a `persist` entry when new state must survive.
 - Docs explain why, not what: don't restate option values the code already shows, they drift.
 - Ideas and unfinished work go in [`docs/todo.md`](docs/todo.md).
 
@@ -34,12 +32,12 @@ pkgs/by-name/unsloth-nix/update.nu                # same, in nushell
 pkgs/by-name/magpie/update.nu                     # same, also refreshes rev and vendorHash
 ```
 
-There are no tests; "does it evaluate/build" is the check.
+Check system changes by building XDDD. Packages with `passthru.tests` also have runnable tests, for example `nix run .#slork-door.tests`.
 
 ## Layout
 
-- `flake.nix`: one `nixosConfigurations.XDDD`, plus `overlays.default` and `packages.x86_64-linux`, both generated from `pkgs/`. All flake inputs reach modules via `specialArgs = { inherit inputs; }`; packages from inputs are referenced as `inputs.<name>.packages.${pkgs.stdenv.hostPlatform.system}.<pkg>`.
-- `nixos/configuration.nix`: import-only host index. Settings are grouped under `system/`, `hardware/`, `storage/`, `desktop/`, `audio/`, and `ai/`; reusable option definitions live in `modules/`. Add new host modules to the index.
+- `flake.nix`: `nixosConfigurations.XDDD` and `nixosConfigurations.vps-beauharnois` (see its README), plus `overlays.default` and `packages.x86_64-linux`, both generated from `pkgs/`. All flake inputs reach modules via `specialArgs = { inherit inputs; }`; packages from inputs are referenced as `inputs.<name>.packages.${pkgs.stdenv.hostPlatform.system}.<pkg>`.
+- `nixos/configuration.nix`: import-only host index. Settings are grouped under `system/`, `hardware/`, `storage/`, `desktop/`, `audio/`, `ai/` and `search/`; reusable option definitions live in `modules/`. Add new host modules to the index.
 - `pkgs/by-name/<name>/package.nix`: local packages, auto-discovered. Adding a directory is enough; the overlay exposes it as `pkgs.<name>`.
 - `nixos/system/cachix/`: one binary cache per file, auto-imported by `nixos/system/cachix.nix`.
 

@@ -11,7 +11,7 @@
       "--prefer"
       "^(nix|nix-daemon)$"
       "--avoid"
-      "^(Hyprland|systemd|systemd-.*|sshd)$"
+      "^(Hyprland|systemd|systemd-.*)$"
     ];
   };
 }

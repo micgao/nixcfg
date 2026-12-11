@@ -4,13 +4,8 @@
 # absent — verified 2026-11-23), and nixos-anywhere's kexec installer inherits
 # the running boot mode. grub on MBR-surrogate is the shape that matches the machine.
 #
-# Why not the desktop's ephemeral-root pattern: this box's value is its state
-# (candidate backends, fire logs), which the trial wants to survive reboots without
-# a persist-list discipline. Revisit only if the box starts mattering long-term.
-#
 # Device verified on the box 2026-11-23: /dev/sda (KVM QEMU disk; the stable
 # by-id path is /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi0-0-0-0).
-{ ... }:
 {
   disko.devices = {
     disk = {

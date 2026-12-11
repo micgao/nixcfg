@@ -11,6 +11,7 @@ unstable minimal ISO, booted in UEFI mode:
 
 1. Get online (`iwctl`, then `station <interface> connect <SSID>`), and
    clone the repo: `nix-shell -p git`, `git clone https://github.com/micgao/nixcfg /tmp/nixcfg`.
+   Run the following flake commands from `/tmp/nixcfg`.
 2. Check the disk ids in both disko files against `ls -l /dev/disk/by-id/`.
 3. Partition, format and mount at `/mnt`:
    ```sh
@@ -24,7 +25,9 @@ unstable minimal ISO, booted in UEFI mode:
    sudo install -d -m 0700 /mnt/persist/sops-nix
    sudo install -m 0600 key.txt /mnt/persist/sops-nix/key.txt
    ```
-5. Reboot, reconnect Wi-Fi, and clone the repo into `/home`.
+5. Reboot, reconnect Wi-Fi, and clone the repo to
+   `/srv/goodfellow/repos/nixcfg`: `audio/reaper.nix` links a file from that
+   checkout.
 
 ## Moving the disks to a new machine
 

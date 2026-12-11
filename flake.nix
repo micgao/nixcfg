@@ -18,10 +18,6 @@
       url = "github:oxcl/nix-flake-helium-browser";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    llm-agents = {
-      url = "github:numtide/llm-agents.nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     stoop = {
       url = "github:micgao/stoop";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -38,10 +34,8 @@
       url = "github:nix-community/flake-firefox-nightly";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    wezterm = {
-      url = "github:wez/wezterm/?dir=nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    wezterm.url = "github:wez/wezterm/?dir=nix";
+    llm-agents.url = "github:numtide/llm-agents.nix";
     hyprland.url = "github:hyprwm/Hyprland";
     neovim.url = "github:nix-community/neovim-nightly-overlay";
     yazi.url = "github:sxyazi/yazi";

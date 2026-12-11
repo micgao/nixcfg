@@ -6,13 +6,6 @@
       alsa.enable = true;
       alsa.support32Bit = true;
       pulse.enable = true;
-      # jack.enable deliberately NOT set. It is deprecated for good reason: it
-      # exports a global LD_LIBRARY_PATH so JACK clients find PipeWire's shim,
-      # which leaks into every process on the machine. Nothing in this config
-      # uses JACK (checked 2026-11-07: no jack2, qjackctl, ardour, carla,
-      # yabridge or reaper), so the flag bought nothing but impurity. If a JACK
-      # client is ever wanted, wrap that one program with `pw-jack` from
-      # pkgs.pipewire.jack instead of restoring this.
       wireplumber.enable = true;
       socketActivation = true;
       extraConfig = {

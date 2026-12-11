@@ -1,9 +1,4 @@
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}:
+{ pkgs, ... }:
 let
   port = 49494;
   uuid = "3c5718db-3335-4b84-b77a-586ce69dc52a";

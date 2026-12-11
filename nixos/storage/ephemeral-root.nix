@@ -39,26 +39,10 @@ in
         inherit (config.users.groups.goodfellow) gid;
         mode = "2775";
       }
-      # {
-      #   path = "/srv/goodfellow/link";
-      #   inherit (config.users.users.micgao) uid;
-      #   inherit (config.users.groups.users) gid;
-      #   mode = "2775";
-      # }
-      # {
-      #   path = "/srv/goodfellow/repos";
-      #   inherit (config.users.users.micgao) uid;
-      #   inherit (config.users.groups.goodfellow) gid;
-      #   mode = "2775";
-      # }
       {
         path = "/root";
         mode = "0700";
       }
-      # {
-      #   path = "/userborn";
-      #   bind = false;
-      # }
       {
         path = "/sops-nix";
         mode = "0700";

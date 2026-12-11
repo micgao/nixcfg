@@ -1,6 +1,6 @@
 # Slork's door: the clients Puck and a human at a terminal use to reach
 # her room. The wrappers (slork-door, slork-talk) are pkgs.slork-door;
-# this file only installs them and declares their token. Chatting with
+# this file installs them and schedules her heartbeat. Chatting with
 # her is stoop-chat's job now (`stoop-chat --profile slork`, profile in
 # stoop-client.nix). See docs/glue-law.md.
 #
@@ -12,22 +12,16 @@
 # missing, and run `node talk.mjs` so no shebang pins node's path.
 #
 # The door token is the sops secret `slork-door/token` below, owned by
-# micgao and readable by goodfellow. It is a copy: the 4610 server's
-# token is generated once, in puck's home (letta.nix's ExecStartPre),
-# and never rotates. If that file is deleted and regenerated, this copy
-# goes stale and both commands fail with an auth error: re-encrypt it
-# (`sops secrets/slork-door.yaml`). The token opens Puck's whole
-# server, not only her room.
+# micgao and readable by goodfellow. It must hold the same value as the
+# household server's `letta-household/token` (letta-household.nix): if
+# that one is rotated, re-encrypt this one too (`sops
+# secrets/slork-door.yaml`), or both commands fail with an auth error.
+# The token opens Puck's whole server, not only her room.
 #
 # Her agent id and the token path are set in
 # pkgs/by-name/slork-door/package.nix; when her room moves, edit them
 # there. (The door bodies default the server URL themselves.)
-{
-  lib,
-  config,
-  pkgs,
-  ...
-}:
+{ config, pkgs, ... }:
 let
   appServer = config.household.appServer;
   # The prompt is her memory file, versioned in her memfs repo: edit it in a
@@ -39,8 +33,7 @@ in
   config = {
     environment.systemPackages = [ pkgs.slork-door ];
 
-    # One file of its own, so editing it cannot touch the login
-    # passwords. goodfellow so puck's door callers keep reading it.
+    # The separate file lets the door token rotate independently of login passwords.
     sops.secrets."slork-door/token" = {
       sopsFile = ../../secrets/slork-door.yaml;
       owner = "micgao";
@@ -50,12 +43,10 @@ in
 
     # Her heartbeat, since 2026-11-30 a systemd beat instead of a letta cron:
     # the cron dropped the 00:00 UTC fire in silence (fire_count frozen,
-    # missed_count 0) — exactly the failure family Puck's audit named. Puck's
-    # units ride his own door scripts under User=puck (puck-door.nix); hers is
-    # the household's own seat, so the timer runs the installed wrapper under
-    # micgao, whose backend her agent lives in and whose group membership
-    # reaches the token. Persistent is the whole point: a machine that slept
-    # through a slot catches up rather than losing the beat.
+    # missed_count 0). The timer runs the installed wrapper under micgao,
+    # whose backend her agent lives in and whose group membership reaches
+    # the token. Persistent is the whole point: a machine that slept through
+    # a slot catches up rather than losing the beat.
     systemd.services.slork-heartbeat = {
       description = "Slork — heartbeat knock: a fresh conversation holding her own prompt";
       after = [ "${config.household.appServer.unit}.service" ];
@@ -89,7 +80,7 @@ in
       wantedBy = [ "timers.target" ];
       timerConfig = {
         # Three-hour UTC grid — the rhythm Michael set 2026-11-30.
-        # Timezone=UTC pins the grid: OnCalendar otherwise follows the
+        # The UTC suffix pins the grid: OnCalendar otherwise follows the
         # machine zone (Toronto here), which had the grid five hours off.
         OnCalendar = "*-*-* 00/3:00:00 UTC";
         Persistent = true;

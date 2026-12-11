@@ -26,10 +26,10 @@ restores. Local snapshots cannot protect against RAID0 disk failure.
 
 ## Schedule
 
-Timer stamps in `/var/lib/systemd/timers` are wiped at boot, so
-`Persistent=` can't catch up on missed runs. Instead rustic runs every four
-hours, plus once an hour after boot. Each run is incremental, so running it
-often is cheap.
+XDDD persists timer stamps, so btrbk can catch up after downtime. The rustic
+timer runs every four hours and once about an hour after the system manager
+starts. That startup run gives a recently booted machine a chance to send
+its latest snapshots off site before the next calendar slot.
 
 ## Excluded from rustic
 
@@ -91,14 +91,19 @@ sudo ls /mnt/pool/snapshots                      # home.<timestamp>, persist.<ti
 sudo cp -a /mnt/pool/snapshots/home.<ts>/micgao/<path> ~/<path>
 ```
 
-From rustic (a dead disk). Load the environment as in step 4, then:
+For a disk replacement, select the latest snapshot for each source separately.
+The backup job records `/home` and `/persist` in successive snapshots, so
+the newest snapshot overall may contain only the other source. With the new
+subvolumes mounted under `/mnt`, run in a root shell with the rustic
+repository environment loaded:
 
 ```sh
 rustic snapshots
-rustic restore latest:/home /home                # paths are /home and /persist, not the snapshot path
+rustic restore --filter-paths-exact /home latest:/home /mnt/home
+rustic restore --filter-paths-exact /persist latest:/persist /mnt/persist
 ```
 
 After reinstalling ([install.md](install.md)), restore `/persist` before the
 first boot so the sops machine key and userborn's files are back.
 
-A restore hasn't been tested yet ([todo.md](todo.md)).
+Restoring a file from XDDD's actual backups is still an [open check](todo.md).

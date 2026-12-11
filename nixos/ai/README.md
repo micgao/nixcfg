@@ -1,15 +1,9 @@
 # nixos/ai
 
-Agent plumbing for the house. Two facts not readable off the modules:
+Declare the household jobs as system units so the backend, heartbeats and
+letters run independently of a desktop login. Ollama has a separate user unit.
 
-- Everything here is a **system unit**. The `systemd --user` versions died
-  silently at the 2026-11-29 seat cutover; a rule from Michael: declared in
-  nixcfg, never again.
-- The scripts and state these units exec live in each agent's own tree under
-  `/persist/letta-household`, not in this repo — which is why the units guard
-  with `ConditionPathExists` and skip quietly when a checkout is absent.
-
-What runs: `letta-server-household` (the backend, micgao), the door timers in
-`puck-jobs.nix` (heartbeat dispatch, letters), Slork's door in
-`slork-door.nix`, the stoop profiles from `stoop-client.nix`, and the `household-cli`
-exposed by `puck.nix`. Everything else is what its file says it is.
+Puck's jobs skip a fire when their scripts are missing from the household
+checkout. Slork's heartbeat checks for her prompt in memfs. Its client scripts
+live in `/srv/goodfellow/repos/slork-door`, which must also be available for
+the packaged wrappers to work.

@@ -6,24 +6,32 @@ Open work only; completed decisions belong in the relevant operational doc.
 
 ### Convert the rest of the shell glue
 
-Mostly done 2026-11-29: the wrappers, token minters, rustic-backup and
-house-metrics are Python under `pkgs/by-name/` now (see
-[glue-law.md](glue-law.md)). The one remainder is
-`nixos/storage/ephemeral-root.nix`'s `wipe-root`, which runs in the
-initrd, so it needs Python there or a different answer.
+Runtime scripts to convert under the [glue law](glue-law.md):
+
+- `storage/ephemeral-root.nix`: `wipe-root` runs in the initrd, so it needs
+  Python there or a different answer;
+- `hardware/gpu-wedge-capture.nix`: a `writeShellScript`;
+- `ai/slork-door.nix`: `slork-heartbeat`'s `script` (an awk pipe into
+  `slork-talk`);
+- `ai/household-backend-sync.nix`: its `script` (one `rsync` call, which
+  could be a plain `ExecStart`);
+- `search/`: `refresh.sh` and the `qmd-history-refresh` wrapper.
+
 ### Nix memory growth while substituting
 
-Likely cause of the desktop freezes.
+A candidate cause of the desktop freezes, beside the GPU wedges that
+`hardware/gpu-wedge-capture.nix` records.
 An empty-store substitution repro reached 7.3 GB RSS after ~4,600 paths in
-~10 minutes; logs are in `~/crashlog/`. Temperatures and Wi-Fi stayed normal.
+~10 minutes. Temperatures and Wi-Fi stayed normal. The repro's logs
+(`~/crashlog/`) and store (`~/nix-repro-store`) are gone.
 Next:
-confirm with the daemon (watch `nix-daemon` RSS in `~/crashlog` during a
-post-GC build), then retry with a newer Nix and with lower
-`max-substitution-jobs`. If it reproduces, report it to NixOS/nix with
-RSS-over-time numbers. Closest existing issues:
+confirm with the daemon (watch `nix-daemon` RSS during a post-GC build),
+then retry with a newer Nix and with lower `max-substitution-jobs`. If it
+reproduces, report it to NixOS/nix with RSS-over-time numbers. Closest
+existing issues:
 [nix#1681](https://github.com/NixOS/nix/issues/1681) (`nix copy` memory; said
 to be streaming now) and [nix#13483](https://github.com/NixOS/nix/issues/13483)
-(evaluation memory grows monotonically). Clean up `~/nix-repro-store` after.
+(evaluation memory grows monotonically).
 
 ### Test a backup restore
 
@@ -32,20 +40,11 @@ from each layer and fix the steps in [backups.md](backups.md#restoring).
 
 Maybe later: a notification when a backup fails.
 
-### CI to replace Garnix
+### Confirm CI flags a broken push
 
-Goal: a push that breaks evaluation gets flagged. Cheapest is a GitHub Actions
-workflow running
-`nix eval .#nixosConfigurations.XDDD.config.system.build.toplevel.drvPath`.
-A full build of a CUDA system may exceed hosted runners' disk and time limits.
-
-### Retire `/home/puck`
-
-Left in place as the fallback after the move to `/persist/puck`
-([storage.md](storage.md#pucks-home)). Delete it once the step 6 `find` has stayed
-empty for a while. Puck's hand-placed scripts in `~/bin` and `~/.local/bin`, and
-the user units that run them, are still imperative; packaging or retiring them is
-a separate decision.
+The Gradient worker workflow accepts an evaluation ID on dispatch. Verify
+that a failing evaluation on a test branch produces a visible failure check
+on the corresponding commit.
 
 ## Ideas
 

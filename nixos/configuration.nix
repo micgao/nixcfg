@@ -45,8 +45,6 @@
     ./ai/ollama.nix
     ./ai/open-webui.nix
 
-    # Manual-only: qmd-history-refresh bin (no timer — the 30-min indexing
-    # service is the GPU-wedge suspect, convicted 2026-12-02)
     ./search/letta-history-index.nix
 
     inputs.disko.nixosModules.disko

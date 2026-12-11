@@ -1,7 +1,8 @@
 # Storage and persistence
 
-`/home`, `/nix` and `/persist` keep their state. `/` is recreated empty on
-every boot, and anything else survives only if it has a `persist` entry.
+XDDD recreates its root subvolume at every boot. The `/home`, `/nix` and
+`/persist` subvolumes and the EFI partition at `/boot` survive. Bind mounts
+from `/persist` keep selected paths on the root filesystem stable.
 
 ## Disk layout
 
@@ -9,8 +10,8 @@ every boot, and anything else survives only if it has a `persist` entry.
 | --- | --- | --- |
 | `Samsung_SSD_970_EVO_Plus_1TB_S59ANS0N601485A` (disk1) | 512M ESP | `/boot` |
 | | rest | half of the RAID0 btrfs |
-| `Samsung_SSD_970_EVO_Plus_1TB_S6S1NS0T410131D` (disk2) | whole disk | other half; subvolumes `home`, `nix`, `persist` |
-| `SKHynix_HFS256GD9TNI-L2B0B_CS04N5942136C771T` (ephemeral) | whole disk | btrfs, subvolume `root` → `/` |
+| `Samsung_SSD_970_EVO_Plus_1TB_S6S1NS0T410131D` (disk2) | one GPT partition | other half of the RAID0 filesystem containing `home`, `nix` and `persist` |
+| `SKHynix_HFS256GD9TNI-L2B0B_CS04N5942136C771T` (ephemeral) | one GPT partition | btrfs, subvolume `root` → `/` |
 
 All subvolumes use `compress=zstd,noatime,ssd`. Swap is zram only.
 
@@ -40,10 +41,9 @@ In practice:
 
 - edits to `/etc` (a mutable overlay whose upper layer is on `/`) are lost;
 - `/tmp` starts empty, so `boot.tmp.cleanOnBoot` isn't needed;
-- `/var/lib/*` is wiped: Wi-Fi networks and system libvirt VMs are not kept,
-  on purpose. User-session VMs (`~/.local/share/libvirt`) are. The exception
-  is `/var/lib/systemd/timers`, which is persisted (see the table below) so
-  `Persistent=true` timers can catch up after downtime.
+- Wi-Fi networks and system libvirt VMs live on the wiped root. User-session
+  VMs survive in `~/.local/share/libvirt`. Both the Tailscale identity and
+  system timer stamps under `/var/lib` have explicit persist entries.
 
 To see what will be lost: `sudo find / -xdev -type f -newermt '-1 hour'`, and
 `sudo ls -la /.rw-etc/upper` for `/etc`.
@@ -70,8 +70,9 @@ allocates ids dynamically, so a path owned by a non-root user needs that user's
 
 ## Shared tree
 
-`/srv/goodfellow` is worked in by both `micgao` and `puck`, so `goodfellow` is the
-group of the tree and of `repos/`. Three things make a new file writable by both:
+`/srv/goodfellow` is worked in by `micgao` and the house principals (`nova`,
+`slork`, `skye`), so `goodfellow` is the group of the tree and of `repos/`.
+Three things make a new file writable by all of them:
 
 - setgid directories pass the group down, and new subdirectories inherit setgid;
 - micgao's umask, set for shells and for the user manager, keeps group write;
@@ -80,13 +81,17 @@ group of the tree and of `repos/`. Three things make a new file writable by both
 Git is configured through an `includeIf` on the path, so no repository's own config
 needs editing. `git config` shows the value only from inside such a repository.
 
-`link/` is declared separately in `ephemeral-root.nix` (puck:users, `2775`);
-see the persist table above. The rules touch those directories only, never
-recursively: recursion would widen private files, and rewriting every inode
-in the tree delays boot. Content created before this needs a one-time repair.
+Only `/srv/goodfellow` itself is a persist entry; `repos/`, `link/` and
+`mailbox/` live inside it, and the tmpfiles rules in `system/goodfellow.nix`
+set their owner and mode. `link/` and `mailbox/` are group `users`, because
+their writers are not in `goodfellow`. The rules touch those directories
+only, never recursively: recursion would widen private files, and rewriting
+every inode in the tree delays boot. Content created before this needs a
+one-time repair.
 
-The initrd persist entries and the tmpfiles rules set the same ownership. The
-first runs at boot and the second at `switch`, so both must agree.
+The persist entry and the tmpfiles rule for `/srv/goodfellow` set the same
+ownership. The first runs in the initrd and the second at boot and `switch`,
+so both must agree.
 
 ## What persists
 
@@ -95,29 +100,16 @@ first runs at boot and the second at `switch`, so both must agree.
 | `/var/log` | logs and the journal |
 | `/var/lib/tailscale` | node identity, avoiding reauthentication after reboot |
 | `/var/lib/systemd/timers` | last-trigger stamps; without them `Persistent=true` timers (puck-heartbeat, puck-letters, btrbk, fstrim) never catch up a slot missed while the machine was off |
-| `/puck` (`0700`, puck:users, `bind = false`, stored at `/persist/puck`) | puck's home itself, declared so the directory is created under /persist with his owner and mode ([below](#pucks-home)) |
 | `/root` (`0700`) | root's home |
-| `/userborn` (`bind = false`, stored at `/persist/userborn`) | userborn's `passwd`, `group`, `shadow`, `subuid`, `subgid` (`passwordFilesLocation`), keeping uid/gid allocation stable |
 | `/sops-nix` (`0700`, `bind = false`, stored at `/persist/sops-nix`) | the sops machine key ([secrets.md](secrets.md)) |
-| `/srv/goodfellow` (`2775`, micgao:goodfellow) | the shared tree's root ([below](#shared-tree)) |
-| `/srv/goodfellow/link` (`2775`, puck:users) | Puck <-> Muse exchange |
-| `/srv/goodfellow/repos` (`2775`, micgao:goodfellow) | shared repositories |
+| `/srv/goodfellow` (`2775`, micgao:goodfellow) | the shared tree ([above](#shared-tree)) |
 | `/etc/machine-id` (file, `0444`) | a stable machine id |
 
-## Puck's home
-
-puck's home is `/persist/puck`: the directory itself, flat under `/persist`
-beside `userborn` and `sops-nix`. It is declared in `ephemeral-root.nix` with
-`bind = false` — the form those two use — so the initrd creates it under
-`/persist` with puck's owner and mode; nothing is bound over it, and the
-runtime points straight at the storage. The address is the backing address
-rather than the canonical `/var/lib` one the rest of the house uses —
-Michael's choice, for one less moving part.
-
-`createHome` is off in `users.nix`: the persist entry above creates the
-directory under `/persist`, and nothing in stage 2 should conjure an empty
-home. No entry re-asserts the mode at boot, either: the mode and any ACLs
-(micgao's read access) stay as they are set.
+Some state is read straight from `/persist` and needs no entry: userborn's
+`passwd`, `group`, `shadow`, `subuid` and `subgid` in `/persist/userborn`
+(`passwordFilesLocation`, which userborn creates itself; it keeps uid/gid
+allocation stable), and the household server's `/persist/letta-household`
+(created by tmpfiles in `ai/letta-household.nix`).
 
 ## Boot and shutdown ordering
 

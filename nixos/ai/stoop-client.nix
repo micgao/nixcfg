@@ -4,8 +4,7 @@
 # at launch (--profile, STOOP_PROFILE, or DEFAULT_PROFILE in
 # ~/.config/stoop/config). One file per resident, each derived from the
 # same bindings the server side reads, so a home or token move
-# propagates. No wrappers: the raw stoop-chat package in puck.nix is
-# the only client, and these files are all it needs.
+# propagates. Both stoop-chat and stoop-gpui read these profiles.
 {
   config,
   pkgs,
@@ -45,10 +44,6 @@ in
 {
   imports = [ ../modules/home-links.nix ];
 
-  # The residents' client-facing identifiers, declared once. Puck's
-  # agent id had no declared home before this file's predecessor — it
-  # lived as a literal in a retired listener's ExecStart — and his
-  # conversation id existed only in the hand-written env file.
   options.household.puck = {
     agentId = lib.mkOption {
       type = lib.types.str;

@@ -1,23 +1,8 @@
-# GPU wedge capture — at every boot, check whether the previous boot ended in
-# the XDDD wedge family and, if so, land its full evidence in one file on
-# /persist before anyone has to ask. The persistent journal already keeps the
-# tail; this is the retrieval, which used to cost an agent a digging session
-# per wedge (six since Oct 22 by Michael's and Nova's count, five journaled
-# since 2026-11-29, all the GSP PMU-halt class of
-# NVIDIA/open-gpu-kernel-modules#1307 — unrecoverable, hard power cycle only).
-# Two triggers, either one fires:
-#   - signature hits in the previous boot's kernel log (Xid / "PMU has halted"
-#     / RC watchdog "GPU is probably locked");
-#   - an unclean end (no shutdown/reboot target in the last lines) — the
-#     silent 2026-12-02 18:12 wedge class that leaves no Xid at all.
-# A clean reboot matches neither and costs one journalctl pass. A hard reset
-# for non-GPU reasons also captures; one small file is the right price.
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}:
+# At boot, if the previous boot ended in a GPU wedge (NVIDIA Xid / "PMU has
+# halted" / "GPU is probably locked" in its kernel log) or ended without a
+# clean shutdown (some wedges leave no Xid), save its kernel log and journal
+# tail to one file on /persist.
+{ pkgs, ... }:
 let
   captureDir = "/persist/letta-household/gpu-wedge-captures";
   firesFile = "/srv/goodfellow/mailbox/michael/from-puck-fires.md";

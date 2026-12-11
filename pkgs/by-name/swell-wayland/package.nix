@@ -101,10 +101,6 @@ stdenv.mkDerivation (finalAttrs: {
     runHook postInstall
   '';
 
-  # Dark native menus, dialogs and controls for REAPER. Copy to
-  # ~/.config/REAPER/libSwell-user.colortheme; SWELL reads it once at startup.
-  passthru.colorTheme = ./libSwell-user.colortheme;
-
   meta = {
     description = "Experimental native-Wayland SWELL library for REAPER (WDL PR #40)";
     homepage = "https://github.com/justinfrankel/WDL";

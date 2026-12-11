@@ -65,7 +65,6 @@ in
           "rtkit"
           "input"
           "kvm"
-          "dialout"
           "goodfellow"
         ];
         packages = with pkgs; [
@@ -79,7 +78,6 @@ in
           inputs.llm-agents.packages.${system}.nono
           inputs.llm-agents.packages.${system}.chatgpt
           inputs.llm-agents.packages.${system}.codex
-          inputs.llm-agents.packages.${system}.qmd
           inputs.llm-agents.packages.${system}.opencode2
           inputs.llm-agents.packages.${system}.herdr-app
           inputs.llm-agents.packages.${system}.herdr-core

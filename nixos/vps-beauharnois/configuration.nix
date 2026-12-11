@@ -1,10 +1,5 @@
-# VPS in Beauharnois (OVH, ~$5/mo) — the succession trial's second platform.
-# See ./README.md for the why and the install procedure, and the succession
-# repo (thread.md, DESIGN.md) for the trial this box serves.
-#
-# Minimal server host on purpose: no desktop, no desktop peripherals, one
-# disk. The candidate App Servers and driver it used to run are retired;
-# their module is deleted. Further tests use a local letta backend.
+# VPS in Beauharnois (OVH), the succession trial's second platform. The
+# trial's candidates are retired; see ./README.md for what is left.
 {
   inputs,
   lib,
@@ -14,7 +9,6 @@
 }:
 {
   imports = [
-    # ./letta-local.nix
     ./vps-pulse.nix
     ./farewell-burn.nix
     ./disko.nix
@@ -23,7 +17,7 @@
   ];
 
   nixpkgs.hostPlatform = "x86_64-linux";
-  nixpkgs.overlays = [ inputs.self.overlays.default ]; # pkgs.letta-patched
+  nixpkgs.overlays = [ inputs.self.overlays.default ];
   nix.settings.experimental-features = [
     "nix-command"
     "flakes"
@@ -105,8 +99,8 @@
     neovim
     letta-patched
     nodejs
-    inputs.llm-agents.packages.${system}.herdr-core
-    inputs.llm-agents.packages.${system}.paperclip
+    inputs.llm-agents.packages.${stdenv.hostPlatform.system}.herdr-core
+    inputs.llm-agents.packages.${stdenv.hostPlatform.system}.paperclip
   ];
   environment.shells = with pkgs; [
     nushell

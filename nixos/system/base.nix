@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 {
   networking = {
     hostName = "XDDD";
@@ -12,11 +12,6 @@
         };
       };
     };
-    extraHosts = ''
-      # 0.0.0.0 dota2.com
-      # 0.0.0.0 www.dota2.com
-      # :: dota2.com
-    '';
   };
 
   time.timeZone = "America/Toronto";
@@ -41,15 +36,10 @@
     };
   };
 
-  environment = {
-    shells = with pkgs; [
-      zsh
-      nushell
-    ];
-    systemPackages = with pkgs; [
-      git
-    ];
-  };
+  environment.shells = with pkgs; [
+    zsh
+    nushell
+  ];
 
   system = {
     stateVersion = "26.05";

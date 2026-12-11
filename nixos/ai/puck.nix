@@ -1,4 +1,4 @@
-# Puck's entry points. Puck himself runs in nixos/ai/letta.nix; this
+# Puck's entry points. Puck himself runs in letta-household.nix; this
 # file only provides ways in. household-letta (the CLI against the
 # household state) is pkgs.household-cli; see docs/glue-law.md.
 {

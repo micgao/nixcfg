@@ -8,12 +8,7 @@
 # a hand-rolled systemd user unit until that unit's PATH lost node and it
 # failed silently for hours. Declared here so the runtime comes from the
 # store, the service returns on reboot, and the failure mode can't recur.
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}:
+{ lib, pkgs, ... }:
 let
   user = "vps-pulse";
   home = "/var/lib/vps-pulse";
