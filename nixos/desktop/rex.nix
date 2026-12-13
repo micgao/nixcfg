@@ -2,14 +2,8 @@
 {
   services.rex.loginServer = {
     enable = true;
+    socketActivation = true;
     tailscaleServe.enable = true;
-    accounts.micgao.principals = [ "peer:1000" ];
-    accounts.puck.principals = [
-      "peer:1000"
-      "identified"
-    ];
-    defaults = {
-      "peer:1000" = "micgao";
-    };
+    accounts.micgao.principals = [ "tailscale:micgao1@gmail.com" ];
   };
 }
