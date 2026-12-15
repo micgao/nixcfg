@@ -70,7 +70,7 @@ in
         packages = with pkgs; [
           inputs.wezterm.packages.${system}.default
           inputs.fsel.packages.${system}.default
-          inputs.claude-desktop.packages.${system}.claude-desktop
+          inputs.llm-agents.packages.${system}.claude-desktop
           inputs.llm-agents.packages.${system}.pi
           inputs.llm-agents.packages.${system}.aven
           inputs.llm-agents.packages.${system}.antigravity-hub
@@ -84,6 +84,7 @@ in
           inputs.llm-agents.packages.${system}.omp
           inputs.llm-agents.packages.${system}.dsh
           letta-patched
+	  freehand
           unsloth-nix
           magpie
           reaper-wayland
