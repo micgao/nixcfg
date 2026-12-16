@@ -45,6 +45,11 @@ in
     # Pinned (not dynamically allocated) because the persistence
     # declarations below need relay's numeric ids at initrd time.
     uid = 990;
+    # The mailbox broker stages letters into
+    # /srv/goodfellow/relay/mailboxes/{Puck,Slork} (micgao:goodfellow,
+    # 2775); without the goodfellow group the broker cannot write there
+    # and both doors report UNDELIVERABLE (found 16 Dec 2026).
+    extraGroups = [ "goodfellow" ];
     home = stateDir;
     createHome = true;
     homeMode = "0700";
