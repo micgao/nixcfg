@@ -84,7 +84,7 @@ in
           inputs.llm-agents.packages.${system}.omp
           inputs.llm-agents.packages.${system}.dsh
           letta-patched
-	  nodecode
+          nodecode
           freehand
           unsloth-nix
           magpie
