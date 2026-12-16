@@ -2,6 +2,7 @@
 {
   imports = [
     ./system/base.nix
+    ./system/networking.nix
     ./system/boot.nix
     ./system/users.nix
     ./system/goodfellow.nix
