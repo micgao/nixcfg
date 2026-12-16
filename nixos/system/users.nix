@@ -84,7 +84,8 @@ in
           inputs.llm-agents.packages.${system}.omp
           inputs.llm-agents.packages.${system}.dsh
           letta-patched
-	  freehand
+	  nodecode
+          freehand
           unsloth-nix
           magpie
           reaper-wayland

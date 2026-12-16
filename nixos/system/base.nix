@@ -51,6 +51,7 @@
   };
 
   services = {
+    envfs.enable = true;
     protonmail-bridge = {
       enable = true;
       path = with pkgs; [
