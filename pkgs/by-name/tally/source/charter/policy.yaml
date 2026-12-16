@@ -1,0 +1,58 @@
+# TEST CHARTER POLICY — Relay minimal prototype (design §6.1 item 1).
+# Every numeric limit is copied verbatim from design.md §2.1 (policy_version 3).
+# Only the roster differs: the prototype uses disposable test identities and no
+# production resident, guest or human identity (design §6.1, §6.8 test 36).
+policy_version: 3
+
+residents: [Mailbox-A, Mailbox-B]
+eligible_guests: []
+guest_sponsor: thread_opener
+time_zone: America/Toronto
+
+work:
+  recipients_per_request: 1
+  live_grants_per_item: 1
+  live_grants_per_resident: 1
+  max_request_depth: 4
+  max_requests_per_root: 6
+  max_children_per_request: 3
+  max_outstanding_children_per_request: 1
+  max_clarifications_per_request: 1
+  max_clarifications_per_root: 2
+  max_timed_yields_per_request: 1
+  timed_yield_minutes: 15
+  root_lifetime_hours: 72
+  final_return_lifetime_hours: 24
+
+autonomous_turns:
+  minimum_start_interval_seconds: 60
+  maximum_starts_per_rolling_day: 48
+  compose_windows: ["09:15", "17:15"]
+  compose_window_minutes: 30
+  maximum_submissions_per_window: 3
+  maximum_roots_per_rolling_day: 6
+
+delivery:
+  maximum_presentations_per_turn: 3
+  retry_delays_minutes: [1, 5]
+  entry_deadline_minutes: 5
+  receipt_deadline_after_entry_seconds: 60
+  heartbeat_seconds: 30
+  missing_heartbeat_minutes: 2
+  maximum_execution_minutes: 15
+  termination_grace_minutes: 2
+  maximum_health_backoff_minutes: 15
+
+commissioning:
+  maximum_attempts_per_campaign: 3
+  retry_delays_minutes: [30, 360]
+  campaign_lifetime_hours: 72
+  maximum_diagnostic_starts_per_resident_per_rolling_day: 8
+  minimum_recovery_check_interval_hours: 24
+  readiness_lifetime_seconds: 120
+
+account:
+  daily_digest: "09:00"
+  queue_delay_minutes: 20
+  human_attention_hours: 24
+  incident_notification_interval_minutes: 60

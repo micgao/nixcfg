@@ -1,0 +1,18 @@
+[package]
+name = "relay-proto"
+description = "Relay prototype harness: proving exchange, multi-process runner, terminal observer and acceptance tests."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "relay-proto"
+path = "src/main.rs"
+
+[dependencies]
+relay-core.workspace = true
+relay-doors.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true

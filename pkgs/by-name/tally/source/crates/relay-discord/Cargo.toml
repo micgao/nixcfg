@@ -1,0 +1,16 @@
+[package]
+name = "relay-discord"
+description = "Tally's Discord window: Michael's projection and command surface (design §4.1). Metadata and index only — correspondence bodies never enter Discord (§7 Decision 2)."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+relay-core.workspace = true
+relay-doors.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ureq.workspace = true
+tungstenite.workspace = true
+chrono.workspace = true
