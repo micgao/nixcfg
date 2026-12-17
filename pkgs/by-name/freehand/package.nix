@@ -1,28 +1,22 @@
 {
   lib,
-  python312Packages,
+  python3Packages,
   fetchFromGitHub,
 }:
 
 let
-  # Built from the GitHub tag, not PyPI (freehand-ai lags); upstream's install.sh
-  # targets Python 3.12, so this packages that pairing.
+  # Built from the GitHub tag, not PyPI (freehand-ai lags).
   version = "0.1.5";
   rev = "50ffa8842478ff61982d1b2b543fe8486412566c"; # tag v0.1.5
   hash = "sha256-dmyw5A4gMvWS39Z15o/U+H92z6XePCk11onMnrd+0hg=";
 
-  # Anthropic SDK at the version upstream's uv.lock pins, not nixpkgs' 2.x:
-  # Freehand pins anthropic>=1.13,<2 because SDK 2.x changed API-key
-  # authentication, breaking Anthropic-compatible endpoints that still expect
-  # x-api-key.
+  # Upstream pins anthropic>=1.13,<2 (SDK 2.x breaks x-api-key endpoints);
+  # use that version instead of nixpkgs' 2.x. See docs/README.md#freehand-cli.
   anthropicVersion = "1.13.0";
   anthropicHash = "sha256-slAzRfL6v31R59mCo3ta4Gixws0aIyykE0LJgQ96vws=";
 
-  anthropic-1 = python312Packages.buildPythonPackage {
-    pname = "anthropic";
+  anthropic-1 = python3Packages.anthropic.overridePythonAttrs (_: {
     version = anthropicVersion;
-    pyproject = true;
-
     src = fetchFromGitHub {
       owner = "anthropics";
       repo = "anthropic-sdk-python";
@@ -35,12 +29,7 @@ let
       substituteInPlace pyproject.toml --replace-fail 'hatchling==' 'hatchling>='
     '';
 
-    build-system = [
-      python312Packages.hatchling
-      python312Packages.hatch-fancy-pypi-readme
-    ];
-
-    dependencies = with python312Packages; [
+    dependencies = with python3Packages; [
       anyio
       docstring-parser
       httpx2
@@ -50,11 +39,12 @@ let
       typing-extensions
     ];
 
-    doCheck = false; # the SDK test suite needs network access
+    doCheck = false; # the SDK's tests need network access
+    nativeCheckInputs = [ ]; # and drop 2.x's test-only inputs
     pythonImportsCheck = [ "anthropic" ];
-  };
+  });
 in
-python312Packages.buildPythonApplication {
+python3Packages.buildPythonApplication {
   pname = "freehand";
   inherit version;
   pyproject = true;
@@ -66,12 +56,11 @@ python312Packages.buildPythonApplication {
     inherit hash;
   };
 
-  build-system = [ python312Packages.setuptools ];
+  build-system = [ python3Packages.setuptools ];
 
   dependencies = [
-    python312Packages.prompt-toolkit
-    python312Packages.rich
-    python312Packages.pillow
+    python3Packages.prompt-toolkit
+    python3Packages.rich
     anthropic-1
   ];
 

@@ -52,6 +52,15 @@ install or a Node shell. It uses the normal Languid sign-in state; building it d
 change any runner services. Update the release and pnpm dependency pins
 in `pkgs/by-name/languid/package.nix`, not with `languid update`.
 
+### Freehand CLI
+
+`freehand` is `pkgs/by-name/freehand`, installed in `users.users.micgao.packages`.
+It is built from the GitHub tag, not PyPI (`freehand-ai` lags), and it needs
+the Anthropic Python SDK 1.x, while nixpkgs has 2.x: 2.x sends the API key as
+`Authorization: Bearer` instead of `x-api-key`, and Anthropic-compatible
+endpoints reject that. The package overrides nixpkgs' `anthropic` to the
+version upstream's `uv.lock` pins, and `update.nu` bumps both together.
+
 ### Letta history search
 
 Run `qmd-history-refresh` manually to export transcripts and update the history

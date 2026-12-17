@@ -19,8 +19,8 @@
 }:
 
 let
-  version = "0.1.6459";
-  rev = "4ecea0da85de376d2cc4589de3fac3e00f2cdf83"; # tag v0.1.6459
+  version = "0.1.6649";
+  rev = "1761287116d874353088dd8be01410218b099fd8"; # tag v0.1.6649
 in
 buildGoModule {
   pname = "magpie" + lib.optionalString (!withGui) "-cli";
@@ -30,7 +30,7 @@ buildGoModule {
     owner = "yetone";
     repo = "magpie";
     rev = rev;
-    hash = "sha256-vvbRO+AKiwRB+hHFlBIxj31q1DHyStdTnwMdK7yiAnQ=";
+    hash = "sha256-xw2Tgv+yd05N0wB+ysVAquq0QeobYzL/6uMMvKgfdWw=";
   };
 
   vendorHash = "sha256-abIR7/UhljflfPlRyKOJRUlT2VRpG/ytAW1ADlv4GSU=";

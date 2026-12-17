@@ -6,7 +6,14 @@ in
   programs = {
     nano.enable = false;
     zsh.enable = true;
-    nushell.enable = true;
+    nushell = {
+      enable = true;
+      plugins = with pkgs.nushellPlugins; [
+        gstat
+        query
+        formats
+      ];
+    };
     ssh.startAgent = true;
     zoxide.enable = true;
     vivid.enable = true;
