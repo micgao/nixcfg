@@ -36,6 +36,7 @@
     neovim.url = "github:nix-community/neovim-nightly-overlay";
     yazi.url = "github:sxyazi/yazi";
     rex.url = "https://pkgs.superlogical.com/rex/nix/snapshot.tar.gz";
+    gradient.url = "https://github.com/wavelens/gradient/archive/refs/tags/v2.1.1.tar.gz";
   };
 
   outputs =
@@ -75,6 +76,11 @@
         system = "x86_64-linux";
         specialArgs = { inherit inputs; };
         modules = [ ./nixos/vps-beauharnois/configuration.nix ];
+      };
+      nixosConfigurations.gradient = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        specialArgs = { inherit inputs; };
+        modules = [ ./nixos/gradient/configuration.nix ];
       };
     };
 }
