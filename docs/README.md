@@ -79,6 +79,12 @@ runs the binary at build time, which catches a broken repair.
 Run from the store, nodecode stays the unpacked build it is and does not
 update itself; `update.nu` bumps the release, its commit and hash.
 
+The release's precompiled cell fasls (`src/fasl/`) are dropped: Nix gives
+every store file mtime `1` (1970), older than the load time the image
+records for its own system, so ASDF judges the fasls stale and compiles
+cell folders into `src/fasl/`, which is read-only in the store. Without
+them, cells compile once into the user's own ASDF cache.
+
 ### Letta history search
 
 Run `qmd-history-refresh` manually to export transcripts and update the history

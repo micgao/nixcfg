@@ -13,8 +13,7 @@ let
   nodejs = nodejs_24;
   pnpm = pnpm_10;
 
-  # The stable client release published in upstream's client-release.json.
-  version = "1.38.0";
+  version = "1.40.0";
   revision = "95a810cd0131e19be7b7ef82ce2eafb62886781f";
   sourceHash = "143033b2f20fd477f81cc6b09376364c9d23d30023b0fa8d3eca8566134f9e42";
 in

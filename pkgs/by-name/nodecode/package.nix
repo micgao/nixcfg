@@ -56,6 +56,13 @@ stdenv.mkDerivation {
     mkdir -p $out/share/nodecode
     cp -a . $out/share/nodecode/
 
+    # Nix stamps every store file with mtime 1 (1970), older than the load
+    # time the image records for its own system, so ASDF judges the release's
+    # precompiled cell fasls (src/fasl/) stale and recompiles them into the
+    # read-only store. Without them the cells compile once into the user's
+    # writable ASDF cache.
+    rm -rf $out/share/nodecode/src/fasl
+
     # A wrapper rather than a symlink, so bash and git are reachable where
     # PATH is minimal (the shell tool runs bash; the organism commits its
     # layers and checkpoints with git) and the CA bundle travels with the
