@@ -1,76 +1,52 @@
 {
   lib,
-  python3Packages,
   fetchFromGitHub,
+  python3Packages,
+  versionCheckHook,
 }:
-
-let
-  # Built from the GitHub tag, not PyPI (freehand-ai lags).
-  version = "0.1.5";
-  rev = "50ffa8842478ff61982d1b2b543fe8486412566c"; # tag v0.1.5
-  hash = "sha256-dmyw5A4gMvWS39Z15o/U+H92z6XePCk11onMnrd+0hg=";
-
-  # Upstream pins anthropic>=1.13,<2 (SDK 2.x breaks x-api-key endpoints);
-  # use that version instead of nixpkgs' 2.x. See docs/README.md#freehand-cli.
-  anthropicVersion = "1.13.0";
-  anthropicHash = "sha256-slAzRfL6v31R59mCo3ta4Gixws0aIyykE0LJgQ96vws=";
-
-  anthropic-1 = python3Packages.anthropic.overridePythonAttrs (_: {
-    version = anthropicVersion;
-    src = fetchFromGitHub {
-      owner = "anthropics";
-      repo = "anthropic-sdk-python";
-      tag = "v${anthropicVersion}";
-      hash = anthropicHash;
-    };
-
-    # The upstream pin is exact (hatchling==); nix builds without isolation.
-    postPatch = ''
-      substituteInPlace pyproject.toml --replace-fail 'hatchling==' 'hatchling>='
-    '';
-
-    dependencies = with python3Packages; [
-      anyio
-      docstring-parser
-      httpx2
-      jiter
-      pydantic
-      sniffio
-      typing-extensions
-    ];
-
-    doCheck = false; # the SDK's tests need network access
-    nativeCheckInputs = [ ]; # and drop 2.x's test-only inputs
-    pythonImportsCheck = [ "anthropic" ];
-  });
-in
-python3Packages.buildPythonApplication {
+python3Packages.buildPythonApplication (finalAttrs: {
   pname = "freehand";
-  inherit version;
+  version = "0.1.5";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "microsoft";
     repo = "FreeHand";
-    rev = rev;
-    inherit hash;
+    tag = "v${finalAttrs.version}";
+    hash = "sha256-dmyw5A4gMvWS39Z15o/U+H92z6XePCk11onMnrd+0hg=";
   };
 
-  build-system = [ python3Packages.setuptools ];
+  build-system = with python3Packages; [ setuptools ];
 
-  dependencies = [
-    python3Packages.prompt-toolkit
-    python3Packages.rich
-    anthropic-1
+  dependencies = with python3Packages; [
+    (anthropic.overrideAttrs (prev: {
+      version = "1.17.0";
+      src = fetchFromGitHub {
+        owner = "anthropics";
+        repo = "anthropic-sdk-python";
+        tag = "v1.17.0";
+        hash = "sha256-A4MOxZKCsc9LFiVDH1pL6ejDchOopJ4jHQiZQAwfbVU=";
+      };
+      disabledTests =
+        prev.disabledTests
+        ++ lib.optionals stdenv.hostPlatform.isDarwin [
+          "test_async_dropped_stream"
+        ];
+    }))
+    prompt-toolkit
+    rich
   ];
 
-  pythonImportsCheck = [ "freehand" ];
+  doInstallCheck = true;
+  nativeInstallCheckInputs = [ versionCheckHook ];
 
   meta = {
-    description = "An agent harness that leaves the decisions to the model";
-    homepage = "https://github.com/microsoft/FreeHand";
-    license = lib.licenses.mit;
+    description = "Agent harness that leaves the decisions to the model";
     mainProgram = "freehand";
-    platforms = lib.platforms.unix;
+    homepage = "https://microsoft.github.io/FreeHand/";
+    changelog = "https://github.com/microsoft/FreeHand/blob/${finalAttrs.src.tag}/CHANGELOG.md";
+    license = lib.licenses.mit;
+    maintainers = with lib.maintainers; [ EpicEric ];
+    platforms = lib.platforms.linux ++ lib.platforms.darwin;
   };
-}
+})

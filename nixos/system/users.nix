@@ -83,6 +83,7 @@ in
           inputs.llm-agents.packages.${system}.herdr-core
           inputs.llm-agents.packages.${system}.omp
           inputs.llm-agents.packages.${system}.dsh
+          inputs.llm-agents.packages.${system}.jcode
           letta-patched
           nodecode
           freehand

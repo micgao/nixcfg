@@ -7,10 +7,11 @@
   python3,
   writers,
   cacert,
-  git,
+  bash,
+  gitMinimal,
   openssl,
   sqlite,
-  testers,
+  versionCheckHook,
 }:
 
 let
@@ -19,7 +20,7 @@ let
   # nodecode-<rev>-<platform>.tar.gz. update.nu rewrites it with the version.
   rev = "4512b74b2";
 in
-stdenv.mkDerivation (finalAttrs: {
+stdenv.mkDerivation {
   pname = "nodecode";
   inherit version;
 
@@ -34,6 +35,10 @@ stdenv.mkDerivation (finalAttrs: {
     python3
   ];
 
+  # Catch a trailer repair (below) that broke startup.
+  nativeInstallCheckInputs = [ versionCheckHook ];
+  doInstallCheck = true;
+
   dontConfigure = true;
   dontBuild = true;
 
@@ -46,16 +51,22 @@ stdenv.mkDerivation (finalAttrs: {
 
     # The release tree moves whole: the SBCL image resolves argv[0]'s
     # symlinks and reads its own definitions from src/ beside the binary,
-    # so the tree stays together rather than splitting across $out/bin.
+    # so the tree stays together; it stays out of $out/bin because stdenv's
+    # strip (which walks bin) corrupts this ELF's dynamic symbols.
     mkdir -p $out/share/nodecode
     cp -a . $out/share/nodecode/
 
-    # A wrapper rather than a symlink, so git is reachable where PATH is
-    # minimal (the organism commits its layers and checkpoints with it) and
-    # the CA bundle travels with the package. --set-default: a caller's
-    # SSL_CERT_FILE wins.
+    # A wrapper rather than a symlink, so bash and git are reachable where
+    # PATH is minimal (the shell tool runs bash; the organism commits its
+    # layers and checkpoints with git) and the CA bundle travels with the
+    # package. --set-default: a caller's SSL_CERT_FILE wins.
     makeWrapper $out/share/nodecode/nodecode $out/bin/nodecode \
-      --prefix PATH : ${lib.makeBinPath [ git ]} \
+      --prefix PATH : ${
+        lib.makeBinPath [
+          bash
+          gitMinimal
+        ]
+      } \
       --set-default SSL_CERT_FILE ${cacert}/etc/ssl/certs/ca-bundle.crt
 
     runHook postInstall
@@ -82,12 +93,9 @@ stdenv.mkDerivation (finalAttrs: {
 
   passthru = {
     updateScript = ./update.nu;
-    tests = {
-      version = testers.testVersion { package = finalAttrs.finalPackage; };
-      core = writers.writePython3Bin "nodecode-core-tests" {
-        makeWrapperArgs = [ "--set SBCL_CORE_FIXER ${./fix-sbcl-core.py}" ];
-      } ./test_fix-sbcl-core.py;
-    };
+    tests.core = writers.writePython3Bin "nodecode-core-tests" {
+      makeWrapperArgs = [ "--set SBCL_CORE_FIXER ${./fix-sbcl-core.py}" ];
+    } ./test_fix-sbcl-core.py;
   };
 
   meta = {
@@ -105,4 +113,4 @@ stdenv.mkDerivation (finalAttrs: {
     platforms = [ "x86_64-linux" ]; # upstream ships no aarch64-linux build
     mainProgram = "nodecode";
   };
-})
+}

@@ -61,6 +61,24 @@ the Anthropic Python SDK 1.x, while nixpkgs has 2.x: 2.x sends the API key as
 endpoints reject that. The package overrides nixpkgs' `anthropic` to the
 version upstream's `uv.lock` pins, and `update.nu` bumps both together.
 
+### Nodecode
+
+`nodecode` is `pkgs/by-name/nodecode`, installed in `users.users.micgao.packages`.
+Upstream ships a prebuilt SBCL executable with its source beside it
+(`src/`), so the release tree stays together under `share/nodecode/`; a
+wrapper in `bin/` puts `bash` and `git` (the minimal build; its verbs checked
+against the source) on `PATH` for the organism's shell tool and layer
+commits, and carries the CA bundle. The binary itself stays out of `bin/`:
+stdenv's `strip`, which walks `bin`, corrupts its dynamic symbols, so it is
+left unstripped. The ELF needs NixOS's interpreter and a RUNPATH for openssl
+and sqlite, which the binary dlopens by soname. `patchelf` growing the ELF moves the Lisp image appended after the
+runtime and leaves the 16-byte trailer's offset stale, so `fix-sbcl-core.py`
+rewrites it (`nix run .#nodecode.tests.core` tests that); `versionCheckHook`
+runs the binary at build time, which catches a broken repair.
+
+Run from the store, nodecode stays the unpacked build it is and does not
+update itself; `update.nu` bumps the release, its commit and hash.
+
 ### Letta history search
 
 Run `qmd-history-refresh` manually to export transcripts and update the history
