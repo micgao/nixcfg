@@ -1,24 +1,3 @@
-//! Acceptance tests of the build brief §5 (design §6.5 core tests) as runnable scenarios.
-//!
-//! Every scenario returns a [`Scenario`]: explicit PASS/FAIL checks plus evidence lines read
-//! back from the ledger, the gate journals, the residents' own notes and the adapter test
-//! doubles. The same code runs from `cargo test` (`tests/acceptance.rs`) and from
-//! `relay-proto accept`.
-//!
-//! | id   | brief §5            | design §6.5     | environment |
-//! |------|---------------------|-----------------|-------------|
-//! | a    | race                | 2, 3            | F: in-process, manual clock, 50 real concurrent SQLite dispatchers |
-//! | b1   | stall (hang)        | 9               | F |
-//! | b2   | stall (silent gate) | 11              | F |
-//! | b3   | stall (no entry)    | 8               | F |
-//! | c    | duplicate           | 13              | F |
-//! | d1   | crash/restart       | (20)            | multi-process: real `abort()` / SIGKILL of the dispatcher process |
-//! | d2   | crash/restart       | (20)            | F: every crash point the proving exchange reaches |
-//! | e1   | loop guard          | 15              | F: two residents that always reply to each other |
-//! | e2   | loop guard          | 15              | F: `Sim-*` fixture identities for the numeric chain limits |
-//!
-//! Hard limits: only disposable `Mailbox-*` / `Sim-*` identities and the adapter test doubles
-//! are used. Nothing here can reach household-letta, Discord or a resident.
 use crate::multiproc::{self, MpOptions};
 use crate::script::{Act, Rejections, ScriptResident};
 use crate::{b_responder, proving_a, proving_letter, Harness, A, B};
@@ -41,10 +20,6 @@ use std::sync::{Arc, Barrier, Mutex};
 use std::time::Duration;
 
 pub const C: &str = "Mailbox-C";
-
-// ---------------------------------------------------------------------------------------
-// scenario report
-// ---------------------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Default)]
 pub struct Scenario {
@@ -92,7 +67,6 @@ impl Scenario {
     }
 }
 
-/// Run a scenario body; a panic becomes a FAIL check instead of aborting the suite.
 pub fn guarded(id: &str, title: &str, f: impl FnOnce(&mut Scenario)) -> Scenario {
     let mut s = Scenario::new(id, title);
     let r = std::panic::catch_unwind(AssertUnwindSafe(|| f(&mut s)));
@@ -106,10 +80,6 @@ pub fn guarded(id: &str, title: &str, f: impl FnOnce(&mut Scenario)) -> Scenario
     }
     s
 }
-
-// ---------------------------------------------------------------------------------------
-// shared helpers
-// ---------------------------------------------------------------------------------------
 
 type Shared<T> = Arc<Mutex<T>>;
 fn shared<T: Default>() -> Shared<T> {
@@ -131,7 +101,6 @@ fn code(r: &Result<OpResult, RoomError>) -> Option<RejectCode> {
     r.as_ref().err().and_then(|e| e.code())
 }
 
-/// Passes without advancing the test clock.
 fn passes_until(h: &mut Harness, max: usize, pred: impl Fn(&Harness) -> bool) -> bool {
     for _ in 0..max {
         if pred(h) {
@@ -154,7 +123,6 @@ fn q_opt_str(h: &Harness, sql: &str, p: &str) -> Option<String> {
     h.conn().query_row(sql, [p], |r| r.get::<_, Option<String>>(0)).ok().flatten()
 }
 
-/// Grants (optionally of one purpose) issued for an item.
 fn grants_for(h: &Harness, item: &str, purpose: Option<&str>) -> i64 {
     match purpose {
         Some(p) => q_i64(h, &format!("SELECT count(*) FROM grants g JOIN exchanges e ON e.id = g.exchange_id \
@@ -163,7 +131,6 @@ fn grants_for(h: &Harness, item: &str, purpose: Option<&str>) -> i64 {
     }
 }
 
-/// Condition on an item's ready WORK turn (design §3.2 places route/turn conditions on the turn).
 fn turn_condition(h: &Harness, item: &str) -> Option<String> {
     q_opt_str(h, "SELECT t.condition FROM turns t JOIN exchanges e ON e.id = t.exchange_id \
                   WHERE e.display = ?1 AND t.purpose = 'WORK' ORDER BY t.ready_seq DESC LIMIT 1", item)
@@ -173,7 +140,6 @@ fn door<'a>(h: &'a Harness, who: &str) -> &'a MailboxDoor {
     h.doors.iter().find(|d| d.resident == who).expect("door")
 }
 
-/// How many times a door's gate installed material with this body digest into a runtime.
 fn exposures(h: &Harness, who: &str, body_sha: &str) -> usize {
     door(h, who).journal.exposures().unwrap_or_default().iter().filter(|e| e.3 == body_sha).count()
 }
@@ -237,8 +203,6 @@ fn rejection_lines(h: &Harness) -> String {
     if v.is_empty() { "(none)".into() } else { v.join("\n") }
 }
 
-/// `n` dispatcher instances, each with its own SQLite connection to the same ledger,
-/// released together by a barrier. Returns the total number of grants they issued.
 fn concurrent_dispatch(h: &Harness, n: usize) -> (usize, Vec<String>) {
     let path = h.relay.path().to_path_buf();
     let barrier = Arc::new(Barrier::new(n));
@@ -275,10 +239,6 @@ fn simple_a(thread: &str, letters: &[&[u8]]) -> TestResponder {
     TestResponder::new(WorkMode::ReplyFile).with_compose(plan)
 }
 
-// ---------------------------------------------------------------------------------------
-// (a) race
-// ---------------------------------------------------------------------------------------
-
 fn open_letter() -> Vec<u8> {
     concat!(
         "To whoever is free first: Mailbox-B, Mailbox-C, anyone at all.\n",
@@ -291,9 +251,6 @@ fn open_letter() -> Vec<u8> {
     .to_vec()
 }
 
-/// (a) An unaddressed item yields no grant; once addressed, two eligible residents, 50
-/// concurrent dispatchers, repeated delivery fetches, a wrong identity and a second
-/// candidate runtime still yield exactly one grant and one body exposure.
 pub fn race() -> Scenario {
     guarded("a", "Race: an open/unaddressed item, then two eligible residents contending for one item", |s| {
         let letter = open_letter();
@@ -345,7 +302,6 @@ pub fn race() -> Scenario {
         let tz = h.policy.tz();
         s.note(format!("roster: {A} (author), {B} and {C} (both enrolled, idle, routes READY); clock {}", fmt_time(h.clock.now_ms(), tz)));
 
-        // ---- phase 1: the open (unaddressed) letter ----
         let ok = passes_until(&mut h, 500, |h| {
             draft.lock().unwrap().is_some()
                 && h.count("SELECT count(*) FROM grants WHERE purpose = 'COMPOSE' AND resident_id != 'Mailbox-A' AND released_at IS NULL") == 0
@@ -372,7 +328,6 @@ pub fn race() -> Scenario {
         s.check("the open letter's body reached no resident's execution context",
                 exposures(&h, B, &lsha) == 0 && exposures(&h, C, &lsha) == 0);
 
-        // ---- phase 2: the author addresses it; contested grant ----
         go.store(true, Ordering::SeqCst);
         let ok = passes_until(&mut h, 500, |h| {
             h.state(&item).0 == "QUEUED" && h.count("SELECT count(*) FROM grants WHERE resident_id = 'Mailbox-A' AND released_at IS NULL") == 0
@@ -421,7 +376,6 @@ pub fn race() -> Scenario {
         s.check("B's runtime was admitted and the installation of the letter was verified", ok);
         let b_rt = q_opt_str(&h, "SELECT runtime_id FROM grants WHERE id = ?1", &gid).unwrap_or_default();
 
-        // contenders
         let r = h.relay.call(&c_cred, "contend-enter", RoomOp::Enter { grant_id: gid.clone(), nonce: nonce.clone(), runtime_id: "RT-Mailbox-C-contender".into() });
         s.check(format!("C redeems B's grant with B's (leaked) entry nonce → {:?}", code(&r)), code(&r) == Some(RejectCode::WrongIdentity));
         let r = h.relay.call(&c_cred, "contend-receipt", RoomOp::Receipt {
@@ -452,7 +406,6 @@ pub fn race() -> Scenario {
         s.check(format!("database backstop: a live grant for {C} on the same item violates one_live_grant_per_exchange ({e_ex})"),
                 e_ex.contains("grants.exchange_id"));
 
-        // completion
         let r = h.run_until("race exchange", 2 * HOUR, |h| h.closed(&item));
         ran(s, "completion", r);
         let (st, oc, rd) = h.state(&item);
@@ -475,8 +428,6 @@ pub fn race() -> Scenario {
     })
 }
 
-/// Try to insert a second live grant directly into the ledger (in a transaction that is
-/// rolled back) to show the partial unique indexes of design §3.3 hold by themselves.
 fn backstop(h: &Harness, gid: &str) -> (String, String) {
     let c = Connection::open(h.relay.path()).expect("ledger");
     c.busy_timeout(Duration::from_secs(10)).ok();
@@ -498,11 +449,6 @@ fn backstop(h: &Harness, gid: &str) -> (String, String) {
     (attempt("resident_id", "NULL"), attempt("'Mailbox-C'", "exchange_id"))
 }
 
-// ---------------------------------------------------------------------------------------
-// (b) stall
-// ---------------------------------------------------------------------------------------
-
-/// (b1) A resident that never answers while its gate stays healthy.
 pub fn stall_hung() -> Scenario {
     guarded("b1", "Stall: a resident that never answers (gate healthy) is caught at the execution limit", |s| {
         let a = simple_a("stall-1", &[b"Mailbox-B, please confirm you received this.\n"]);
@@ -556,8 +502,6 @@ pub fn stall_hung() -> Scenario {
         s.check(format!("Mailbox-A received the account in a RESULT turn ({st} / {} / {})", oc.as_deref().unwrap_or("—"), rd.as_deref().unwrap_or("—")),
                 st == "CLOSED" && rd.as_deref() == Some("RECEIVED") && grants_for(&h, "R-0001", Some("RESULT")) == 1);
         s.check("no blind re-execution: exactly one WORK grant", grants_for(&h, "R-0001", Some("WORK")) == 1);
-        // With a healthy gate the stall resolves inside one pass, so the index (latest snapshot per
-        // item) need not carry the transient condition; it must converge past the STALLED event.
         let stall_seq = h.conn().query_row(
             "SELECT max(v.seq) FROM events v JOIN exchanges e ON e.id = v.exchange_id WHERE v.kind = 'STALLED' AND e.display = 'R-0001'",
             [], |r| r.get::<_, Option<i64>>(0)).ok().flatten().unwrap_or(i64::MAX);
@@ -569,8 +513,6 @@ pub fn stall_hung() -> Scenario {
     })
 }
 
-/// (b2) The resident hangs and its gate falls silent too: heartbeat deadline, termination
-/// cannot be confirmed, quarantine; queued work waits; recovery clears the fence.
 pub fn stall_silent_gate() -> Scenario {
     guarded("b2", "Stall: resident and gate both fall silent — heartbeat deadline, unconfirmed termination, quarantine", |s| {
         let a = simple_a("stall-2", &[b"First letter: please answer.\n", b"Second letter, queued behind the first.\n"]);
@@ -666,7 +608,6 @@ pub fn stall_silent_gate() -> Scenario {
     })
 }
 
-/// (b3) The wake is accepted but no runtime ever enters.
 pub fn stall_no_entry() -> Scenario {
     guarded("b3", "Stall: the wake is accepted but the runtime never enters — three presentations, then UNDELIVERABLE", |s| {
         let letter = b"Mailbox-B, this letter's wake will be swallowed.\n".to_vec();
@@ -727,14 +668,8 @@ pub fn stall_no_entry() -> Scenario {
     })
 }
 
-// ---------------------------------------------------------------------------------------
-// (c) duplicate submission
-// ---------------------------------------------------------------------------------------
-
 pub const DUP_MESSAGE_ID: &str = "adapter-msg-0001";
 
-/// (c) The same message (operation) ID submitted 100 times, then with changed content, then
-/// again after the exchange has closed; the same for B's disposition.
 pub fn duplicate() -> Scenario {
     guarded("c", "Duplicate submission: one message ID submitted repeatedly yields one exchange and one delivery", |s| {
         let letter = proving_letter();
@@ -831,7 +766,6 @@ pub fn duplicate() -> Scenario {
         s.check(format!("R-0001 {st} / {} / {}", oc.as_deref().unwrap_or("—"), rd.as_deref().unwrap_or("—")),
                 st == "CLOSED" && oc.as_deref() == Some("DONE") && rd.as_deref() == Some("RECEIVED"));
 
-        // The adapter retries the same message ID long after the exchange closed.
         let (cg, crt): (String, String) = h
             .conn()
             .query_row("SELECT id, runtime_id FROM grants WHERE purpose = 'COMPOSE' AND resident_id = 'Mailbox-A'", [], |r| Ok((r.get(0)?, r.get(1)?)))
@@ -848,13 +782,6 @@ pub fn duplicate() -> Scenario {
     })
 }
 
-// ---------------------------------------------------------------------------------------
-// (d) crash / restart
-// ---------------------------------------------------------------------------------------
-
-/// Crash points exercised in the multi-process run (keys discovered from the call sites in
-/// `relay-core/src/relay.rs`: `grant_commit[:PURPOSE[:resident]]`, `op_commit:<kind>[:actor]`,
-/// `op_precommit:<kind>[:actor]`).
 pub const CRASH_POINTS: &[(&str, &str)] = &[
     ("grant_commit:WORK", "B's WORK grant + outbox action committed; no door has seen it"),
     ("op_commit:tool:send:Mailbox-A", "A's letter accepted; A's adapter never got the acknowledgement"),
@@ -871,8 +798,6 @@ fn sanitize(p: &str) -> String {
     p.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
 
-/// (d1) Real process death of the dispatcher at each crash point (and an external SIGKILL
-/// while B executes), restart, and the exchange completes with no duplicate delivery.
 pub fn crash_multiprocess(exe: &Path, base: &Path) -> Vec<Scenario> {
     let _ = std::fs::create_dir_all(base);
     let mut runs: Vec<(String, MpOptions, String)> = CRASH_POINTS
@@ -936,9 +861,6 @@ pub fn crash_multiprocess(exe: &Path, base: &Path) -> Vec<Scenario> {
         .collect()
 }
 
-/// (d2) In-process sweep: discover every crash point the proving exchange reaches, then crash
-/// the dispatcher at each one in turn (poison mode: the instance is discarded and the ledger
-/// reopened while doors and runtimes keep running).
 pub fn crash_inproc_sweep() -> Scenario {
     guarded("d2", "Crash/restart (in-process sweep): every crash point the proving exchange reaches", |s| {
         let mut h = Harness::new("accept-d2-discover", vec![(A, Box::new(proving_a())), (B, Box::new(b_responder("reply-file")))], Faults::none());
@@ -963,8 +885,6 @@ pub fn crash_inproc_sweep() -> Scenario {
             let r = h.run_until(key, 2 * HOUR, |h| h.closed("R-0001"));
             let rep = h.report("R-0001");
             let n_ok = rep.checks.iter().filter(|c| c.1).count();
-            // Only `key` is configured, so any injected crash is at `key`. A crash inside a door's
-            // room call is recorded by the harness as "crash during a room call".
             s.check(format!("{key:<42} crash fired {}×, ledger reopened, exchange completed: {n_ok}/{} proving checks{}",
                             h.restarts.len(), rep.checks.len(),
                             if rep.failures().is_empty() { String::new() } else { format!(" (failed: {:?})", rep.failures()) }),
@@ -972,10 +892,6 @@ pub fn crash_inproc_sweep() -> Scenario {
         }
     })
 }
-
-// ---------------------------------------------------------------------------------------
-// (e) loop guards
-// ---------------------------------------------------------------------------------------
 
 #[derive(Clone, Debug)]
 pub struct Attempt {
@@ -986,8 +902,6 @@ pub struct Attempt {
     pub detail: String,
 }
 
-/// A resident that answers everything by trying to start the next hop back to the other
-/// resident, through every channel its turn might offer.
 struct PingPong {
     me: &'static str,
     other: &'static str,
@@ -1076,7 +990,6 @@ impl Resident for PingPong {
     }
 }
 
-/// (e1) Two residents whose replies would chain indefinitely.
 pub fn loop_ping_pong() -> Scenario {
     guarded("e1", "Loop guard: two residents that always reply to each other are cut at every hop", |s| {
         let attempts: Shared<Vec<Attempt>> = shared();
@@ -1106,7 +1019,6 @@ pub fn loop_ping_pong() -> Scenario {
                        q_i64(&h, "SELECT count(*) FROM exchanges WHERE kind = 'REQUEST' AND author = ?1", B),
                        h.count("SELECT count(*) FROM grants"), fmt_time(h.clock.now_ms(), tz)));
 
-        // hop 1 → hop 2: the recipient replies with a request back to the author
         let ancestry = count(None, "consult", Some(RejectCode::AncestryCycle));
         s.check(format!("every reply-as-request back to the author was cut: AncestryCycle {ancestry}× (WORK {} + RESUME {})",
                         count(Some(Purpose::Work), "consult", Some(RejectCode::AncestryCycle)),
@@ -1117,7 +1029,6 @@ pub fn loop_ping_pong() -> Scenario {
                         h.count("SELECT count(*) FROM exchanges WHERE kind = 'REQUEST' AND parent_id IS NOT NULL")),
                 h.count("SELECT max(depth) FROM exchanges WHERE kind = 'REQUEST'") == 1
                     && h.count("SELECT count(*) FROM exchanges WHERE kind = 'REQUEST' AND parent_id IS NOT NULL") == 0);
-        // the bounded reverse path
         s.check(format!("the clarification path was used once per root ({n_clar}) and the second ask cut: ClarificationLimit {}×",
                         count(Some(Purpose::Resume), "ask", Some(RejectCode::ClarificationLimit))),
                 n_clar == n_roots && count(Some(Purpose::Resume), "ask", Some(RejectCode::ClarificationLimit)) as i64 == n_roots);
@@ -1126,7 +1037,6 @@ pub fn loop_ping_pong() -> Scenario {
                             + count(Some(Purpose::Clarification), "ask", Some(RejectCode::NotPermittedForPurpose))),
                 (count(Some(Purpose::Clarification), "consult", Some(RejectCode::NotPermittedForPurpose))
                     + count(Some(Purpose::Clarification), "ask", Some(RejectCode::NotPermittedForPurpose))) as i64 == 2 * n_roots);
-        // the answer arrives: the result receipt cannot start the next conversation
         s.check(format!("a RESULT turn could not reply: send/consult NotPermittedForPurpose {}×",
                         count(Some(Purpose::Result), "send", Some(RejectCode::NotPermittedForPurpose))
                             + count(Some(Purpose::Result), "consult", Some(RejectCode::NotPermittedForPurpose))),
@@ -1136,7 +1046,6 @@ pub fn loop_ping_pong() -> Scenario {
                         count(None, "consult after finish", Some(RejectCode::TurnSealed)) + count(None, "send after ack", Some(RejectCode::TurnSealed))),
                 (count(None, "consult after finish", Some(RejectCode::TurnSealed)) + count(None, "send after ack", Some(RejectCode::TurnSealed))) as i64
                     == 2 * n_roots);
-        // new conversations only through bounded composing opportunities
         let mpw = p.autonomous_turns.maximum_submissions_per_window as i64;
         let per_turn: Vec<(String, i64)> = {
             let mut st = h.conn().prepare(
@@ -1173,7 +1082,6 @@ pub fn loop_ping_pong() -> Scenario {
     })
 }
 
-/// One `Sim-*` chain fixture for (e2).
 fn chain_fixture(
     s: &mut Scenario,
     name: &str,
@@ -1218,7 +1126,6 @@ fn chain_fixture(
     post(s, &h);
 }
 
-/// (e2) The numeric chain limits of charter/policy.yaml (design §2.1 `work`, §2.3).
 pub fn chain_limits() -> Scenario {
     guarded("e2", "Loop guard: the charter's numeric chain limits (depth 4, 6 requests, 3 siblings, 1/2 clarifications)", |s| {
         let w = Policy::test_charter().work;
@@ -1271,11 +1178,6 @@ pub fn chain_limits() -> Scenario {
     })
 }
 
-// ---------------------------------------------------------------------------------------
-// suite
-// ---------------------------------------------------------------------------------------
-
-/// Which scenarios a selector names: `all`, a letter (`a`…`e`), an id (`b2`, `d1`) or a word.
 pub fn selected(sel: &str, id: &str) -> bool {
     let word = match sel {
         "race" => "a",
@@ -1288,7 +1190,6 @@ pub fn selected(sel: &str, id: &str) -> bool {
     sel == "all" || id == word || (word.len() == 1 && id.starts_with(word))
 }
 
-/// Run the selected scenarios. `exe` is the `relay-proto` binary for the multi-process runs.
 pub fn run_suite(sel: &str, exe: &Path, base: &Path) -> Vec<Scenario> {
     let mut out = Vec::new();
     let in_process: [(&str, fn() -> Scenario); 5] =

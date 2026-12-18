@@ -1,7 +1,3 @@
-//! relay-discord: Tally's Discord window process (design §4.1).
-//! Modes:
-//!   mock  --config C --scenario S --out T   rehearsal against the scripted transport
-//!   live  --config C                        the real gateway (bot token from file)
 use relay_discord::{AdapterConfig, DiscordAdapter, DiscordEvent, GatewayTransport, MockTransport};
 use relay_doors::http_room::HttpRoom;
 use serde::Deserialize;

@@ -1,11 +1,3 @@
-//! Multi-process run of the proving exchange:
-//!
-//! * `relay-proto relay` — the dispatcher process: SQLite ledger, room endpoint (file spool),
-//!   dispatcher, deadline scanner, observer projection. It may be killed at any moment.
-//! * `relay-proto doors` — the XDDD-side process: Mailbox-A and Mailbox-B brokers and gates,
-//!   the household-letta test double and the two disposable test residents.
-//! * the orchestrator (this module) — owns the shared controllable test clock, advances it
-//!   only when both processes are quiescent, and kills/restarts the dispatcher on request.
 use crate::{proving_a, proving_report, start_ms, work_mode, ProvingReport, A, B};
 use relay_core::account;
 use relay_core::clock::{Clock, FileClock};
@@ -62,8 +54,6 @@ fn read_status(path: &Path) -> Option<Status> {
     serde_json::from_slice(&std::fs::read(path).ok()?).ok()
 }
 
-/// Create a fresh disposable run directory: ledger, enrolled test identities, door roots
-/// holding their own service credentials, and the shared test clock.
 pub fn init_dir(dir: &Path) -> Result<(), String> {
     if dir.exists() {
         if !dir.join("PROTOTYPE-RUN").exists() && std::fs::read_dir(dir).map(|mut d| d.next().is_some()).unwrap_or(false) {
@@ -86,7 +76,6 @@ pub fn init_dir(dir: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// `relay-proto relay`: the dispatcher process.
 pub fn relay_process(dir: &Path, crash_at: Option<String>) -> Result<(), String> {
     let clock = Arc::new(FileClock::new(dir.join("clock")));
     let faults = crash_at.as_deref().map(|p| Faults::abort(&[p])).unwrap_or_default();
@@ -111,7 +100,6 @@ pub fn relay_process(dir: &Path, crash_at: Option<String>) -> Result<(), String>
     }
 }
 
-/// `relay-proto doors`: the XDDD-side process with both isolated doors.
 pub fn doors_process(dir: &Path, b_mode: &str) -> Result<(), String> {
     let policy = Policy::test_charter();
     let clock: Arc<dyn Clock> = Arc::new(FileClock::new(dir.join("clock")));
@@ -142,9 +130,7 @@ pub struct MpOptions {
     pub dir: PathBuf,
     pub exe: PathBuf,
     pub b_mode: String,
-    /// Crash point for the first dispatcher process (`std::process::abort()` there).
     pub crash_at: Option<String>,
-    /// SIGKILL the dispatcher when the ledger shows this condition (`b-received`, `b-entered`).
     pub kill_when: Option<String>,
     pub timeout: Duration,
 }
@@ -183,7 +169,6 @@ fn kill_condition(dir: &Path, cond: &str) -> bool {
     ledger_count(dir, sql) > 0
 }
 
-/// Run the proving exchange across processes. Returns the evidence and the observer account.
 pub fn run(opts: &MpOptions) -> Result<MpOutcome, String> {
     let dir = opts.dir.clone();
     init_dir(&dir)?;
@@ -204,7 +189,6 @@ pub fn run(opts: &MpOptions) -> Result<MpOutcome, String> {
         if started.elapsed() > opts.timeout {
             break Err(format!("timed out after {:?}", opts.timeout));
         }
-        // dispatcher died?
         if let Ok(Some(st)) = relay.try_wait() {
             interruptions.push(format!("dispatcher process exited ({st}) — {}",
                                        opts.crash_at.as_deref().map(|p| format!("injected abort at crash point {p}")).unwrap_or_default()));
@@ -214,7 +198,6 @@ pub fn run(opts: &MpOptions) -> Result<MpOutcome, String> {
         if let Ok(Some(st)) = doors.try_wait() {
             break Err(format!("doors process exited unexpectedly ({st})"));
         }
-        // external SIGKILL on a ledger condition
         if let Some(cond) = &opts.kill_when {
             if !killed && kill_condition(&dir, cond) {
                 let _ = relay.kill();
@@ -226,13 +209,11 @@ pub fn run(opts: &MpOptions) -> Result<MpOutcome, String> {
                 relay = spawn(&opts.exe, &["relay", "--dir", d.as_str()], dir.join(format!("logs/relay-{relay_starts}.log")))?;
             }
         }
-        // done?
         if ledger_count(&dir, "SELECT count(*) FROM exchanges WHERE display = 'R-0001' AND state = 'CLOSED'") == 1
             && ledger_count(&dir, "SELECT count(*) FROM grants WHERE released_at IS NULL") == 0
         {
             break Ok(());
         }
-        // quiescent? then advance the shared test clock to the next timer
         let now = clock.now_ms();
         let rs = read_status(&dir.join("status/relay.json"));
         let ds = read_status(&dir.join("status/doors.json"));

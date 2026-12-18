@@ -1,6 +1,5 @@
 { config, lib, ... }:
 
-# Out-of-store symlinks in users' homes.
 let
   inherit (lib) mkOption types;
 in

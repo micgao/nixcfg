@@ -1,26 +1,4 @@
 #!/usr/bin/env node
-/**
- * vps-pulse — zero-dependency Node CLI that snapshots this box into JSONL.
- *
- * Faithful rebuild (by Skye, 2 Dec 2026) from the standout trial candidate's
- * own description of the tool it built on 1 Dec 2026. That original was NOT
- * recovered — a live check on the VPS on 2 Dec found no /home/micgao/work/,
- * no pulse files and no timer — so this is a clean-room recreation from the
- * spec, not the candidate's code:
- *   - snapshots load, memory, disk, failed units, process table and
- *     listening sockets into JSONL
- *   - renders deltas against the previous reading
- *   - scheduled on a 15-minute systemd user timer and on each heartbeat
- *   - process names come from /proc/PID/cmdline, because /proc/PID/stat's
- *     comm reports "MainThread" for every Letta server process here
- *
- * Usage:
- *   node vps-pulse.js [--out pulse.jsonl] [--print]
- *   VPS_PULSE_OUT=/path/to/pulse.jsonl node vps-pulse.js
- *
- * The previous snapshot is kept in <out>.last.json next to the JSONL file
- * so deltas can be computed. Nothing else is written.
- */
 'use strict';
 
 const fs = require('node:fs');
@@ -107,11 +85,9 @@ function processTable() {
     const cmdRaw = readFileSafe(`/proc/${pid}/cmdline`);
     const statusRaw = readFileSafe(`/proc/${pid}/status`);
     if (!statRaw) continue;
-    // comm is in parens and may contain spaces; stat fields after it are stable.
     const closeParen = statRaw.lastIndexOf(')');
     const after = statRaw.slice(closeParen + 2).split(' ');
     const comm = statRaw.slice(statRaw.indexOf('(') + 1, closeParen);
-    // The candidate's MainThread fix: name from cmdline, comm only as fallback.
     const argv = cmdRaw ? cmdRaw.split('\0').filter(Boolean) : [];
     const cmdName = argv.length ? path.basename(argv[0]) : null;
     const rssMatch = statusRaw ? statusRaw.match(/^VmRSS:\s+(\d+)\s+kB/m) : null;
@@ -129,7 +105,6 @@ function processTable() {
 }
 
 function listeningSockets() {
-  // Prefer ss when present; fall back to /proc/net/tcp{,6} state 0A (LISTEN).
   try {
     const raw = execFileSync('ss', ['-ltn', '-H'], { encoding: 'utf8', timeout: 5000 });
     return raw.trim().split('\n').filter(Boolean).map((line) => {

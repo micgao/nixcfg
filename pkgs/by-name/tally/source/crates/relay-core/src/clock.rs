@@ -1,4 +1,3 @@
-//! Controllable clocks (design §6.1 item 5). All ledger times are UTC milliseconds.
 use chrono::{TimeZone, Utc};
 use chrono_tz::Tz;
 use std::path::{Path, PathBuf};
@@ -9,7 +8,6 @@ pub trait Clock: Send + Sync {
     fn now_ms(&self) -> i64;
 }
 
-/// In-process test clock. Only the harness moves it.
 #[derive(Debug)]
 pub struct ManualClock(AtomicI64);
 
@@ -31,8 +29,6 @@ impl Clock for ManualClock {
     }
 }
 
-/// A test clock shared between processes through a small file. The multi-process
-/// orchestrator is the only writer; Relay and the door process read it.
 #[derive(Debug, Clone)]
 pub struct FileClock {
     path: PathBuf,
@@ -63,7 +59,6 @@ impl Clock for FileClock {
     }
 }
 
-/// Wall clock (not used by the tests; available for manual experiments).
 pub struct SystemClock;
 impl Clock for SystemClock {
     fn now_ms(&self) -> i64 {
@@ -71,7 +66,6 @@ impl Clock for SystemClock {
     }
 }
 
-/// UTC milliseconds for a civil time in the household time zone.
 pub fn local_ms(tz: Tz, y: i32, mo: u32, d: u32, h: u32, mi: u32, s: u32) -> i64 {
     tz.with_ymd_and_hms(y, mo, d, h, mi, s)
         .earliest()
@@ -79,7 +73,6 @@ pub fn local_ms(tz: Tz, y: i32, mo: u32, d: u32, h: u32, mi: u32, s: u32) -> i64
         .timestamp_millis()
 }
 
-/// Human-readable civil time, e.g. `2026-12-15 09:15:00.000 EST`.
 pub fn fmt_local(ms: i64, tz: Tz) -> String {
     match Utc.timestamp_millis_opt(ms).single() {
         Some(t) => t.with_timezone(&tz).format("%Y-%m-%d %H:%M:%S%.3f %Z").to_string(),
@@ -87,7 +80,6 @@ pub fn fmt_local(ms: i64, tz: Tz) -> String {
     }
 }
 
-/// Compact civil time of day, e.g. `09:15:00.000`.
 pub fn fmt_time(ms: i64, tz: Tz) -> String {
     match Utc.timestamp_millis_opt(ms).single() {
         Some(t) => t.with_timezone(&tz).format("%H:%M:%S%.3f").to_string(),

@@ -1,8 +1,3 @@
-//! The SQLite ledger (design §3.10 records). Single writer; WAL; synchronous=FULL.
-//!
-//! Exclusion is enforced by the database itself, not only by dispatcher logic:
-//! the two partial unique indexes are exactly those of design §3.3.
-
 pub const SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS meta (
   key   TEXT PRIMARY KEY,

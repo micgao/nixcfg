@@ -1,5 +1,3 @@
-# VPS in Beauharnois (OVH), the succession trial's second platform. The
-# trial's candidates are retired; see ./README.md for what is left.
 {
   inputs,
   lib,
@@ -24,15 +22,9 @@
   ];
 
   boot = {
-    # BIOS/legacy boot: /sys/firmware/efi is absent on this box, so
-    # systemd-boot has no door. grub on the GPT BIOS-boot partition.
-    # disko sets grub.devices from the EF02 partition; do not set it again.
     loader.grub.enable = true;
   };
 
-  # Root mount by physical partition path: bios-boot is partition 1, root is
-  # partition 2 (disko partitions in declaration order). The by-label device
-  # hung the first boot forever — physical paths just exist.
   fileSystems."/".device = lib.mkForce "/dev/sda2";
 
   networking = {

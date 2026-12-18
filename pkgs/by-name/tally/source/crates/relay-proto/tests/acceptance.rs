@@ -1,6 +1,3 @@
-//! Acceptance tests of the build brief §5 (design §6.5 core tests), run by `cargo test`.
-//! The scenarios live in `relay_proto::acceptance`; `relay-proto accept` runs the same code.
-//! Run with `-- --nocapture` to see each scenario's evidence and per-check PASS/FAIL report.
 use relay_proto::acceptance::{self as acc, Scenario};
 use std::path::Path;
 
@@ -34,7 +31,6 @@ fn c_duplicate_submission() {
     assert_passed(&acc::duplicate());
 }
 
-/// Real process death: spawns the `relay-proto` binary as dispatcher and doors processes.
 #[test]
 fn d1_crash_restart_multiprocess() {
     let exe = Path::new(env!("CARGO_BIN_EXE_relay-proto"));

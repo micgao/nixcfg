@@ -1,7 +1,3 @@
-//! Claim/grant protocol transitions (design §3.3–§3.9) and charter loop guards (§2.3).
-//!
-//! Every function here runs inside a single-writer `BEGIN IMMEDIATE` transaction opened
-//! by `Relay`; a returned `Err` rolls the whole transition back.
 use crate::clock::fmt_local;
 use crate::ids::{new_id, random_hex, sha256_hex};
 use crate::material::{render, MaterialSpec};
@@ -53,10 +49,6 @@ pub(crate) fn check_body(body: &[u8]) -> R<()> {
 pub(crate) fn valid_thread_id(t: &str) -> bool {
     !t.is_empty() && t.len() <= 64 && t.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
-
-// ---------------------------------------------------------------------------------------
-// creation helpers
-// ---------------------------------------------------------------------------------------
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn queue_turn(
@@ -128,7 +120,6 @@ pub(crate) fn create_exchange(
     Ok(exchange(c, &id)?.expect("just inserted"))
 }
 
-/// Insert one outbox action. The unique action key makes repeated scans idempotent (§3.3).
 pub(crate) fn insert_action(
     c: &Connection,
     ctx: &Ctx,
@@ -168,10 +159,6 @@ pub(crate) fn insert_action(
         ActionKind::Terminate => "TERMINATE",
         ActionKind::Revoke => "REVOKE",
     };
-    // The outbox is routed per resident identity: the door service authenticates as the
-    // resident and pulls only its own actions, even where several residents share one
-    // physical door (production: Puck and Slork both ride the XDDD door). The physical
-    // door binding stays on the grant and the identities record.
     c.execute(
         "INSERT INTO outbox(id, action_key, kind, door, grant_id, payload, state, created_at) \
          VALUES (?1,?2,?3,?4,?5,?6,'PENDING',?7)",
@@ -181,10 +168,6 @@ pub(crate) fn insert_action(
           json!({"action": id, "kind": kind_s, "door": g.door, "grant": g.display, "reason": reason}))?;
     Ok(id)
 }
-
-// ---------------------------------------------------------------------------------------
-// material
-// ---------------------------------------------------------------------------------------
 
 fn h(k: &str, v: impl Into<String>) -> (String, String) {
     (k.to_string(), v.into())
@@ -214,8 +197,6 @@ pub(crate) fn material_for(c: &Connection, ctx: &Ctx, t: &TurnRow, grant_display
         Purpose::Work => {
             let ex = ex.expect("work turn has an exchange");
             let mut hs = base(&ex.display);
-            // A diagnostic child preserves both attributions (§6.3): Relay authored the
-            // fixture text; the probe resident submitted it.
             let parent_is_diagnostic = match &ex.parent_id {
                 Some(p) => exchange(c, p)?.map(|p| p.kind == "DIAGNOSTIC").unwrap_or(false),
                 None => false,
@@ -295,8 +276,6 @@ pub(crate) fn material_for(c: &Connection, ctx: &Ctx, t: &TurnRow, grant_display
             MaterialSpec { file_name, headers: hs, heading: format!("Answer from {}", ex.recipient()), body: ret.body }
         }
         Purpose::Intro => {
-            // The founding introduction (§5.6). Its text is installed with the charter
-            // (meta 'intro_text'); the fallback is the design's text with the working name.
             let text: String = c
                 .query_row("SELECT value FROM meta WHERE key = 'intro_text'", [], |r| r.get(0))
                 .optional()?
@@ -307,8 +286,6 @@ pub(crate) fn material_for(c: &Connection, ctx: &Ctx, t: &TurnRow, grant_display
             MaterialSpec { file_name, headers: hs, heading: "Introduction".into(), body: text.into_bytes() }
         }
         Purpose::Check => {
-            // The deterministic technical challenge (§5.6): the gate returns this exact
-            // digest through its signed echo. No model response is required or used.
             let challenge = format!(
                 "RELAY TECHNICAL CHECK\nresident: {}\nturn: {}\nThis is a service-level verification of the delivery path. \
                  It requires no written reply and carries no household business.",
@@ -331,23 +308,15 @@ pub(crate) fn material_for(c: &Connection, ctx: &Ctx, t: &TurnRow, grant_display
     Ok(render(spec))
 }
 
-// ---------------------------------------------------------------------------------------
-// dispatcher (design §3.3)
-// ---------------------------------------------------------------------------------------
-
-/// Grant the head of one resident's FIFO if every condition holds. Returns the grant display.
 pub(crate) fn dispatch_resident(c: &Connection, ctx: &Ctx, resident: &str) -> R<Option<String>> {
     let p = ctx.policy;
-    // check current writer generation
     let gen: i64 = c.query_row("SELECT generation FROM writer_epoch WHERE id = 1", [], |r| r.get(0))?;
     if gen != ctx.generation {
         return Err(RelayError::Invalid(format!("writer generation {} superseded by {gen}", ctx.generation)));
     }
-    // Michael's door is the human queue (no grants, §4.5) and Relay never grants itself.
     if resident == crate::prod::MICHAEL || resident == RELAY {
         return Ok(None);
     }
-    // check route capability
     let route: Option<(String, i64)> = c
         .query_row("SELECT health, introduced FROM routes WHERE resident = ?1", [resident], |r| Ok((r.get(0)?, r.get(1)?)))
         .optional()?;
@@ -355,13 +324,11 @@ pub(crate) fn dispatch_resident(c: &Connection, ctx: &Ctx, resident: &str) -> R<
         Some((h, intro)) if h == "READY" => intro,
         _ => return Ok(None),
     };
-    // check no live grant for resident
     let live: i64 = c.query_row(
         "SELECT count(*) FROM grants WHERE resident_id = ?1 AND released_at IS NULL", [resident], |r| r.get(0))?;
     if live > 0 {
         return Ok(None);
     }
-    // select earliest eligible ready turn for resident
     let head = {
         let mut st = c.prepare(&format!(
             "SELECT {TURN_COLS} FROM turns WHERE resident = ?1 AND state = 'READY' \
@@ -369,9 +336,6 @@ pub(crate) fn dispatch_resident(c: &Connection, ctx: &Ctx, resident: &str) -> R<
         st.query_row(params![resident, ctx.now], TurnRow::from_row).optional()?
     };
     let Some(t) = head else { return Ok(None) };
-    // introduction evidence (§3.3): business waits until the door's introduction is
-    // recorded — except the INTRO turn itself. A guest's eligibility is its active
-    // invitation to the head turn's thread (§2.4) instead of an introduction.
     if t.purpose != Purpose::Intro {
         if ctx.policy.is_guest(resident) || crate::prod::is_enrolled_guest(c, resident)? {
             let invited = match &t.exchange_id {
@@ -388,7 +352,6 @@ pub(crate) fn dispatch_resident(c: &Connection, ctx: &Ctx, resident: &str) -> R<
             return Ok(None);
         }
     }
-    // check no unresolved execution fence for resident
     let fenced: Option<String> = c
         .query_row("SELECT grant_id FROM execution_fences WHERE resident = ?1", [resident], |r| r.get(0))
         .optional()?;
@@ -401,7 +364,6 @@ pub(crate) fn dispatch_resident(c: &Connection, ctx: &Ctx, resident: &str) -> R<
         }
         return Ok(None);
     }
-    // check no live grant for the exchange
     if let Some(e) = &t.exchange_id {
         let live_ex: i64 = c.query_row(
             "SELECT count(*) FROM grants WHERE exchange_id = ?1 AND released_at IS NULL", [e], |r| r.get(0))?;
@@ -409,7 +371,6 @@ pub(crate) fn dispatch_resident(c: &Connection, ctx: &Ctx, resident: &str) -> R<
             return Ok(None);
         }
     }
-    // check household limits: autonomous start interval and rolling-day allowance
     let last: Option<i64> = c.query_row("SELECT max(at) FROM starts WHERE resident = ?1", [resident], |r| r.get(0))?;
     let (count, oldest): (i64, Option<i64>) = c.query_row(
         "SELECT count(*), min(at) FROM starts WHERE resident = ?1 AND at > ?2",
@@ -437,7 +398,6 @@ pub(crate) fn dispatch_resident(c: &Connection, ctx: &Ctx, resident: &str) -> R<
         }
         return Ok(None);
     }
-    // check thread scope
     if let Some(e) = &t.exchange_id {
         let closed: i64 = c.query_row(
             "SELECT t.closed FROM threads t JOIN exchanges e ON e.thread = t.id WHERE e.id = ?1", [e], |r| r.get(0))?;
@@ -445,7 +405,6 @@ pub(crate) fn dispatch_resident(c: &Connection, ctx: &Ctx, resident: &str) -> R<
             return Ok(None);
         }
     }
-    // assign grant ID, generation and one-use entry nonce; bind to resident, door, turn
     let n = next_counter(c, "grant")?;
     let display = format!("G-{n:04}");
     let gid = new_id("gr");
@@ -469,7 +428,6 @@ pub(crate) fn dispatch_resident(c: &Connection, ctx: &Ctx, resident: &str) -> R<
         }
         Purpose::Compose | Purpose::Intro | Purpose::Check | Purpose::Probe => {}
     }
-    // reserve the relevant wake allowance
     c.execute("INSERT INTO starts(resident, at, grant_id) VALUES (?1,?2,?3)", params![resident, ctx.now, gid])?;
     let g = grant(c, &gid)?.expect("just inserted");
     event(c, ctx.now, "GRANTED", RELAY, t.exchange_id.as_deref(), Some(&t.id), Some(&gid), json!({
@@ -481,14 +439,9 @@ pub(crate) fn dispatch_resident(c: &Connection, ctx: &Ctx, resident: &str) -> R<
         event(c, ctx.now, "RETURN_GRANTED", RELAY, t.exchange_id.as_deref(), Some(&t.id), Some(&gid),
               json!({"grant": display, "destination": resident}))?;
     }
-    // insert one delivery action in the outbox
     insert_action(c, ctx, ActionKind::Deliver, &g, Some(material), None)?;
     Ok(Some(display))
 }
-
-// ---------------------------------------------------------------------------------------
-// room operations
-// ---------------------------------------------------------------------------------------
 
 pub(crate) fn apply(c: &Connection, ctx: &Ctx, actor: &str, op: &RoomOp) -> R<OpResult> {
     match op {
@@ -618,7 +571,6 @@ fn enter(c: &Connection, ctx: &Ctx, actor: &str, grant_id: &str, nonce: &str, ru
     let g = grant_for(c, actor, grant_id)?;
     match g.nonce_state.as_str() {
         "REDEEMED" if g.runtime_id.as_deref() == Some(runtime_id) => {
-            // A repeated admission request from the same runtime recovers its acknowledgement.
             return Ok(admitted(ctx, &g, g.entered_at.unwrap_or(ctx.now)));
         }
         "REDEEMED" => {
@@ -698,7 +650,6 @@ fn receipt(c: &Connection, ctx: &Ctx, actor: &str, grant_id: &str, runtime_id: &
         event(c, ctx.now, "RETURN_RECEIVED", actor, Some(&src.id), Some(&g.turn_id), Some(&g.id), json!({
             "item": src.display, "destination": actor, "body_sha256": ret.body_sha, "via": g.purpose}))?;
         if g.purpose == Purpose::Resume {
-            // Its verified receipt closes the child's return obligation (§3.5).
             c.execute("UPDATE exchanges SET state = 'CLOSED', return_disposition = 'RECEIVED' WHERE id = ?1", [&src.id])?;
             event(c, ctx.now, "CLOSED", RELAY, Some(&src.id), None, None, json!({
                 "item": src.display, "outcome": src.outcome, "return": "RECEIVED"}))?;
@@ -805,7 +756,6 @@ fn tool(c: &Connection, ctx: &Ctx, actor: &str, grant_id: &str, runtime_id: &str
                     return Err(rej(RejectCode::SelfAddress, "a request cannot be addressed to its author"));
                 }
                 if ctx.policy.is_guest(to) || crate::prod::is_enrolled_guest(c, to)? {
-                    // A guest is addressable only inside a thread it is invited to (§2.4).
                     if crate::prod::invitation_active(c, thread, to)?.is_none() {
                         return Err(rej(RejectCode::NotInvited, format!("{to} holds no invitation to thread {thread}")));
                     }
@@ -930,18 +880,15 @@ fn tool(c: &Connection, ctx: &Ctx, actor: &str, grant_id: &str, runtime_id: &str
     }
 }
 
-/// Charter loop guards for `consult` (design §2.1 work limits, §2.3).
 fn check_consult(c: &Connection, ctx: &Ctx, ex: &ExRow, to: &str) -> R<()> {
     let w = &ctx.policy.work;
     if ctx.policy.is_guest(to) || crate::prod::is_enrolled_guest(c, to)? {
-        // A child may be addressed to a guest only inside the thread of its invitation.
         if crate::prod::invitation_active(c, &ex.thread, to)?.is_none() {
             return Err(rej(RejectCode::NotInvited, format!("{to} holds no invitation to thread {}", ex.thread)));
         }
     } else if !ctx.policy.is_resident(to) {
         return Err(rej(RejectCode::UnknownRecipient, format!("{to} is not a household member in this charter")));
     }
-    // A child cannot address anyone already on its active ancestry path, including the root author.
     let mut path: Vec<String> = Vec::new();
     let mut cur = Some(ex.clone());
     while let Some(e) = cur {
@@ -985,10 +932,6 @@ fn check_consult(c: &Connection, ctx: &Ctx, ex: &ExRow, to: &str) -> R<()> {
     Ok(())
 }
 
-// ---------------------------------------------------------------------------------------
-// termination, outcomes and returns
-// ---------------------------------------------------------------------------------------
-
 struct Disp {
     kind: String,
     target: Option<String>,
@@ -1023,7 +966,6 @@ fn terminated(c: &Connection, ctx: &Ctx, actor: &str, grant_id: &str, runtime_id
         "reply": reply.as_ref().map(|r| json!({"kind": r.kind, "sha256": r.sha256, "bytes": r.bytes.len(), "file_ref": r.file_ref})),
     }))?;
     if g.released_at.is_some() {
-        // Late termination evidence for an execution whose authority was already revoked.
         let n = c.execute("DELETE FROM execution_fences WHERE resident = ?1 AND grant_id = ?2", params![g.resident, g.id])?;
         if n > 0 {
             event(c, ctx.now, "FENCE_CLEARED", RELAY, ex, tu, gr, json!({
@@ -1048,7 +990,6 @@ fn terminated(c: &Connection, ctx: &Ctx, actor: &str, grant_id: &str, runtime_id
     event(c, ctx.now, "RELEASED", RELAY, ex, tu, gr, json!({"grant": g.display, "resident": g.resident}))?;
     close_incidents(c, ctx.now, &g.resident, &["STALLED"], &format!("{} drained", g.display))?;
     if g.received_at.is_none() {
-        // Nothing reached the execution context: a failed presentation, never a delivery.
         crate::prod::note_drained(c, ctx, &g)?;
         failed_presentation(c, ctx, &g, "DRAINED_WITHOUT_RECEIPT")?;
         return Ok(OpResult::Drained { grant: g.display, outcome: "NOT_RECEIVED".into() });
@@ -1070,8 +1011,6 @@ fn terminated(c: &Connection, ctx: &Ctx, actor: &str, grant_id: &str, runtime_id
 }
 
 fn apply_turn_end(c: &Connection, ctx: &Ctx, g: &GrantRow, disp: Option<Disp>, reply: &Option<ReplyEvidence>) -> R<String> {
-    // Scope was removed while this execution ran (§3.9): its drain is recorded, but no
-    // outcome is published from a cancelled exchange.
     if let Some(eid) = &g.exchange_id {
         if let Some(ex) = exchange(c, eid)? {
             if ex.state == "CANCELLED" {
@@ -1097,8 +1036,6 @@ fn apply_turn_end(c: &Connection, ctx: &Ctx, g: &GrantRow, disp: Option<Disp>, r
                 Some(d) if d.kind == "PROBE_SEND" => {
                     let fixture = exchange(c, g.exchange_id.as_deref().unwrap_or(""))?.expect("probe fixture");
                     let to = d.target.clone().unwrap_or_default();
-                    // The delivered copy is authored by Relay (text author) and submitted
-                    // by the probe resident; both attributions are preserved (§6.3).
                     let child = create_exchange(c, ctx, xkind::REQUEST, RELAY, Some(&to), &fixture.thread,
                                                 Some(&fixture), &d.body, Some(&g.id))?;
                     queue_turn(c, ctx, Purpose::Work, &to, Some(&child.id), None, ctx.now, None, None)?;
@@ -1192,15 +1129,12 @@ fn apply_turn_end(c: &Connection, ctx: &Ctx, g: &GrantRow, disp: Option<Disp>, r
     }
 }
 
-/// Record a work outcome and start its return journey (design §3.8).
 pub(crate) fn record_outcome(c: &Connection, ctx: &Ctx, ex: &ExRow, oc: &str, body: &[u8], note: Option<&str>) -> R<String> {
     c.execute("UPDATE exchanges SET outcome = ?2, state = 'RETURN_PENDING', condition = NULL WHERE id = ?1",
               params![ex.id, oc])?;
     let sha = sha256_hex(body);
     event(c, ctx.now, "OUTCOME", ex.recipient.as_deref().unwrap_or(RELAY), Some(&ex.id), None, None, json!({
         "item": ex.display, "outcome": oc, "body_sha256": sha, "bytes": body.len(), "relay_note": note}))?;
-    // The return destination is the author — except for a diagnostic child, whose text
-    // author is Relay and whose return belongs to the resident who submitted it (§6.3).
     let dest: String = if ex.author == RELAY {
         let mut d = RELAY.to_string();
         if let Some(p) = &ex.parent_id {
@@ -1226,9 +1160,6 @@ pub(crate) fn record_outcome(c: &Connection, ctx: &Ctx, ex: &ExRow, oc: &str, bo
          VALUES (?1,?2,?3,?4,?5,?6,?7,'RETURN_READY',?8,?9)",
         params![rid, ex.id, dest, oc, body, sha, note, ctx.now + ctx.policy.return_lifetime_ms(), ctx.now],
     )?;
-    // Returns to Michael are completed by his inbox deposit (§3.8), and returns to
-    // Relay itself (diagnostic fixtures) are observed from the record: neither queues
-    // an execution turn.
     if dest == crate::prod::MICHAEL || dest == RELAY {
         event(c, ctx.now, "RETURN_READY", RELAY, Some(&ex.id), None, None, json!({
             "item": ex.display, "destination": dest, "via": "HUMAN_DEPOSIT",
@@ -1251,12 +1182,9 @@ pub(crate) fn record_outcome(c: &Connection, ctx: &Ctx, ex: &ExRow, oc: &str, bo
 }
 
 fn publish_child(c: &Connection, ctx: &Ctx, parent: &ExRow, g: &GrantRow, to: &str, body: &[u8]) -> R<()> {
-    // The child is published only now, after the parent's execution released its slot (§3.5).
     if (ctx.policy.is_guest(to) || crate::prod::is_enrolled_guest(c, to)?)
         && crate::prod::invitation_active(c, &parent.thread, to)?.is_none()
     {
-        // The invitation was revoked between the consult and its publication: the child
-        // is never published; the parent resumes with the factual account (§3.9 step 5).
         event(c, ctx.now, "CHILD_SCOPE_REVOKED", RELAY, Some(&parent.id), Some(&g.turn_id), Some(&g.id),
               json!({"item": parent.display, "to": to,
                      "note": "the guest's invitation was revoked before the child could be published"}))?;
@@ -1282,8 +1210,6 @@ fn publish_clarification(c: &Connection, ctx: &Ctx, parent: &ExRow, g: &GrantRow
     let q = create_exchange(c, ctx, xkind::CLARIFICATION, parent.recipient(), Some(&parent.author), &parent.thread,
                             Some(parent), body, Some(&g.id))?;
     if parent.author == crate::prod::MICHAEL {
-        // A question for Michael is deposited in his inbox (§3.2 WAIT_HUMAN): no agent
-        // turn is granted for it and his slot is never occupied while he considers it.
         c.execute("UPDATE exchanges SET state = 'WAIT_HUMAN' WHERE id = ?1", [&q.id])?;
         c.execute("UPDATE exchanges SET state = 'WAIT_HUMAN', clarifications = clarifications + 1 WHERE id = ?1",
                   [&parent.id])?;
@@ -1299,7 +1225,6 @@ fn publish_clarification(c: &Connection, ctx: &Ctx, parent: &ExRow, g: &GrantRow
     Ok(())
 }
 
-/// A presentation that never reached the execution context (§3.7).
 pub(crate) fn failed_presentation(c: &Connection, ctx: &Ctx, g: &GrantRow, reason: &str) -> R<()> {
     c.execute(
         "UPDATE grants SET nonce_state = CASE WHEN nonce_state = 'UNUSED' THEN 'REVOKED' ELSE nonce_state END, \
@@ -1361,7 +1286,6 @@ pub(crate) fn failed_presentation(c: &Connection, ctx: &Ctx, g: &GrantRow, reaso
     Ok(())
 }
 
-/// Seal further tool access and initiate termination (§3.7).
 fn request_termination(c: &Connection, ctx: &Ctx, g: &GrantRow, reason: &str) -> R<()> {
     c.execute(
         "UPDATE grants SET terminate_requested_at = COALESCE(terminate_requested_at, ?2), \
@@ -1385,7 +1309,6 @@ fn request_termination(c: &Connection, ctx: &Ctx, g: &GrantRow, reason: &str) ->
     Ok(())
 }
 
-/// Termination remains unconfirmed: revoke authority, record the interruption, quarantine the door (§3.7).
 fn quarantine(c: &Connection, ctx: &Ctx, g: &GrantRow) -> R<()> {
     c.execute(
         "UPDATE grants SET authority = 'REVOKED', released_at = ?2, release_reason = 'TERMINATION_UNCONFIRMED' WHERE id = ?1",
@@ -1423,10 +1346,6 @@ fn quarantine(c: &Connection, ctx: &Ctx, g: &GrantRow) -> R<()> {
     Ok(())
 }
 
-// ---------------------------------------------------------------------------------------
-// deadline scanner (design §3.7 table, §2.3 compose windows)
-// ---------------------------------------------------------------------------------------
-
 pub(crate) fn compose_window_bounds(ctx: &Ctx, day_offset: i64) -> Vec<(String, i64, i64)> {
     let local = Utc.timestamp_millis_opt(ctx.now).single().expect("time").with_timezone(&ctx.tz);
     let date = local.date_naive() + Duration::days(day_offset);
@@ -1445,7 +1364,6 @@ pub(crate) fn scan(c: &Connection, ctx: &Ctx) -> R<usize> {
     let now = ctx.now;
     let mut n = 0;
 
-    // Composing opportunities at 09:15 and 17:15; a missed window creates no backlog.
     for day in [-1, 0] {
         for (key, start, end) in compose_window_bounds(ctx, day) {
             if start <= now && now < end {
@@ -1471,7 +1389,6 @@ pub(crate) fn scan(c: &Connection, ctx: &Ctx) -> R<usize> {
         n += 1;
     }
 
-    // Live grants.
     for g in grants_where(c, "released_at IS NULL")? {
         let Some(entered) = g.entered_at else {
             if let Some(pa) = g.presented_at {
@@ -1508,7 +1425,6 @@ pub(crate) fn scan(c: &Connection, ctx: &Ctx) -> R<usize> {
         }
     }
 
-    // Timed yields.
     for ex in exchanges_where(c, &format!("state = 'WAIT_TIMER' AND timer_at <= {now}"))? {
         c.execute("UPDATE exchanges SET state = 'QUEUED', timer_at = NULL WHERE id = ?1", [&ex.id])?;
         event(c, now, "TIMER_ELAPSED", RELAY, Some(&ex.id), None, None, json!({"item": ex.display}))?;
@@ -1516,7 +1432,6 @@ pub(crate) fn scan(c: &Connection, ctx: &Ctx) -> R<usize> {
         n += 1;
     }
 
-    // Ready work has waited: update the door's incident (at most once per notification interval).
     for r in &p.residents {
         let (cnt, oldest): (i64, Option<i64>) = c.query_row(
             "SELECT count(*), min(ready_at) FROM turns WHERE resident = ?1 AND state = 'READY' AND ready_at + ?2 <= ?3",
@@ -1534,7 +1449,6 @@ pub(crate) fn scan(c: &Connection, ctx: &Ctx) -> R<usize> {
         }
     }
 
-    // Final return remains undelivered for 24 hours: RETURN_FAILED, answer preserved.
     let overdue: Vec<ReturnRow> = {
         let mut st = c.prepare(&format!(
             "SELECT {RET_COLS} FROM returns WHERE state IN ('RETURN_READY','RETURN_GRANTED') AND deadline <= ?1 \
@@ -1560,7 +1474,6 @@ pub(crate) fn scan(c: &Connection, ctx: &Ctx) -> R<usize> {
         n += 1;
     }
 
-    // Root lifetime (prototype subset): unaddressed drafts expire; unstarted queued roots get a deadline account.
     for ex in exchanges_where(c, &format!("state = 'NEEDS_ADDRESS' AND root_deadline <= {now}"))? {
         c.execute("UPDATE exchanges SET state = 'EXPIRED' WHERE id = ?1", [&ex.id])?;
         event(c, now, "EXPIRED", RELAY, Some(&ex.id), None, None, json!({"item": ex.display}))?;

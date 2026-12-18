@@ -18,12 +18,10 @@ import pwd
 import os
 import sys
 
-
 def fail(name, lines, code):
     for line in lines:
         print(f"{name}: {line}", file=sys.stderr)
     return code
-
 
 def door(name, script, args):
     if not os.access(script, os.R_OK):
@@ -50,12 +48,7 @@ def door(name, script, args):
     os.execvp(node, [node, script, *args])
     return 1
 
-
 def main():
-    # package.nix bakes the binary's name into SLORK_DOOR_NAME, because
-    # argv[0] under makeWrapper is the hidden .<name>-wrapped
-    # script's path, never the command name.
-    # The argv[0] fallback covers running this file directly.
     name = os.environ.get("SLORK_DOOR_NAME")
     if not name:
         name = os.path.basename(sys.argv[0])
@@ -68,7 +61,6 @@ def main():
         door_dir, "talk.mjs" if name == "slork-door"
         else "slork-talk.mjs")
     return door(name, script, args)
-
 
 if __name__ == "__main__":
     sys.exit(main())

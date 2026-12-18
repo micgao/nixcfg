@@ -1,7 +1,3 @@
-//! relay-tool-serve-once: stdin/stdout forwarder to a bridge/gate tool socket.
-//! Exists so a resident on another host can reach the socket through ssh:
-//!   ssh host relay-tool-serve-once --socket /path/tool.sock   (one JSON line in,
-//!   one JSON line out). It holds no state and no credential.
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 

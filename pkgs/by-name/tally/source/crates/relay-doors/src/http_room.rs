@@ -1,9 +1,3 @@
-//! The room endpoint over authenticated HTTP transport (design §3.3: "An adapter may
-//! retrieve its pending outbox actions over an authenticated outbound connection").
-//!
-//! The wire format mirrors relay-app's room endpoint. A transport failure is
-//! `Unavailable` (the caller retries with the same operation ID; Relay deduplicates).
-//! A procedural refusal is returned as the exact `Rejection` Relay recorded.
 use relay_core::ops::{OpResult, Rejection, RoomError, RoomOp};
 use relay_core::Room;
 use serde::Deserialize;

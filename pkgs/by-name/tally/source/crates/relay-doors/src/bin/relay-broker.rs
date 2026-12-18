@@ -1,6 +1,3 @@
-//! relay-broker: the XDDD mailbox broker service (design §5.2). Owns the mailbox
-//! roots for the Letta-lane residents; gates reach it over its unix socket and can
-//! perform only the fixed mailbox operations, addressed by grant display name.
 use relay_doors::broker::BrokerServer;
 use serde::Deserialize;
 use std::collections::HashMap;

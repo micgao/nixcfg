@@ -1,24 +1,3 @@
-//! Rendering of delivery material (design §4.2 letter format).
-//!
-//! ```text
-//! ---
-//! relay_item: R-0001
-//! grant_display: G-0003
-//! purpose: WORK
-//! from: Mailbox-A
-//! to: Mailbox-B
-//! thread: proving-1
-//! ---
-//!
-//! ## Original correspondence
-//!
-//! <exact body bytes to end of file>
-//! ```
-//!
-//! Header values are Relay-controlled single-line tokens. The quoted body is always the last
-//! section and runs to end of file, so its bytes are carried verbatim with no trailing newline
-//! added. Relay's own statements appear only as `relay_note` header lines, separate from the
-//! resident's quoted words (charter: "I distinguish those words from my own statements").
 use crate::ids::sha256_hex;
 use crate::ops::Material;
 
@@ -52,8 +31,6 @@ pub fn render(spec: MaterialSpec) -> Material {
     }
 }
 
-/// Split a rendered file into (front matter, heading, body) using only the visible format,
-/// as a resident runtime would. Returns `None` if the file is not a Relay letter.
 pub fn split(file: &[u8]) -> Option<(&[u8], &[u8], &[u8])> {
     if !file.starts_with(b"---\n") {
         return None;
@@ -67,7 +44,6 @@ pub fn split(file: &[u8]) -> Option<(&[u8], &[u8], &[u8])> {
     Some((front, heading, body))
 }
 
-/// Value of a front-matter key in a rendered file.
 pub fn header(file: &[u8], key: &str) -> Option<String> {
     let (front, _, _) = split(file)?;
     let text = std::str::from_utf8(front).ok()?;

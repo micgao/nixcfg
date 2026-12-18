@@ -5,13 +5,10 @@
 }:
 
 let
-  # Built from the GitHub tag, not PyPI (freehand-ai lags).
   version = "0.1.5";
   rev = "50ffa8842478ff61982d1b2b543fe8486412566c"; # tag v0.1.5
   hash = "sha256-dmyw5A4gMvWS39Z15o/U+H92z6XePCk11onMnrd+0hg=";
 
-  # Upstream pins anthropic>=1.13,<2 (SDK 2.x breaks x-api-key endpoints);
-  # use that version instead of nixpkgs' 2.x. See docs/README.md#freehand-cli.
   anthropicVersion = "1.13.0";
   anthropicHash = "sha256-slAzRfL6v31R59mCo3ta4Gixws0aIyykE0LJgQ96vws=";
 
@@ -24,7 +21,6 @@ let
       hash = anthropicHash;
     };
 
-    # The upstream pin is exact (hatchling==); nix builds without isolation.
     postPatch = ''
       substituteInPlace pyproject.toml --replace-fail 'hatchling==' 'hatchling>='
     '';

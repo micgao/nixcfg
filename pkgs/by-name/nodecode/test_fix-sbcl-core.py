@@ -21,7 +21,6 @@ TRAILER = struct.Struct("<QQ")
 MAGIC = 0x5342434C  # SBCL's CORE_MAGIC, "LBCS" on disk
 IMAGE = struct.pack("<QQQ", MAGIC, 3, 4)  # 24 bytes, starts with the magic
 
-
 def make_exe(path, runtime=b"runtime", pad=4096, magic=MAGIC):
     """Write a file shaped like an SBCL executable: junk, image, trailer.
 
@@ -35,14 +34,12 @@ def make_exe(path, runtime=b"runtime", pad=4096, magic=MAGIC):
         f.write(TRAILER.pack(image_at, magic))
     return image_at
 
-
 def grow(path, at, size):
     """Insert size zero bytes at offset at, moving everything after it."""
     with open(path, "rb") as f:
         data = f.read()
     with open(path, "wb") as f:
         f.write(data[:at] + b"\0" * size + data[at:])
-
 
 def run_fixer(pristine, patched):
     return subprocess.run(
@@ -52,12 +49,10 @@ def run_fixer(pristine, patched):
         check=False,
     )
 
-
 def trailer_of(path):
     with open(path, "rb") as f:
         f.seek(-TRAILER.size, 2)
         return TRAILER.unpack(f.read(TRAILER.size))
-
 
 class Trailer(unittest.TestCase):
     def setUp(self):
@@ -116,7 +111,6 @@ class Trailer(unittest.TestCase):
         self.assertIn("trailer", result.stderr)
 
     def test_refuses_when_the_image_is_gone(self):
-        # something rewrote the file and dropped the image entirely
         self.grown_copy()
         with open(self.patched, "rb") as f:
             data = f.read()
@@ -126,7 +120,6 @@ class Trailer(unittest.TestCase):
         result = run_fixer(self.pristine, self.patched)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("refusing to guess", result.stderr)
-
 
 if __name__ == "__main__":
     unittest.main()

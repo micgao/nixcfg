@@ -1,5 +1,3 @@
-//! The single-writer Relay (design §3.3 "Relay's dispatcher is the only component that
-//! selects a turn or creates a grant").
 use crate::adapters::{DiscordObserver, IndexEntry};
 use crate::clock::Clock;
 use crate::fault::{FaultMode, Faults};
@@ -21,7 +19,6 @@ use std::time::Duration;
 pub enum RelayError {
     Rejected(Rejection),
     Db(rusqlite::Error),
-    /// An injected crash fired; this instance must be discarded and the ledger reopened.
     Crashed(String),
     Invalid(String),
 }
@@ -60,8 +57,6 @@ fn is_constraint(e: &rusqlite::Error) -> bool {
 }
 
 impl Relay {
-    /// Open (or recover) the ledger. Restart recovery is implicit: every authoritative fact
-    /// is in the committed ledger; unacknowledged outbox actions are simply fetched again.
     pub fn open(path: &Path, policy: Policy, clock: Arc<dyn Clock>, faults: Faults) -> Result<Relay, RelayError> {
         policy.validate().map_err(RelayError::Invalid)?;
         policy.validate_prototype().map_err(RelayError::Invalid)?;
@@ -122,7 +117,6 @@ impl Relay {
     pub fn generation(&self) -> i64 {
         self.generation
     }
-    /// Read access for the observer and for tests. Never used to bypass the protocol.
     pub fn conn(&self) -> &Connection {
         &self.conn
     }
@@ -130,8 +124,6 @@ impl Relay {
         self.crashed
     }
 
-    /// Enrol a disposable test identity with its own door and credential.
-    /// Refuses every production household identity.
     pub fn enroll(&mut self, name: &str) -> Result<String, RelayError> {
         ensure_test_identity(name).map_err(RelayError::Invalid)?;
         if !self.policy.is_resident(name) {
@@ -157,16 +149,6 @@ impl Relay {
         Ok(cred)
     }
 
-    // -----------------------------------------------------------------------------------
-    // Production installation API (design §5.2, §3.11). These entry points are invoked
-    // by the application service only, and in production every one of them is applied
-    // from a committed journal record (see the relay-journal crate): the journal is the
-    // authority, these methods are its deterministic materialisation.
-    // -----------------------------------------------------------------------------------
-
-    /// Open a production ledger. Unlike the prototype constructor this writes nothing:
-    /// no founding meta, no start event. Initialisation is an explicit journaled step
-    /// (`init_production`), and founding (§5.5) is a later, separate act.
     pub fn open_production(path: &Path, policy: Policy, clock: Arc<dyn Clock>) -> Result<Relay, RelayError> {
         policy.validate().map_err(RelayError::Invalid)?;
         let mut conn = Connection::open(path)?;
@@ -185,9 +167,6 @@ impl Relay {
         })
     }
 
-    /// One-time production ledger initialisation (journaled). Idempotent under replay:
-    /// the same policy/charter re-applies cleanly; a different one is refused, exactly
-    /// like the prototype's founding check. This is NOT the founding event (§5.5).
     pub fn init_production(&mut self, policy_yaml: &str, charter_md: &str, intro_text: &str, name: &str) -> Result<(), RelayError> {
         self.check_alive()?;
         let policy_sha = sha256_hex(policy_yaml.as_bytes());
@@ -223,9 +202,6 @@ impl Relay {
         Ok(())
     }
 
-    /// Provision (or rotate) an identity with an explicit kind and door binding.
-    /// Only the credential digest enters the ledger; the secret lives in the door's
-    /// root-only credential file.
     pub fn enroll_identity(
         &mut self, name: &str, kind: &str, door: &str, credential_sha256: &str, introduced: bool,
     ) -> Result<(), RelayError> {
@@ -250,8 +226,6 @@ impl Relay {
         Ok(())
     }
 
-    /// Bind this materialisation to a writer generation established by the journal
-    /// quorum (§3.11 fenced replacement). Journaled; replay reproduces the binding.
     pub fn bind_generation(&mut self, generation: i64, owner: &str) -> Result<(), RelayError> {
         self.check_alive()?;
         let now = self.now();
@@ -268,8 +242,6 @@ impl Relay {
         Ok(())
     }
 
-    /// How far this materialisation has applied the journal (local state only,
-    /// never journaled: it describes this copy, not the account).
     pub fn applied_seq(&self) -> i64 {
         self.conn
             .query_row("SELECT value FROM meta WHERE key = 'journal_applied_seq'", [], |r| r.get::<_, String>(0))
@@ -280,7 +252,6 @@ impl Relay {
             .unwrap_or(0)
     }
 
-    /// Record the local applied position after a journal record has materialised.
     pub fn note_applied(&mut self, seq: u64) {
         let _ = self.conn.execute(
             "INSERT INTO meta(key, value) VALUES ('journal_applied_seq', ?1) \
@@ -289,7 +260,6 @@ impl Relay {
         );
     }
 
-    /// Relay-internal chartered procedures (§5.6): queue an INTRO turn.
     pub fn queue_intro(&mut self, resident: &str) -> Result<String, RelayError> {
         self.check_alive()?;
         let now = self.now();
@@ -300,7 +270,6 @@ impl Relay {
         Ok(d)
     }
 
-    /// Relay-internal chartered procedures (§5.6): queue a CHECK turn (campaign-bounded).
     pub fn queue_check(&mut self, resident: &str) -> Result<String, RelayError> {
         self.check_alive()?;
         let now = self.now();
@@ -311,7 +280,6 @@ impl Relay {
         Ok(d)
     }
 
-    /// Relay-internal chartered procedures (§6.3): queue a PROBE diagnostic turn.
     pub fn queue_probe(&mut self, resident: &str, to: &str, fixture: &[u8]) -> Result<String, RelayError> {
         self.check_alive()?;
         let now = self.now();
@@ -322,7 +290,6 @@ impl Relay {
         Ok(d)
     }
 
-    /// Apply one journaled room call with a deterministic ID seed (§3.11 replay).
     pub fn call_journaled(&mut self, seed: &[u8], credential: &str, op_id: &str, op: RoomOp) -> Result<OpResult, RoomError> {
         crate::ids::seed_ids(seed);
         let r = self.call(credential, op_id, op);
@@ -330,7 +297,6 @@ impl Relay {
         r
     }
 
-    /// Apply one journaled dispatcher pass with a deterministic ID seed.
     pub fn dispatch_journaled(&mut self, seed: &[u8]) -> Result<usize, RelayError> {
         crate::ids::seed_ids(seed);
         let r = self.dispatch();
@@ -338,7 +304,6 @@ impl Relay {
         r
     }
 
-    /// Apply one journaled scanner pass with a deterministic ID seed.
     pub fn scan_journaled(&mut self, seed: &[u8]) -> Result<usize, RelayError> {
         crate::ids::seed_ids(seed);
         let r = self.scan();
@@ -386,7 +351,6 @@ impl Relay {
             RoomOp::Heartbeat { grant_id, runtime_id } => return self.heartbeat(&actor, grant_id, runtime_id),
             RoomOp::Status { exchange } => return self.status(&actor, exchange),
             RoomOp::Ready => {
-                // Capacity is evidence only: it cannot select an item or claim a named letter.
                 let now = self.now();
                 event(&self.conn, now, "READY_ANNOUNCED", &actor, None, None, None,
                       json!({"note": "capacity announcement; selection remains with the dispatcher"}))?;
@@ -409,7 +373,6 @@ impl Relay {
                 .optional()?;
             if let Some((d, res)) = prior {
                 if d == digest {
-                    // Identical repeat: recover the recorded result. Nothing new is committed.
                     return Ok(serde_json::from_str(&res).expect("stored result"));
                 }
                 Err(rej(RejectCode::Conflict, format!(
@@ -448,7 +411,6 @@ impl Relay {
                 self.crash_point(&[format!("op_commit:{kind}"), format!("op_commit:{kind}:{actor}")])?;
             }
             Err(RelayError::Rejected(r)) => {
-                // Rejections change nothing; they are still part of the attributable record.
                 let tx = self.conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
                 let (grant, exch) = op_refs(&tx, &op);
                 event(&tx, now, "REJECTED", &actor, exch.as_deref(), None, grant.as_deref(), json!({
@@ -500,8 +462,6 @@ impl Relay {
         Ok(OpResult::Status { display: ex.display, state: ex.state, outcome: ex.outcome, return_disposition: ex.return_disposition })
     }
 
-    /// One dispatcher pass: grant the eligible head of each resident's FIFO.
-    /// Production also dispatches invited guests (their eligibility is the invitation).
     pub fn dispatch(&mut self) -> Result<usize, RelayError> {
         self.check_alive()?;
         let mut granted = 0;
@@ -521,7 +481,6 @@ impl Relay {
                         tx.commit()?;
                         None
                     }
-                    // A concurrent scan won the race: the partial unique index held. Roll back.
                     Err(RelayError::Db(e)) if is_constraint(&e) => None,
                     Err(e) => return Err(e),
                 }
@@ -540,7 +499,6 @@ impl Relay {
         Ok(granted)
     }
 
-    /// One deadline-scanner pass (design §3.7).
     pub fn scan(&mut self) -> Result<usize, RelayError> {
         self.check_alive()?;
         let now = self.clock.now_ms();
@@ -551,12 +509,10 @@ impl Relay {
         Ok(n)
     }
 
-    /// Earliest future time at which the scanner or dispatcher has something to do.
     pub fn next_timer(&self) -> Result<Option<i64>, RelayError> {
         crate::timers::next_timer(&self.conn, &self.policy, self.clock.now_ms())
     }
 
-    /// Project index entries to the Discord observer adapter (metadata only; custody policy §2.5).
     pub fn project(&mut self, obs: &mut dyn DiscordObserver) -> Result<usize, RelayError> {
         self.check_alive()?;
         let entries: Vec<IndexEntry> = {

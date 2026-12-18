@@ -13,12 +13,10 @@ import unittest
 
 BIN = os.environ.get("SLORK_DOOR_BIN", "slork-door-bin")
 
-
 def fake_exe(path, body):
     with open(path, "w") as f:
         f.write("#!/usr/bin/env python3\n" + body)
     os.chmod(path, 0o755)
-
 
 ECHO_ENV = (
     "import os, sys\n"
@@ -26,7 +24,6 @@ ECHO_ENV = (
     "    print(k + '=' + os.environ.get(k, ''))\n"
     "print('ARGS=' + ' '.join(sys.argv[1:]))\n"
 )
-
 
 class Door(unittest.TestCase):
     def setUp(self):
@@ -37,8 +34,6 @@ class Door(unittest.TestCase):
         fake_exe(os.path.join(self.door_dir, "slork-talk.mjs"), "")
         bin_dir = os.path.join(tmp, "bin")
         os.makedirs(bin_dir)
-        # The fake node runs under this test's own interpreter: a
-        # /usr/bin/env python3 shebang is not on PATH in the test env.
         node = os.path.join(bin_dir, "node")
         fake_exe(node, ECHO_ENV)
         with open(node) as f:
@@ -89,7 +84,6 @@ class Door(unittest.TestCase):
         env = {**self.env, "SLORK_DOOR_TOKEN_FILE": "/nonexistent/tok"}
         r = self.call("slork-talk", env=env)
         self.assertEqual(r.returncode, 77)
-
 
 if __name__ == "__main__":
     unittest.main()

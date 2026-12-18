@@ -1,21 +1,3 @@
-//! relay-app — the production Relay application service (design §1.3, §3.11, §5.1).
-//!
-//! One binary, three roles decided from the journal at runtime:
-//!   * writer   — the bound application writer: serves the room endpoint, journals
-//!                every mutation before materialising it, dispatches and scans.
-//!   * follower — materialises the committed journal into a local SQLite copy and
-//!                serves nothing.
-//!   * spare    — a follower that is designated to take over: after two minutes
-//!                without a writer health record it asks the quorum for the next
-//!                generation, and only the committed generation change gives it
-//!                authority (§3.11). A writer fenced in this process never takes
-//!                over in the same process; hostd restarts it as a follower.
-//!
-//! Subcommands:
-//!   serve       — run the service (role from config + journal state)
-//!   provision   — one-shot installation: bootstrap the binding, journal the
-//!                 ledger initialisation and the identity enrolments, materialise
-//!   call        — operator/test client for the room endpoint (no resident use)
 use relay_core::clock::{Clock, ManualClock, SystemClock};
 use relay_core::ops::{OpResult, RoomError, RoomOp};
 use relay_core::policy::Policy;
@@ -30,9 +12,7 @@ use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, Deserialize)]
 struct Config {
-    /// This installation's name in the writer binding (e.g. "bogg-vm", "xddd-spare").
     owner: String,
-    /// Designated spare: may request takeover when the writer's health goes stale.
     spare: bool,
     ledger: String,
     policy_file: String,
@@ -40,13 +20,7 @@ struct Config {
     room_bind: String,
     viewer_bind: Option<String>,
     viewer_token_file: Option<String>,
-    /// Michael's room credential (his door). Used only by the viewer, which is his
-    /// authenticated window; the Discord adapter on this host uses the same file.
     viewer_credential_file: Option<String>,
-    /// Host-local commissioning socket (unix, owner-only): the local operator
-    /// interface for system calls (queue_intro / queue_check / queue_probe). It is
-    /// not a network surface and not a founder control — it belongs to the same
-    /// trust domain as the service account itself, like `provision`.
     operator_socket: Option<String>,
 }
 
@@ -63,19 +37,11 @@ fn sha256_hex(bytes: &[u8]) -> String {
     relay_core::ids::sha256_hex(bytes)
 }
 
-// ---------------------------------------------------------------------------------------
-// journal record application
-// ---------------------------------------------------------------------------------------
-
 struct Applier {
     relay: Relay,
     clock: Arc<ManualClock>,
 }
 
-/// How one journal record's materialisation ended. A rejection is a normal,
-/// recorded outcome; a failure means the materialisation cannot proceed and the
-/// service must stop rather than diverge (§3.11: a conflicting history stops
-/// publication).
 enum ApplyErr {
     Rejected(relay_core::Rejection),
     Failed(String),
@@ -95,8 +61,6 @@ impl Applier {
         Applier { relay, clock }
     }
 
-    /// Materialise one committed record. Deterministic: the record carries its own
-    /// timestamp and ID seed, so any materialisation of the same prefix is identical.
     fn apply(&mut self, rec: &Record) -> Result<Option<OpResult>, ApplyErr> {
         self.clock.set(rec.now);
         let seed = rec.seed();
@@ -179,9 +143,6 @@ impl Applier {
             }
             other => Err(f(format!("unknown record kind {other}"))),
         };
-        // A rejected operation still materialised (its REJECTED event is part of the
-        // record), so the applied position advances for rejections too. Only a hard
-        // failure leaves the position frozen — and stops the service.
         match &out {
             Ok(_) | Err(ApplyErr::Rejected(_)) => self.relay.note_applied(rec.seq),
             Err(ApplyErr::Failed(_)) => {}
@@ -189,10 +150,6 @@ impl Applier {
         out
     }
 }
-
-// ---------------------------------------------------------------------------------------
-// room HTTP endpoint
-// ---------------------------------------------------------------------------------------
 
 #[derive(Debug, Deserialize)]
 struct RoomRequest {
@@ -209,7 +166,6 @@ struct RoomResponse {
     error: Option<String>,
 }
 
-/// The outcome of one submitted op, delivered back to its HTTP waiter.
 #[derive(Debug)]
 struct PendingOutcome {
     result: Option<OpResult>,
@@ -304,10 +260,6 @@ fn spawn_room_server(bind: &str, submit: Submit, shared: Arc<Shared>) {
     });
 }
 
-// ---------------------------------------------------------------------------------------
-// viewer (Michael's authenticated read-only window, §2.5)
-// ---------------------------------------------------------------------------------------
-
 fn spawn_viewer(cfg: &Config, submit: Submit) {
     let (Some(bind), Some(token_file), Some(cred_file)) =
         (&cfg.viewer_bind, &cfg.viewer_token_file, &cfg.viewer_credential_file)
@@ -320,9 +272,6 @@ fn spawn_viewer(cfg: &Config, submit: Submit) {
     std::thread::spawn(move || {
         for req in server.incoming_requests() {
             let url = req.url().to_string();
-            // Michael's window: bearer header, or his personal link token as a query
-            // parameter (the form his Discord index links take — the token is a
-            // read-only viewer credential for his own account, nothing else).
             let authed = req
                 .headers()
                 .iter()
@@ -409,10 +358,6 @@ fn html_escape(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
-// ---------------------------------------------------------------------------------------
-// serve
-// ---------------------------------------------------------------------------------------
-
 fn serve(cfg: Config) {
     let journal = Journal::new(cfg.journal_endpoints.clone());
     let mut applier = Applier::open(&cfg);
@@ -431,7 +376,6 @@ fn serve(cfg: Config) {
     let mut last_dispatch = Instant::now();
     let mut last_scan = Instant::now();
 
-    // Determine the current binding; a fresh journal has none (provision first).
     let mut writer: Option<WriterBinding> = journal.writer().ok().flatten();
     let mut head: Head = journal.head().ok().flatten().unwrap_or(Head { seq: 0, digest: String::new() });
     let mut i_am_writer = writer.as_ref().map(|w| w.owner == cfg.owner).unwrap_or(false);
@@ -445,7 +389,6 @@ fn serve(cfg: Config) {
             eprintln!("relay-app: fatal materialisation error; stopping (hostd will restart; the journal is intact)");
             std::process::exit(70);
         }
-        // 1. accept locally submitted ops (writer only): journal first, apply second.
         while let Ok((rec, reply)) = submit_rx.try_recv() {
             if !i_am_writer {
                 let _ = reply.send(PendingOutcome::error("UNAVAILABLE: not the writer"));
@@ -477,7 +420,6 @@ fn serve(cfg: Config) {
                 }
             }
         }
-        // 2. materialise everything committed that we have not applied.
         let applied = applier.relay.applied_seq() as u64;
         match journal.read_after(applied, 200) {
             Ok(records) => {
@@ -517,7 +459,6 @@ fn serve(cfg: Config) {
                 eprintln!("relay-app: journal read failed: {e}");
             }
         }
-        // 3. writer duties: health, dispatch, scan.
         if i_am_writer {
             if !servers_started {
                 spawn_room_server(&cfg.room_bind, submit_tx.clone(), shared.clone());
@@ -578,7 +519,6 @@ fn serve(cfg: Config) {
                 }
             }
         } else if cfg.spare && !fenced_once {
-            // 4. spare duty: watch for a stale writer and ask the quorum for authority.
             if let (Ok(Some(w)), Ok(Some(h))) = (journal.writer(), journal.health()) {
                 writer = Some(w.clone());
                 if h.generation == w.generation && now_ms() - h.ts > 120_000 {
@@ -589,8 +529,6 @@ fn serve(cfg: Config) {
                     };
                     match journal.takeover(&w, &h, &new_binding) {
                         Ok(true) => {
-                            // Authority comes from the committed generation change; the
-                            // bind record makes it part of the materialised account.
                             let rec = Record {
                                 seq: 0, gen: 0, kind: "bind".into(), actor: None, op_id: None,
                                 op: None,
@@ -623,10 +561,6 @@ fn serve(cfg: Config) {
         std::thread::sleep(Duration::from_millis(100));
     }
 }
-
-// ---------------------------------------------------------------------------------------
-// operator socket (host-local commissioning plane: system calls)
-// ---------------------------------------------------------------------------------------
 
 fn spawn_operator_server(cfg: &Config, submit: Submit) {
     let Some(path) = cfg.operator_socket.clone() else { return };
@@ -706,10 +640,6 @@ fn syscall(socket: &str, call_name: &str, resident: &str, to: Option<String>, fi
     println!("{line}");
 }
 
-// ---------------------------------------------------------------------------------------
-// provision (one-shot installation)
-// ---------------------------------------------------------------------------------------
-
 #[derive(Debug, Deserialize)]
 struct ProvisionFile {
     name: String,
@@ -732,7 +662,6 @@ fn provision(cfg: &Config, file: &str) {
     let text = std::fs::read_to_string(file).unwrap_or_else(|e| panic!("provision {file}: {e}"));
     let prov: ProvisionFile = serde_json::from_str(&text).unwrap_or_else(|e| panic!("provision {file}: {e}"));
     let journal = Journal::new(cfg.journal_endpoints.clone());
-    // Bootstrap the writer binding if the journal is fresh.
     let binding = match journal.writer() {
         Ok(Some(w)) => w,
         Ok(None) => {
@@ -786,7 +715,6 @@ fn provision(cfg: &Config, file: &str) {
             .unwrap_or_else(|e| panic!("write credential {}: {e}", id.credential_file));
         println!("enrolled {} ({}, door {}) → credential at {}", id.name, id.kind, id.door, id.credential_file);
     }
-    // Materialise locally so the ledger on this host is current before serve starts.
     let mut applier = Applier::open(cfg);
     let applied = applier.relay.applied_seq() as u64;
     if let Ok(records) = journal.read_after(applied, 10_000) {
@@ -804,10 +732,6 @@ fn provision(cfg: &Config, file: &str) {
     }
     println!("provision complete; head seq {}", head.seq);
 }
-
-// ---------------------------------------------------------------------------------------
-// call (operator / rehearsal client)
-// ---------------------------------------------------------------------------------------
 
 fn call(url: &str, credential_file: &str, op_id: &str, op_json: &str) {
     let credential = std::fs::read_to_string(credential_file)

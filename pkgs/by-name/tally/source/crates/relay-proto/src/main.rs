@@ -1,16 +1,3 @@
-//! `relay-proto` — the disposable Relay prototype.
-//!
-//! ```text
-//! relay-proto prove   [--dir DIR] [--b-mode reply-file|finish-tool|slow] [--crash-at POINT] [--kill-when b-received]
-//!                     multi-process §6.2 proving exchange; prints the observer account and digest trail
-//! relay-proto prove-inproc [--b-mode MODE]      the same exchange in one process with a manual clock
-//! relay-proto account --dir DIR                 terminal observer: the account of an existing run
-//! relay-proto body    --dir DIR ITEM [--answer] exact original bytes of a letter (or its answer) on stdout
-//! relay-proto accept  [all|race|stall|dup|crash|loop|a|b1..b3|c|d1|d2|e1|e2] [--dir DIR]
-//!                     acceptance tests (brief §5); PASS/FAIL per check; exit 1 on any failure
-//! relay-proto relay   --dir DIR [--crash-at P]  (internal) the dispatcher process
-//! relay-proto doors   --dir DIR [--b-mode M]    (internal) the XDDD-side doors process
-//! ```
 use relay_core::account::{self, Which};
 use relay_core::policy::Policy;
 use relay_proto::acceptance;

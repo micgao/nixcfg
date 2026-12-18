@@ -1,4 +1,3 @@
-//! Typed row access and small ledger helpers shared by the protocol code.
 #![allow(dead_code)] // complete ledger records; not every field is read by the prototype
 use crate::ids::new_id;
 use crate::model::Purpose;
@@ -276,7 +275,6 @@ pub fn return_for_exchange(c: &Connection, ex_id: &str) -> R<Option<ReturnRow>> 
     .optional()?)
 }
 
-/// Append an immutable event. Returns its room sequence.
 #[allow(clippy::too_many_arguments)]
 pub fn event(
     c: &Connection,
@@ -304,8 +302,6 @@ pub fn next_counter(c: &Connection, name: &str) -> R<i64> {
     )?)
 }
 
-/// Open an incident for a door, or update the open one of the same kind
-/// ("One obstruction creates one incident for the affected door. Later queue delays update that incident.").
 pub fn incident(c: &Connection, now: i64, door: &str, kind: &str, note: &str) -> R<String> {
     let open: Option<(String, String)> = c
         .query_row(

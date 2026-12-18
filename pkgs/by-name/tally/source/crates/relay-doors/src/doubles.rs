@@ -1,11 +1,3 @@
-//! Test doubles for the adapter boundaries. **None of these contacts anything real.**
-//!
-//! * `FakeHouseholdLetta` stands in for the household-letta direct wake. It refuses any
-//!   subject that is not a disposable test identity, so a misconfiguration cannot wake
-//!   Puck, Slork, Nova, Skye or anyone else.
-//! * `RecordingDiscordObserver` stands in for Michael's private Discord index.
-//! * `InertDiscordIntake` stands in for Discord command intake; the prototype has no
-//!   human door, so it never yields a command.
 use relay_core::adapters::*;
 use relay_core::policy::ensure_test_identity;
 use serde::{Deserialize, Serialize};
@@ -16,12 +8,9 @@ use std::sync::Mutex;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum WakeMode {
-    /// The invocation starts a runtime.
     #[default]
     Normal,
-    /// The service accepts the wake but the invocation is held back (lost or delayed).
     Swallow,
-    /// The service refuses the wake.
     Fail,
 }
 
@@ -60,7 +49,6 @@ impl FakeHouseholdLetta {
     pub fn set_mode(&self, subject: &str, mode: WakeMode) {
         self.inner.lock().unwrap().modes.insert(subject.to_string(), mode);
     }
-    /// Deliver held-back invocations now (a delayed invocation arriving late).
     pub fn release_held(&self, subject: &str) -> usize {
         let mut g = self.inner.lock().unwrap();
         let held = g.held.remove(subject).unwrap_or_default();
@@ -68,7 +56,6 @@ impl FakeHouseholdLetta {
         g.pending.entry(subject.to_string()).or_default().extend(held);
         n
     }
-    /// Start an extra runtime for an opaque reference (a second candidate runtime).
     pub fn inject_runtime(&self, subject: &str, opaque_ref: &str) -> String {
         let mut g = self.inner.lock().unwrap();
         g.counter += 1;
@@ -92,7 +79,6 @@ impl FakeHouseholdLetta {
 
 impl HouseholdLetta for FakeHouseholdLetta {
     fn wake(&self, subject: &str, msg: &WakeMessage) -> Result<String, String> {
-        // HARD LIMIT: the prototype may only ever wake disposable test subjects.
         ensure_test_identity(subject)?;
         let mut g = self.inner.lock().unwrap();
         g.counter += 1;
@@ -127,7 +113,6 @@ impl HouseholdLetta for FakeHouseholdLetta {
     }
 }
 
-/// Records index entries in memory (and optionally a JSON-lines file). Never touches Discord.
 #[derive(Default)]
 pub struct RecordingDiscordObserver {
     pub entries: Vec<IndexEntry>,
@@ -142,7 +127,6 @@ impl RecordingDiscordObserver {
     pub fn with_file(path: PathBuf) -> Self {
         RecordingDiscordObserver { entries: vec![], outage: false, file: Some(path) }
     }
-    /// Latest published version of each item.
     pub fn latest(&self) -> HashMap<String, IndexEntry> {
         let mut m = HashMap::new();
         for e in &self.entries {
@@ -167,7 +151,6 @@ impl DiscordObserver for RecordingDiscordObserver {
     }
 }
 
-/// The prototype has no human door; this intake never yields a command.
 #[derive(Default)]
 pub struct InertDiscordIntake;
 

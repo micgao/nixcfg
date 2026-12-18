@@ -1,21 +1,3 @@
-# libSwell with native Wayland support, built from Cockos' WDL.
-#
-# REAPER draws its own widgets through SWELL rather than GTK/Qt, and on Linux it
-# loads libSwell.so from its own install directory. This package builds that
-# library from WDL's Wayland work so REAPER can run natively on Wayland while
-# still hosting X11 plugin windows through its Xwayland bridge.
-#
-# Source: justinfrankel/WDL PR #40, "Wayland support and Linux fixes"
-#   https://github.com/justinfrankel/WDL/pull/40
-# Pinned by merge commit, NOT the moving `pull/40/merge` ref, so builds are
-# reproducible and updating is deliberate:
-#   rev  8c42008 — PR #40 merged onto WDL master 6a67ec5, taken 2026-11-19
-# The PR was still OPEN at that date; re-read it before bumping.
-#
-# Refresh procedure: read the PR's current merge SHA, bump `rev` and the hash
-# (`nix-prefetch-url --unpack https://github.com/justinfrankel/WDL/archive/<rev>.tar.gz`),
-# then build and check `objdump -p .../libSwell.so | grep NEEDED` still lists
-# libwayland-client and libdecor.
 {
   lib,
   stdenv,
@@ -56,8 +38,6 @@ stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-ey5U6GlUsxrWAVv8dbLYrDxmG5gt3/ZS/AH1ni/3avs=";
   };
 
-  # The bridge launches Xwayland itself; point it at the store copy rather than
-  # whatever happens to be on PATH at runtime.
   postPatch = ''
     substituteInPlace WDL/swell/swell-xwayland-bridge.cpp \
       --replace-fail '"Xwayland", server_name' '"${xwayland}/bin/Xwayland", server_name'

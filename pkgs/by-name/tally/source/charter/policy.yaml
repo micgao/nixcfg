@@ -1,7 +1,3 @@
-# TEST CHARTER POLICY — Relay minimal prototype (design §6.1 item 1).
-# Every numeric limit is copied verbatim from design.md §2.1 (policy_version 3).
-# Only the roster differs: the prototype uses disposable test identities and no
-# production resident, guest or human identity (design §6.1, §6.8 test 36).
 policy_version: 3
 
 residents: [Mailbox-A, Mailbox-B]

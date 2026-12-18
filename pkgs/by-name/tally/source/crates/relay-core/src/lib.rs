@@ -1,13 +1,3 @@
-//! Relay prototype core (design.md §2, §3, §6.1 item 1).
-//!
-//! * `relay`     — the single-writer Relay: room endpoint, dispatcher, outbox, deadline scanner.
-//! * `proto`     — the claim/grant protocol state transitions and charter loop guards.
-//! * `schema`    — the SQLite ledger (with the two partial unique exclusion indexes of §3.3).
-//! * `adapters`  — trait boundaries for household-letta wake, Discord observer/intake and
-//!                 resident mailboxes. The prototype ships test doubles only (crate `relay-doors`).
-//! * `transport` — a file-spool room transport so doors can run in a separate OS process.
-//! * `account`   — the terminal observer (Michael's read-only account, prototype form).
-
 pub mod account;
 pub mod adapters;
 pub mod clock;

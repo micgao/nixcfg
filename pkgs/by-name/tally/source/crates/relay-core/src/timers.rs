@@ -1,5 +1,3 @@
-//! Earliest pending timer in the ledger, so a controllable test clock can jump straight to
-//! the next moment at which Relay has something to do (design §6.1 item 5).
 use crate::clock::HOUR;
 use crate::policy::Policy;
 use crate::proto::{compose_window_bounds, Ctx};
@@ -28,7 +26,6 @@ pub fn next_timer(c: &Connection, p: &Policy, now: i64) -> Result<Option<i64>, R
         "SELECT min(ready_at) + ?2 FROM turns WHERE state = 'READY' AND ready_at + ?2 > ?1", params![now, qd], |r| r.get(0))?;
     t.extend(v);
 
-    // Rate waits for residents whose head is otherwise eligible.
     for r in &p.residents {
         let ready: i64 = c.query_row(
             "SELECT count(*) FROM turns WHERE resident = ?1 AND state = 'READY' AND next_eligible_at <= ?2",
@@ -50,7 +47,6 @@ pub fn next_timer(c: &Connection, p: &Policy, now: i64) -> Result<Option<i64>, R
         }
     }
 
-    // Live grant deadlines (§3.7).
     for g in grants_where(c, "released_at IS NULL")? {
         match g.entered_at {
             None => {
@@ -72,7 +68,6 @@ pub fn next_timer(c: &Connection, p: &Policy, now: i64) -> Result<Option<i64>, R
         }
     }
 
-    // Next composing window.
     let ctx = Ctx { policy: p, now, generation: 0, tz: p.tz() };
     for day in [0, 1] {
         for (_, start, _) in compose_window_bounds(&ctx, day) {

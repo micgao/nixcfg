@@ -1,5 +1,3 @@
-//! Scripted residents for protocol fixtures (environment F). Each resident pops one act per
-//! WORK / RESUME / CLARIFICATION turn, in the deterministic order the dispatcher serves them.
 use relay_core::ops::{FinishOutcome, OpResult, RejectCode, RoomError};
 use relay_core::model::Purpose;
 use relay_doors::{ComposeStep, Resident, RunState, TurnCtx};
@@ -32,7 +30,6 @@ pub struct ScriptResident {
     acts: VecDeque<Act>,
     compose: Option<Vec<ComposeStep>>,
     pub rejections: Rejections,
-    /// In RESULT turns, first try to `send` (a forbidden reply loop) before acknowledging.
     pub try_send_from_result: bool,
 }
 
@@ -125,7 +122,6 @@ impl Resident for ScriptResident {
     }
 }
 
-/// Count rejections by code.
 pub fn codes(r: &Rejections) -> HashMap<RejectCode, usize> {
     let mut m = HashMap::new();
     for x in r.lock().unwrap().iter() {

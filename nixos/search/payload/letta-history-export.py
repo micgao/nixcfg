@@ -39,10 +39,8 @@ SCHEDULED_RE = re.compile(r'Scheduled task "([^"]+)" is firing')
 PAGE_SIZE = 500
 MAX_TOOL_LINE = 240
 
-
 def expand(path: str) -> Path:
     return Path(os.path.expanduser(os.path.expandvars(path)))
-
 
 def parse_date(value: str | None) -> datetime | None:
     if not value:
@@ -51,7 +49,6 @@ def parse_date(value: str | None) -> datetime | None:
         return datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
         return None
-
 
 def content_text(content) -> str:
     """Letta content is either a string or a list of {type, text} parts."""
@@ -72,11 +69,9 @@ def content_text(content) -> str:
         return "\n\n".join(parts)
     return str(content)
 
-
 def _tag_value(text: str, tag: str) -> str:
     match = re.search(rf"<{tag}>(.*?)</{tag}>", text, re.S)
     return " ".join(match.group(1).split()) if match else ""
-
 
 def clean_user_text(text: str) -> tuple[str, str | None]:
     """Strip harness reminders and collapse harness-injected "user" turns.
@@ -106,12 +101,10 @@ def clean_user_text(text: str) -> tuple[str, str | None]:
         return f"Background task {status or 'update'}: {summary[:200]}", "task"
     if text.startswith("<system-alert>"):
         return f"System alert: {_tag_value(text, 'system-alert')[:200]}", "alert"
-    # Any other message that is a single harness XML envelope.
     envelope = re.fullmatch(r"<([a-z][a-z0-9_-]*)\b[^>]*>.*</\1>", text, re.S)
     if envelope:
         return f"Harness message ({envelope.group(1)}).", "harness"
     return text, None
-
 
 def tool_calls_of(msg: dict) -> list[dict]:
     calls = msg.get("tool_calls")
@@ -119,7 +112,6 @@ def tool_calls_of(msg: dict) -> list[dict]:
         return [c for c in calls if isinstance(c, dict)]
     call = msg.get("tool_call")
     return [call] if isinstance(call, dict) else []
-
 
 def describe_tool_call(call: dict) -> str:
     name = call.get("name") or "tool"
@@ -140,7 +132,6 @@ def describe_tool_call(call: dict) -> str:
     if len(detail) > MAX_TOOL_LINE:
         detail = detail[: MAX_TOOL_LINE - 1] + "…"
     return f"`{name}`" + (f" — {detail}" if detail else "")
-
 
 class Renderer:
     def __init__(self, agent_name: str, user_name: str, tz, include_reasoning: bool):
@@ -191,9 +182,7 @@ class Renderer:
             if not text:
                 return None
             return "summary", f"#### {stamp} · Context compaction summary\n\n{text}"
-        # system_message, tool returns, approval responses: not useful for recall.
         return None
-
 
 def run_letta(letta_bin: str, backend: str | None, args: list[str],
               home: Path | None = None) -> list:
@@ -203,9 +192,6 @@ def run_letta(letta_bin: str, backend: str | None, args: list[str],
     cmd += args
     env = dict(os.environ, DISABLE_AUTOUPDATER="1")
     if home:
-        # The CLI finds its local-backend state under $HOME/.letta; the
-        # household state lives at /persist/letta-household, which is not
-        # the service user's home.
         env["HOME"] = str(home)
     proc = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=600)
     if proc.returncode != 0:
@@ -215,7 +201,6 @@ def run_letta(letta_bin: str, backend: str | None, args: list[str],
     if start == -1:
         raise RuntimeError(f"unexpected output from {' '.join(cmd)}: {out[:300]}")
     return json.loads(out[start:])
-
 
 def fetch_conversation(letta_bin, backend, agent_id, conversation_id,
                        home: Path | None = None) -> list:
@@ -236,7 +221,6 @@ def fetch_conversation(letta_bin, backend, agent_id, conversation_id,
             return messages
         after = fresh[-1].get("id")
 
-
 def local_conversations(storage_dir: Path, agent_id: str) -> list[str]:
     """Conversation ids for a local-backend agent, from conversation.json files."""
     root = storage_dir / "conversations"
@@ -251,19 +235,12 @@ def local_conversations(storage_dir: Path, agent_id: str) -> list[str]:
             data = json.loads(record.read_text())
         except (OSError, ValueError):
             continue
-        # A conversation directory with conversation.json but no messages.jsonl is a
-        # stub (created by a spawn that never spoke). Walking it costs a full 600 s
-        # CLI timeout and, once one stub is in the list, the whole source raises and
-        # nothing after it is exported — so the index silently stops growing.
         if data.get("agent_id") == agent_id and data.get("id") and (entry / "messages.jsonl").is_file():
             found.append(data["id"])
-    # The default conversation's key is "default:<agent>", id "default".
     return found
-
 
 def slug(value: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "-", value).strip("-")[:80] or "conversation"
-
 
 def write_if_changed(path: Path, text: str) -> bool:
     if path.exists() and path.read_text(encoding="utf-8") == text:
@@ -273,7 +250,6 @@ def write_if_changed(path: Path, text: str) -> bool:
     tmp.write_text(text, encoding="utf-8")
     tmp.replace(path)
     return True
-
 
 def export_messages(messages, *, source_cfg, renderer, out_dir: Path, conversation: str, source: str):
     days: "OrderedDict[str, list]" = OrderedDict()
@@ -318,7 +294,6 @@ def export_messages(messages, *, source_cfg, renderer, out_dir: Path, conversati
         if write_if_changed(path, text):
             written += 1
     return written, paths
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -380,7 +355,6 @@ def main() -> int:
     print(json.dumps({"out_dir": str(out_dir), "files": len(all_paths),
                       "changed": total_written, "failed_sources": failures}))
     return 1 if failures else 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

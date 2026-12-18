@@ -1,9 +1,3 @@
-//! The runtime-side tool protocol (design §3.2/§4.2): a gate serves a unix socket;
-//! an admitted runtime's `relay-tool` CLI speaks newline-delimited JSON to it. The
-//! runtime presents only its runtime ID and the wake's opaque action reference — the
-//! gate resolves the grant from its own journal, so the runtime never holds a door
-//! credential, a grant UUID, or a filesystem path. The same protocol shape is served
-//! by the gadget bridges (relay-bridge) for Skye and Nova.
 use crate::broker::BrokerMailbox;
 use crate::gate::GateJournal;
 use base64::Engine as _;
@@ -72,7 +66,6 @@ fn ok() -> ToolResponse {
     }
 }
 
-/// Server side: validate the runtime binding against the gate journal, then serve.
 pub fn handle_tool_request(
     req: &ToolRequest,
     journal: &GateJournal,
@@ -166,10 +159,6 @@ pub fn handle_tool_request(
         other => err(format!("unknown tool request kind {other}")),
     }
 }
-
-// ---------------------------------------------------------------------------------------
-// client side (used by the relay-tool binary)
-// ---------------------------------------------------------------------------------------
 
 pub fn tool_call_unix(socket: &std::path::Path, req: &ToolRequest) -> Result<ToolResponse, String> {
     use std::io::{BufRead, BufReader, Write};

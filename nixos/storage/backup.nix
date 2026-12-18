@@ -1,4 +1,3 @@
-# See docs/backups.md
 {
   config,
   lib,
@@ -7,8 +6,6 @@
 }:
 
 let
-  # Needs the repository secret: sops-nix fails every secret,
-  # passwords included, when one is missing from secrets.yaml.
   offsite = true;
 
   pool = "/mnt/pool";

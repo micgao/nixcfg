@@ -1,4 +1,3 @@
-# See docs/glue-law.md
 {
   lib,
   writers,

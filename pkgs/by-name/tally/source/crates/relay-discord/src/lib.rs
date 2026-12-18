@@ -1,17 +1,8 @@
-//! The Discord window (design §4.1). Discord carries the household index and
-//! Michael's commands; bodies stay on household hardware (§7 Decision 2). The
-//! adapter logic is transport-agnostic: rehearsals run it against the scripted
-//! mock transport, production runs it against the real gateway with Tally's own
-//! bot token (created by Michael — see the build report's Michael-steps).
 use relay_core::adapters::IndexEntry;
 use relay_core::ops::{OpResult, RoomError, RoomOp};
 use relay_core::Room;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-
-// ---------------------------------------------------------------------------------------
-// transport
-// ---------------------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "type")]
@@ -32,8 +23,6 @@ pub trait DiscordTransport {
     fn bot_user_id(&self) -> Option<String>;
 }
 
-/// Scripted transport for rehearsal: events are fed from a scenario; every action
-/// the adapter takes is recorded verbatim for the evidence transcript.
 #[derive(Default)]
 pub struct MockTransport {
     pub queued: Vec<DiscordEvent>,
@@ -77,9 +66,6 @@ impl DiscordTransport for MockTransport {
     }
 }
 
-/// The real gateway transport: a minimal Discord gateway client (identify,
-/// heartbeat, dispatch) plus REST for message operations. Used only in `live`
-/// mode with the bot token Michael creates; rehearsal never touches it.
 pub struct GatewayTransport {
     token: String,
     rx: std::sync::mpsc::Receiver<DiscordEvent>,
@@ -166,7 +152,6 @@ fn gateway_loop(
         match v["op"].as_i64() {
             Some(10) => {
                 heartbeat_ms = v["d"]["heartbeat_interval"].as_u64().unwrap_or(41_250);
-                // GUILD_MESSAGES (512) | DIRECT_MESSAGES (4096) | MESSAGE_CONTENT (32768)
                 let identify = serde_json::json!({
                     "op": 2,
                     "d": {
@@ -239,17 +224,11 @@ impl DiscordTransport for GatewayTransport {
     }
 }
 
-
-// ---------------------------------------------------------------------------------------
-// adapter
-// ---------------------------------------------------------------------------------------
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AdapterConfig {
     pub michael_user_id: String,
     pub command_channel_id: String,
     pub index_channel_id: String,
-    /// Base URL of the household viewer (relay-app), without trailing slash.
     pub viewer_base: String,
     pub viewer_token: String,
     pub display_name: String,
@@ -259,8 +238,6 @@ pub struct AdapterConfig {
 pub struct AdapterState {
     pub index_message_id: Option<String>,
     pub last_index_render: String,
-    /// Michael's command message ID -> the exchange it created (for withdrawal by
-    /// deleting/editing the command, §4.1/§4.5).
     pub command_items: HashMap<String, String>,
     pub op_seq: u64,
 }
@@ -300,8 +277,6 @@ impl<T: DiscordTransport> DiscordAdapter<T> {
         }
     }
 
-    /// Render the household index (design §4.1): metadata only; bodies open in the
-    /// viewer on household hardware, never in Discord (§7 Decision 2).
     pub fn render_index(&self, entries: &[IndexEntry], waiting_human: &[String]) -> String {
         let mut out = format!("**{} — household index**\n", self.cfg.display_name);
         let needs: Vec<&IndexEntry> = entries
@@ -363,7 +338,6 @@ impl<T: DiscordTransport> DiscordAdapter<T> {
         out
     }
 
-    /// Pull the index from Tally and reconcile the posted projection.
     pub fn sync_projection(&mut self) -> Result<(), String> {
         let result = self.call("index", RoomOp::Index { after_seq: 0 })?;
         let OpResult::Index { entries, waiting_human } = result else {
@@ -387,7 +361,6 @@ impl<T: DiscordTransport> DiscordAdapter<T> {
         Ok(())
     }
 
-    /// Handle one event; returns a human-readable note for the transcript/log.
     pub fn handle_event(&mut self, ev: &DiscordEvent) -> Option<String> {
         match ev {
             DiscordEvent::MessageCreate { id, channel_id, author_id, content } => {
@@ -413,7 +386,6 @@ impl<T: DiscordTransport> DiscordAdapter<T> {
                 None
             }
             DiscordEvent::MessageUpdate { id, content, .. } => {
-                // Editing a command into a non-command withdraws the unstarted work.
                 if !content.trim_start().starts_with('!') {
                     if let Some(exchange) = self.state.command_items.remove(id) {
                         let r = self.call("withdraw", RoomOp::Withdraw { exchange: exchange.clone() });
@@ -435,7 +407,6 @@ impl<T: DiscordTransport> DiscordAdapter<T> {
         let rest = parts.next().unwrap_or("").trim();
         match cmd {
             "!send" => {
-                // !send <thread> <Resident>: <text>
                 let Some((head, text)) = rest.split_once(':') else {
                     return "!send needs '<thread> <Resident>: <text>'".into();
                 };
@@ -458,7 +429,6 @@ impl<T: DiscordTransport> DiscordAdapter<T> {
                 }
             }
             "!draft" => {
-                // !draft <thread>: <text>  (unaddressed; !address sends it on)
                 let Some((thread, text)) = rest.split_once(':') else {
                     return "!draft needs '<thread>: <text>'".into();
                 };
@@ -551,7 +521,6 @@ impl<T: DiscordTransport> DiscordAdapter<T> {
         }
     }
 
-    /// One adapter step: drain events, handle them, reconcile the projection.
     pub fn step(&mut self) -> Vec<String> {
         let events = self.transport.poll_events();
         let mut notes = Vec::new();

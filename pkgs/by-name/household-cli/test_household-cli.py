@@ -15,13 +15,11 @@ SRC = os.environ.get("HOUSEHOLD_CLI_SRC",
                      os.path.join(os.path.dirname(__file__),
                                   "household-letta.py"))
 
-
 def load_module():
     spec = importlib.util.spec_from_file_location("hcl", SRC)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
-
 
 class HouseholdLetta(unittest.TestCase):
     def run_main(self, argv, env):
@@ -60,12 +58,10 @@ class HouseholdLetta(unittest.TestCase):
                          ["/fake/letta", "cron", "list", "--json"])
 
     def test_missing_config_is_a_loud_error(self):
-        # No HOUSEHOLD_CLI_LETTA in the environment: KeyError, not silence.
         pw = load_module()
         with mock.patch.dict(os.environ, {}, clear=True):
             with self.assertRaises(KeyError):
                 pw.main()
-
 
 if __name__ == "__main__":
     unittest.main()

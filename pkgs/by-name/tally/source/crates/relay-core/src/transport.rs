@@ -1,15 +1,3 @@
-//! File-spool room transport, so the mailbox doors can run in a separate OS process from
-//! the dispatcher (design §4.2: "A Relay-owned service on XDDD maintains an authenticated
-//! outbound connection to the room").
-//!
-//! ```text
-//! <root>/requests/<door>/<client-prefix>-<seq>.json    door  → room   (write tmp, rename)
-//! <root>/responses/<door>/<client-prefix>-<seq>.json   room  → door   (write tmp, rename)
-//! ```
-//!
-//! A request file is removed only after its response is written. If the dispatcher dies
-//! between committing and answering, the request is still on disk and is processed again
-//! after restart; command deduplication by operation ID returns the recorded result.
 use crate::ops::*;
 use crate::relay::Relay;
 use serde::{Deserialize, Serialize};
@@ -48,8 +36,6 @@ impl FileRoomServer {
         FileRoomServer { root }
     }
 
-    /// Serve every pending request once. Returns the number of requests that did something
-    /// (empty polls are not counted as activity).
     pub fn serve_once(&self, relay: &mut Relay) -> std::io::Result<usize> {
         let mut activity = 0;
         let mut doors: Vec<PathBuf> = std::fs::read_dir(self.root.join("requests"))?
@@ -95,7 +81,6 @@ impl FileRoomServer {
         Ok(activity)
     }
 
-    /// Requests currently waiting (used by the orchestrator's quiescence check).
     pub fn pending(root: &Path) -> usize {
         let Ok(rd) = std::fs::read_dir(root.join("requests")) else { return 0 };
         rd.flatten()
@@ -146,7 +131,6 @@ impl Room for FileRoomClient {
             }
             let waited = start.elapsed();
             if waited > self.timeout {
-                // Withdraw the request if the room has not taken it; otherwise wait a little longer.
                 if std::fs::remove_file(&req_path).is_ok() || waited > self.timeout * 4 {
                     return Err(RoomError::Unavailable("room did not answer".into()));
                 }

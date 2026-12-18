@@ -1,13 +1,11 @@
 #!/usr/bin/env nix-shell
 #!nix-shell -i bash -p curl gawk gnused coreutils
-# Bump package.nix to the newest audirvana-studio in Audirvana's apt repo.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 index=https://audirvana.com/delivery/linux/apt-repo/dists/stable/non-free/binary-amd64/Packages
 
-# Print "<version> <sha256>" for every audirvana-studio entry, keep the newest.
 read -r version sha256 < <(
   curl -fsSL "$index" |
     awk '/^Package:/ { pkg = $2 } pkg == "audirvana-studio" && /^Version:/ { v = $2 }

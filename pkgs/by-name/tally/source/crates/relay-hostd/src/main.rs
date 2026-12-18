@@ -1,9 +1,3 @@
-//! relay-hostd: the fixed-command host agent (design §5.1). It answers exactly
-//! three questions — does the installed release match its signed manifest, is the
-//! journal quorum reachable and who is the writer, are the expected units active —
-//! and nothing else. It has no shell, no correspondence access, and no way to
-//! change Relay's behaviour: maintenance travels by signed release (§5.8), and
-//! this tool only *verifies* what a release installed.
 use base64::Engine as _;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};

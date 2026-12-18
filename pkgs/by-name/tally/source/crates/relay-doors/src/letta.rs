@@ -1,13 +1,3 @@
-//! The production household-letta lane (design §4.2): the gate spawns the actual
-//! `household-letta` headless run as a supervised child process, in a per-run working
-//! directory, with the runtime binding in its environment. The child process IS the
-//! execution unit: its exit is the termination evidence, and the gate can kill it —
-//! supervising only the wake submission would not meet §3.6.
-//!
-//! The wake prompt carries no work body. The letter is installed into the resident's
-//! broker mailbox after admission; the runtime learns of the installation through
-//! the gate's tool socket (`relay-tool await`), then reads the exact bytes through
-//! the same mediated path.
 use crate::resident::{Resident, RunState, TurnCtx};
 use relay_core::adapters::{HouseholdLetta, RuntimeStart, WakeMessage};
 use std::collections::{HashMap, VecDeque};
@@ -19,17 +9,11 @@ use std::time::Instant;
 
 #[derive(Debug, Clone)]
 pub struct LettaConfig {
-    /// The Letta agent ID this gate serves (exactly one resident per gate).
     pub agent_id: String,
-    /// Command and fixed prefix arguments, e.g. ["household-letta"].
     pub cmd: Vec<String>,
-    /// Per-run working directories live under here.
     pub runs_root: PathBuf,
-    /// Extra environment for the run (the gate adds the runtime binding itself).
     pub env: Vec<(String, String)>,
-    /// Instructions appended to every wake prompt. `{run_dir}` is substituted.
     pub prompt_suffix: String,
-    /// Gate-local watchdog: a run may not outlive this, whatever Relay says (§3.6).
     pub max_run_ms: i64,
 }
 
@@ -57,7 +41,6 @@ impl LettaSupervisor {
         Arc::new(LettaSupervisor { cfg, sup: Arc::new(Mutex::new(Sup::default())) })
     }
 
-    /// Kill a run whose grant the gate has closed (Relay termination / revocation).
     pub fn kill(&self, runtime_id: &str) {
         let mut sup = self.sup.lock().unwrap();
         if let Some(run) = sup.runs.get_mut(runtime_id) {
@@ -81,7 +64,6 @@ impl LettaSupervisor {
         Box::new(ProcBehaviour { sup: self.sup.clone(), max_run_ms: self.cfg.max_run_ms })
     }
 
-    /// The behaviour half of this supervisor, for `MailboxDoor::open_with`.
     pub fn resident(self: &Arc<Self>) -> Box<dyn Resident> {
         self.behaviour()
     }
@@ -94,8 +76,6 @@ impl HouseholdLetta for LettaSupervisor {
         let runtime_id = format!("letta-{}-{}", std::process::id(), sup.seq);
         let run_dir = self.cfg.runs_root.join(&runtime_id);
         std::fs::create_dir_all(&run_dir).map_err(|e| format!("run dir: {e}"))?;
-        // The wake is journaled by the gate before this call; record it in the run dir
-        // too, so the run's own evidence survives independently.
         let wake_json = serde_json::json!({
             "opaque_ref": msg.opaque_ref, "relay_header": msg.relay_header, "text": msg.text,
             "runtime_id": runtime_id,
@@ -141,7 +121,6 @@ impl HouseholdLetta for LettaSupervisor {
     }
 }
 
-/// The runtime-side behaviour: the gate's view of the supervised child process.
 pub struct ProcBehaviour {
     sup: Arc<Mutex<Sup>>,
     max_run_ms: i64,
@@ -154,7 +133,6 @@ impl Resident for ProcBehaviour {
             return RunState::Exited { final_text: None };
         };
         if !run.killed && run.started.elapsed().as_millis() as i64 > self.max_run_ms {
-            // Gate-local watchdog (§3.6): operates independently of Relay's health.
             run.killed = true;
             let _ = run.child.kill();
         }
@@ -170,7 +148,6 @@ impl Resident for ProcBehaviour {
     }
 }
 
-/// Append a line to a run's evidence log (used by the gate binary).
 pub fn append_run_note(run_dir: &std::path::Path, note: &str) {
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(run_dir.join("gate-notes.log")) {
         let _ = writeln!(f, "{note}");

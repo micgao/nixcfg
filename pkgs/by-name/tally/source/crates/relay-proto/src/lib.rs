@@ -1,5 +1,3 @@
-//! Relay prototype harness: the in-process protocol fixture (environment F), the §6.2
-//! proving exchange, its digest-trail report, and the multi-process runner.
 pub mod acceptance;
 pub mod multiproc;
 pub mod script;
@@ -24,8 +22,6 @@ pub const A: &str = "Mailbox-A";
 pub const B: &str = "Mailbox-B";
 pub const PROVING_THREAD: &str = "proving-1";
 
-/// The §6.2 payload: blank lines, significant whitespace, Unicode, a literal mention and
-/// apparent room commands (including an imitation of Relay's own letter framing).
 pub fn proving_letter() -> Vec<u8> {
     concat!(
         "Dear Mailbox-B,\n",
@@ -60,7 +56,6 @@ pub fn proving_letter() -> Vec<u8> {
     .to_vec()
 }
 
-/// Household civil time at which every fixture starts: the 09:15 composing window opens.
 pub fn start_ms(policy: &Policy) -> i64 {
     local_ms(policy.tz(), 2026, 12, 15, 9, 15, 0)
 }
@@ -90,10 +85,6 @@ pub fn test_root(name: &str) -> PathBuf {
     root
 }
 
-// ---------------------------------------------------------------------------------------
-// in-process harness (environment F: isolated harness and controllable clock)
-// ---------------------------------------------------------------------------------------
-
 pub struct Harness {
     pub root: PathBuf,
     pub clock: Arc<ManualClock>,
@@ -102,7 +93,6 @@ pub struct Harness {
     pub doors: Vec<MailboxDoor>,
     pub letta: Arc<FakeHouseholdLetta>,
     pub observer: RecordingDiscordObserver,
-    /// Injected crashes that fired, in order (each followed by a ledger reopen).
     pub restarts: Vec<String>,
 }
 
@@ -133,7 +123,6 @@ impl Harness {
         self.doors.iter_mut().find(|d| d.resident == name).expect("door")
     }
 
-    /// Discard the Relay instance (as if its process died) and reopen the committed ledger.
     pub fn restart_relay(&mut self) {
         let path = self.relay.path().to_path_buf();
         let fresh = Relay::open(&path, self.policy.clone(), self.clock.clone(), Faults::none()).expect("reopen ledger");
@@ -161,7 +150,6 @@ impl Harness {
         false
     }
 
-    /// One pass: scanner, dispatcher, every door, projection.
     pub fn pass(&mut self) -> bool {
         let mut p = self.relay_do(|r| r.scan());
         p |= self.relay_do(|r| r.dispatch());
@@ -181,7 +169,6 @@ impl Harness {
         t.into_iter().filter(|x| *x > now).min()
     }
 
-    /// Run passes, advancing the test clock to the next timer whenever nothing is happening.
     pub fn run_until(&mut self, label: &str, max_sim_ms: i64, pred: impl Fn(&Harness) -> bool) -> Result<(), String> {
         let deadline = self.clock.now_ms() + max_sim_ms;
         let mut busy = 0;
@@ -213,7 +200,6 @@ impl Harness {
         }
     }
 
-    // ---- queries over the ledger (read-only) ----
     pub fn conn(&self) -> &Connection {
         self.relay.conn()
     }
@@ -250,10 +236,6 @@ impl Harness {
         proving_report(self.conn(), &self.root, &self.letta.wakes(), item, Some(&self.observer.entries))
     }
 }
-
-// ---------------------------------------------------------------------------------------
-// the proving-exchange evidence: digests at every hop
-// ---------------------------------------------------------------------------------------
 
 #[derive(Debug, Clone)]
 pub struct Hop {
@@ -317,8 +299,6 @@ fn log_of(root: &Path, resident: &str) -> Vec<LogEntry> {
     ResidentLog::load(&root.join("doors").join(resident).join("mailbox/resident-log.jsonl"))
 }
 
-/// Gather the §6.2 evidence from the ledger, both residents' own notes, both gate journals,
-/// the household-letta test-double wake log and (optionally) the Discord observer double.
 pub fn proving_report(c: &Connection, root: &Path, wakes: &[WakeRecord], item: &str,
                       index: Option<&[relay_core::adapters::IndexEntry]>) -> ProvingReport {
     let letter = proving_letter();
@@ -376,7 +356,6 @@ pub fn proving_report(c: &Connection, root: &Path, wakes: &[WakeRecord], item: &
         hop("8 retrieved from the ledger by the test observer", viewer_answer.as_ref().map(|b| sha256_hex(b)), viewer_answer.as_ref().map(|b| b.len() as i64)),
     ];
 
-    // grants and wakes
     let mut st = c.prepare("SELECT display, purpose, resident_id, COALESCE(runtime_id,'—'), COALESCE(release_reason,'LIVE') FROM grants ORDER BY display").unwrap();
     r.grants = st
         .query_map([], |x| Ok(format!("{} {} {} {} {}", x.get::<_, String>(0)?, x.get::<_, String>(1)?, x.get::<_, String>(2)?,
@@ -386,7 +365,6 @@ pub fn proving_report(c: &Connection, root: &Path, wakes: &[WakeRecord], item: &
         .collect();
     r.wakes = wakes.iter().map(|w| format!("{} {} ref={}", w.wake_ref, w.subject, w.opaque_ref)).collect();
 
-    // checks
     let lhs: Vec<Option<String>> = r.letter_hops.iter().map(|h| h.sha256.clone()).collect();
     let ahs: Vec<Option<String>> = r.answer_hops.iter().map(|h| h.sha256.clone()).collect();
     let all_eq = |v: &[Option<String>], want: Option<&str>| {
@@ -436,7 +414,6 @@ pub fn proving_report(c: &Connection, root: &Path, wakes: &[WakeRecord], item: &
     r
 }
 
-/// Mailbox-B's deterministic responder in the given mode.
 pub fn b_responder(mode: &str) -> TestResponder {
     TestResponder::new(work_mode(mode))
 }

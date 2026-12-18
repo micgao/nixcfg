@@ -1,6 +1,3 @@
-//! The execution gate's durable local journal (design §3.6): action IDs recorded before
-//! any external wake, an exclusive execution lock per resident, permanently closed
-//! admissions, compose submission slots and a body-exposure log.
 use relay_core::ops::{ActionEvidence, DeliveryAction, ReplyEvidence};
 use rusqlite::{params, Connection, OptionalExtension};
 use std::path::Path;
@@ -94,8 +91,6 @@ impl GateJournal {
         &self.conn
     }
 
-    // ---- actions ----
-    /// Record the action ID before attempting anything external. Returns false if already known.
     pub fn record_action(&self, a: &DeliveryAction, now: i64) -> J<bool> {
         let n = self.conn.execute(
             "INSERT OR IGNORE INTO actions(action_id, grant_id, payload, state, recorded_at) VALUES (?1,?2,?3,'RECORDED',?4)",
@@ -136,7 +131,6 @@ impl GateJournal {
             .optional()
     }
 
-    // ---- closures: permanently closed admissions ----
     pub fn close_grant(&self, grant_id: &str, reason: &str, now: i64) -> J<()> {
         self.conn.execute("INSERT OR IGNORE INTO closures(grant_id, reason, at) VALUES (?1,?2,?3)", params![grant_id, reason, now])?;
         Ok(())
@@ -145,8 +139,6 @@ impl GateJournal {
         Ok(self.conn.query_row("SELECT count(*) FROM closures WHERE grant_id = ?1", [grant_id], |r| r.get::<_, i64>(0))? > 0)
     }
 
-    // ---- runtimes ----
-    /// Acquire the resident's local execution reservation. Fails if another runtime holds it.
     pub fn start_runtime(&self, runtime_id: &str, grant_id: &str, action_id: &str, now: i64) -> J<bool> {
         match self.conn.execute(
             "INSERT INTO runtimes(runtime_id, grant_id, action_id, state, lock, started_at) VALUES (?1,?2,?3,'STARTING',1,?4)",
@@ -229,8 +221,6 @@ impl GateJournal {
             .optional()
     }
 
-    // ---- compose submission slots (design §3.10) ----
-    /// Bind an intended payload to a stable slot: an identical repeat recovers the same slot.
     pub fn slot_for(&self, grant_id: &str, payload_sha: &str) -> J<i64> {
         if let Some(s) = self
             .conn
@@ -244,7 +234,6 @@ impl GateJournal {
         Ok(next)
     }
 
-    // ---- evidence for tests ----
     pub fn exposures(&self) -> J<Vec<(String, String, String, String)>> {
         let mut st = self.conn.prepare("SELECT grant_id, runtime_id, file_sha256, body_sha256 FROM exposures ORDER BY seq")?;
         let v = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?.collect();

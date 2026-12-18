@@ -1,15 +1,12 @@
 #!/usr/bin/env nu
-# Bump package.nix to the newest Unsloth Desktop release on GitHub.
 
 const repo = "unslothai/unsloth"
 const asset = "Unsloth-Desktop-Ubuntu.deb"
 
-# "0.1.908-beta" -> {major minor patch} as ints, for numeric ordering.
 def ver-key [v: string] {
   $v | parse -r '^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)' | first | into int major minor patch
 }
 
-# True if version a is strictly newer than version b.
 def is-newer [a: string, b: string] {
   let diff = ver-key $a | values | zip (ver-key $b | values) | where {|p| $p.0 != $p.1 }
   ($diff | is-not-empty) and ($diff.0.0 > $diff.0.1)
@@ -21,8 +18,6 @@ def main [] {
     [Authorization $"Bearer ($env.GITHUB_TOKEN)"]
   } else { [] }
 
-  # The repo also publishes non-desktop releases (wheels, Windows builds), so
-  # keep only v-tagged releases that actually ship the Linux .deb.
   let latest = http get --headers $headers $"https://api.github.com/repos/($repo)/releases?per_page=100"
     | where draft == false and tag_name =~ '^v\d'
     | where {|r| $r.assets | where name == $asset | is-not-empty }
@@ -42,7 +37,6 @@ def main [] {
     return
   }
 
-  # GitHub publishes a sha256 digest per asset; only download if it's missing.
   let hash = if ($latest.digest | is-not-empty) {
     nix hash convert --hash-algo sha256 --to sri ($latest.digest | str replace 'sha256:' '')
   } else {

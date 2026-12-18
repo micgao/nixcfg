@@ -1,15 +1,3 @@
-//! The replicated transaction journal (design §3.11): a fixed-membership,
-//! majority-committed log on three etcd voters (bogg, bex, XDDD).
-//!
-//! The journal has no authority to interpret correspondence, choose residents or
-//! create grants. It provides durable ordering, agreement on the committed prefix,
-//! and enforcement of the current application-writer generation. Publication is:
-//! prepare a record → commit it here on a durable majority → only then materialise
-//! it into SQLite. Only published entries can produce acknowledgements, execution
-//! authority, delivery actions or observer projections.
-//!
-//! Transport is etcd's HTTP JSON gateway (`/v3/kv/*`); the values are plain JSON so
-//! any household tool can inspect the journal without a protobuf stack.
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -39,13 +27,10 @@ pub struct Health {
     pub ts: i64,
 }
 
-/// One committed journal record. `digest` chains the record to its predecessor:
-/// digest = sha256(prev_digest || canonical(record without seq/digest)).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Record {
     pub seq: u64,
     pub gen: i64,
-    /// init | bind | enroll | op | dispatch | scan | system
     pub kind: String,
     pub actor: Option<String>,
     pub op_id: Option<String>,
@@ -69,7 +54,6 @@ impl Record {
         h.update(self.canonical());
         hex::encode(h.finalize())
     }
-    /// Deterministic ID seed for materialising this record (§3.11 replay).
     pub fn seed(&self) -> Vec<u8> {
         format!("{}:{}", self.seq, self.digest).into_bytes()
     }
@@ -77,7 +61,6 @@ impl Record {
 
 #[derive(Debug)]
 pub enum JournalError {
-    /// The writer binding or head moved under us: this writer is fenced.
     Fenced { writer: Option<WriterBinding>, head: Option<Head> },
     Unavailable(String),
     Corrupt(String),
@@ -105,7 +88,6 @@ fn unb64(s: &str) -> JResult<Vec<u8>> {
     B64.decode(s.as_bytes()).map_err(|e| JournalError::Corrupt(format!("base64: {e}")))
 }
 
-/// A minimal etcd client over the JSON gateway, with endpoint failover.
 pub struct Etcd {
     endpoints: Vec<String>,
     agent: ureq::Agent,
@@ -139,7 +121,6 @@ impl Etcd {
         Err(JournalError::Unavailable(last))
     }
 
-    /// Read one key. Returns (value bytes, mod_revision).
     pub fn get(&self, key: &str) -> JResult<Option<(Vec<u8>, i64)>> {
         let v = self.post("/v3/kv/range", serde_json::json!({
             "key": b64(key.as_bytes()), "limit": 1,
@@ -163,14 +144,10 @@ impl Etcd {
         Ok(())
     }
 
-    /// Range-read all keys under a prefix, ascending.
     pub fn get_prefix(&self, prefix: &str, limit: i64) -> JResult<Vec<(Vec<u8>, Vec<u8>)>> {
         self.get_from(prefix, prefix, limit)
     }
 
-    /// Range-read keys in [from_key, prefix_end), ascending, at most `limit`.
-    /// The start key is honoured by the server, so callers paging through a long
-    /// prefix do not re-download it from the beginning on every call.
     pub fn get_from(&self, from_key: &str, prefix: &str, limit: i64) -> JResult<Vec<(Vec<u8>, Vec<u8>)>> {
         let mut end = prefix.as_bytes().to_vec();
         if let Some(last) = end.last_mut() {
@@ -191,8 +168,6 @@ impl Etcd {
         Ok(out)
     }
 
-    /// Compare-and-swap transaction: if every (key, expected value) compare holds,
-    /// apply the puts; otherwise apply nothing. Expected `None` means "key absent".
     pub fn txn(&self, compares: &[(&str, Option<&[u8]>)], puts: &[(&str, &[u8])]) -> JResult<bool> {
         let compare: Vec<serde_json::Value> = compares
             .iter()
@@ -233,7 +208,6 @@ fn batch_key(seq: u64) -> String {
     format!("{BATCH_PREFIX}{seq:020}")
 }
 
-/// The journal proper: writer binding, head, health, and the batch log.
 pub struct Journal {
     etcd: Etcd,
 }
@@ -256,8 +230,6 @@ impl Journal {
         parse(self.etcd.get(HEALTH_KEY)?)
     }
 
-    /// Establish the very first writer binding (journal bootstrap). Fails if a
-    /// binding already exists.
     pub fn bootstrap_writer(&self, binding: &WriterBinding) -> JResult<bool> {
         let wb = serde_json::to_vec(binding).expect("binding serialises");
         let head = serde_json::to_vec(&Head { seq: 0, digest: String::new() }).expect("head serialises");
@@ -267,9 +239,6 @@ impl Journal {
         )
     }
 
-    /// Append one record as the bound writer. `expect_writer`/`expect_head` are the
-    /// caller's current view; any drift fences the append and nothing is committed.
-    /// Returns the committed record (with seq and digest filled in).
     pub fn append(
         &self,
         expect_writer: &WriterBinding,
@@ -296,16 +265,7 @@ impl Journal {
         }
     }
 
-    /// Read committed records with seq > `after`, ascending, at most `limit`.
     pub fn read_after(&self, after: u64, limit: i64) -> JResult<Vec<Record>> {
-        // Bounded range read starting at the first unapplied batch key. Batch
-        // keys are fixed-width (`{seq:020}`), so key order is sequence order and
-        // the server returns at most `limit` records. The previous implementation
-        // fetched and re-parsed the ENTIRE journal prefix on every call; with a
-        // multi-thousand-record journal and the service's 100 ms loop that was a
-        // permanent ~25% CPU burn on every replica, writer and follower alike —
-        // and, because a follower logs nothing by design, it presented as a
-        // silent spin. (Repair of 16 Dec 2026; see production WORKLOG.)
         let raw = self.etcd.get_from(&batch_key(after.saturating_add(1)), BATCH_PREFIX, limit)?;
         let mut out = Vec::new();
         for (_k, v) in raw {
@@ -322,16 +282,12 @@ impl Journal {
         Ok(out)
     }
 
-    /// Refresh the writer health record, guarded by the current binding: a fenced
-    /// writer cannot make itself look alive.
     pub fn put_health(&self, expect_writer: &WriterBinding, health: &Health) -> JResult<bool> {
         let wb = serde_json::to_vec(expect_writer).expect("binding serialises");
         let hb = serde_json::to_vec(health).expect("health serialises");
         self.etcd.txn(&[(WRITER_KEY, Some(&wb))], &[(HEALTH_KEY, &hb)])
     }
 
-    /// Fenced takeover (§3.11): the quorum serialises the generation change against
-    /// the observed writer binding and the observed (stale) health record.
     pub fn takeover(
         &self,
         expect_writer: &WriterBinding,

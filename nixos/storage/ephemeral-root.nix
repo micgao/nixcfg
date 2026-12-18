@@ -76,7 +76,6 @@ in
     ConditionPathIsMountPoint = "/etc/machine-id";
   };
 
-  # See docs/storage.md#varlog-at-shutdown
   systemd.units."var-log.mount" = {
     overrideStrategy = "asDropin";
     text = ''

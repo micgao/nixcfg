@@ -1,14 +1,11 @@
 #!/usr/bin/env nu
-# Bump package.nix to the newest nodecode release on GitHub.
 
 const repo = "nodecode-ai/nodecode"
 
-# "0.1.23" -> {major minor patch} as ints, for numeric ordering.
 def ver-key [v: string] {
   $v | parse -r '^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)' | first | into int major minor patch
 }
 
-# True if version a is strictly newer than version b.
 def is-newer [a: string, b: string] {
   let diff = ver-key $a | values | zip (ver-key $b | values) | where {|p| $p.0 != $p.1 }
   ($diff | is-not-empty) and ($diff.0.0 > $diff.0.1)
@@ -36,16 +33,11 @@ def main [] {
     return
   }
 
-  # Release assets are named after the commit they were built from,
-  # nodecode-<rev>-<platform>, and each ships its sha256 beside it, so the
-  # hash never has to come from a failed build.
   let asset = http get --headers $headers $"($api)/releases/tags/($tag)" | get assets
     | where name =~ '-x86_64-linux\.tar\.gz$'
     | get name | first
   let rev = $asset | parse -r '^nodecode-(?<rev>[0-9a-f]+)-x86_64-linux' | first | get rev
 
-  # --raw: GitHub serves release assets as octet-stream, which nu would
-  # otherwise return as binary instead of text.
   let sha256 = http get --raw $"https://github.com/($repo)/releases/download/($tag)/($asset).sha256"
     | decode utf-8 | str trim | split row -r '\s+' | first
   let hash = nix hash convert --hash-algo sha256 --to sri $sha256 | str trim

@@ -1,6 +1,3 @@
-//! Test residents: the runtime-side view of one admitted turn, and a deterministic test
-//! responder that exercises both the resident room tools and the reply-file convention
-//! (design §6.1 item 6).
 use crate::gate::GateJournal;
 use relay_core::adapters::ResidentMailbox;
 use relay_core::ids::sha256_hex;
@@ -15,31 +12,22 @@ use std::sync::{Arc, Mutex};
 
 pub enum RunState {
     Running,
-    /// The run ended. `final_text` is ordinary final-turn text (no explicit outcome).
     Exited { final_text: Option<String> },
 }
 
-/// A resident runtime. `poll` is called repeatedly while the runtime executes; it must be
-/// retry-safe (room calls can be `Unavailable` and are repeated with the same op IDs).
 pub trait Resident: Send {
     fn poll(&mut self, turn: &mut TurnCtx<'_>) -> RunState;
-    /// Earliest time at which this resident wants to be polled again (for the test clock).
     fn next_timer(&self) -> Option<i64> {
         None
     }
 }
 
-/// Closure-backed resident for protocol fixtures.
 pub struct FnResident<F: FnMut(&mut TurnCtx<'_>) -> RunState + Send>(pub F);
 impl<F: FnMut(&mut TurnCtx<'_>) -> RunState + Send> Resident for FnResident<F> {
     fn poll(&mut self, turn: &mut TurnCtx<'_>) -> RunState {
         (self.0)(turn)
     }
 }
-
-// ---------------------------------------------------------------------------------------
-// resident's own notes (what it actually saw), used as end-of-hop digest evidence
-// ---------------------------------------------------------------------------------------
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct LogEntry {
@@ -85,13 +73,6 @@ impl ResidentLog {
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// the runtime-bound turn context
-// ---------------------------------------------------------------------------------------
-
-/// What an admitted runtime can do. It holds no filesystem path and no credential the
-/// resident could reuse: mailbox access is bound to this grant's installed material and
-/// room tools are bound to this grant and runtime.
 pub struct TurnCtx<'a> {
     pub resident: &'a str,
     pub purpose: Purpose,
@@ -108,14 +89,12 @@ pub struct TurnCtx<'a> {
 }
 
 impl<'a> TurnCtx<'a> {
-    /// The installed grant file, exactly as installed.
     pub fn material(&self) -> Result<Vec<u8>, String> {
         if self.journal.is_closed(self.grant_id).unwrap_or(true) {
             return Err("this turn's working material is closed".into());
         }
         self.mailbox.read_installed(self.grant_display)
     }
-    /// The quoted correspondence section, split exactly as a resident would split it.
     pub fn body(&self) -> Result<Vec<u8>, String> {
         let m = self.material()?;
         material::split(&m).map(|(_, _, b)| b.to_vec()).ok_or_else(|| "not a Relay letter".to_string())
@@ -123,7 +102,6 @@ impl<'a> TurnCtx<'a> {
     pub fn header(&self, key: &str) -> Option<String> {
         self.material().ok().and_then(|m| material::header(&m, key))
     }
-    /// Publish a designated reply file atomically (`G-n.done.md` / `G-n.unfinished.md`).
     pub fn write_reply(&self, kind: ReplyKind, bytes: &[u8]) -> Result<(), String> {
         if self.journal.is_closed(self.grant_id).unwrap_or(true) {
             return Err("this turn's working material is closed".into());
@@ -156,8 +134,6 @@ impl<'a> TurnCtx<'a> {
         let id = format!("open:{}:{thread}", self.grant_id);
         self.tool(id, ToolCall::Open { thread: thread.into() })
     }
-    /// Submit a letter through one of the adapter's composing slots: an identical repeated
-    /// invocation recovers the previous result; a distinct letter takes the next slot.
     pub fn send(&mut self, thread: &str, to: Option<&str>, body: &[u8]) -> Result<OpResult, RoomError> {
         let call = ToolCall::Send { thread: thread.into(), to: to.map(str::to_string), body: body.to_vec() };
         let payload_sha = sha256_hex(&serde_json::to_vec(&call).unwrap());
@@ -200,15 +176,10 @@ impl<'a> TurnCtx<'a> {
         let id = self.disposition_slot();
         self.tool(id, ToolCall::AckResult)
     }
-    /// Raw tool call with an explicit operation ID (fixtures exercising deduplication).
     pub fn raw_tool(&mut self, op_id: &str, call: ToolCall) -> Result<OpResult, RoomError> {
         self.tool(op_id.to_string(), call)
     }
 }
-
-// ---------------------------------------------------------------------------------------
-// deterministic test responder
-// ---------------------------------------------------------------------------------------
 
 #[derive(Clone, Debug)]
 pub enum ComposeStep {
@@ -218,17 +189,11 @@ pub enum ComposeStep {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum WorkMode {
-    /// Retrieve the letter and publish `G-n.done.md` (reply-file convention).
     ReplyFile,
-    /// Retrieve the letter and call the structured `finish` tool.
     FinishTool,
-    /// End the run with ordinary text and no explicit outcome.
     OrdinaryText,
-    /// End the run with nothing at all.
     Silent,
-    /// Never answer and never end (the stall test's resident).
     Hang,
-    /// Work for `ms` of test-clock time, then publish `G-n.done.md`.
     Slow { ms: i64 },
 }
 
@@ -247,7 +212,6 @@ pub struct TestResponder {
     wake_at: Option<i64>,
 }
 
-/// The deterministic reply to a letter: a pure function of the item and the bytes read.
 pub fn deterministic_reply(responder: &str, item: &str, letter: &[u8]) -> Vec<u8> {
     let lines = letter.split(|b| *b == b'\n').count();
     format!(
@@ -398,8 +362,6 @@ impl TestResponder {
                 let _ = retry!(t.ack_result());
                 RunState::Exited { final_text: None }
             }
-            // Commissioning purposes never reach the prototype's test doubles; a
-            // production gate establishes their evidence itself (§5.6 GATE_ECHO).
             Purpose::Intro | Purpose::Check | Purpose::Probe => RunState::Exited { final_text: None },
         }
     }

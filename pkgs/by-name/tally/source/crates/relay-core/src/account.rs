@@ -1,6 +1,3 @@
-//! Terminal test observer: the completed account rendered from the ledger (design §2.5,
-//! §6.2 step 8 "The test observer displays the completed account and can retrieve both
-//! original bodies"). Read-only.
 use crate::clock::fmt_time;
 use crate::ids::short;
 use crate::rows::{exchange, exchanges_where, grants_where, return_for_exchange, ExRow};
@@ -9,14 +6,12 @@ use rusqlite::{Connection, OptionalExtension};
 use serde_json::Value;
 use std::fmt::Write;
 
-/// Which original body to retrieve.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Which {
     Letter,
     Answer,
 }
 
-/// Exact bytes of an item's original letter or its recorded answer.
 pub fn body_of(c: &Connection, item: &str, which: Which) -> Option<Vec<u8>> {
     let ex = exchange(c, item).ok()??;
     match which {
@@ -25,7 +20,6 @@ pub fn body_of(c: &Connection, item: &str, which: Which) -> Option<Vec<u8>> {
     }
 }
 
-/// Visible-whitespace rendering: `⇥` tab, `␍` carriage return, `¶` newline, `∎` end of bytes.
 pub fn visible(body: &[u8]) -> String {
     let text = String::from_utf8_lossy(body);
     let mut out = String::new();

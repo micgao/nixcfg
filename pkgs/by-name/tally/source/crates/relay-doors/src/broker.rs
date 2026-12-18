@@ -1,8 +1,3 @@
-//! The mailbox broker service boundary (design §5.2, XDDD): a separate small service
-//! owns the mailbox roots. Gates hold only a client: they can stage, install, read,
-//! collect and archive under a grant display name — they cannot enumerate another
-//! resident's root or address the filesystem directly. The transport is a unix
-//! socket with owner-only permissions; the protocol is newline-delimited JSON.
 use crate::mailbox::FileMailbox;
 use base64::Engine as _;
 use relay_core::adapters::{Installed, ResidentMailbox, StagedEvidence};
@@ -60,10 +55,6 @@ fn parse_kind(s: &str) -> ReplyKind {
         _ => ReplyKind::Done,
     }
 }
-
-// ---------------------------------------------------------------------------------------
-// client
-// ---------------------------------------------------------------------------------------
 
 pub struct BrokerMailbox {
     socket: PathBuf,
@@ -152,10 +143,6 @@ impl ResidentMailbox for BrokerMailbox {
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// server
-// ---------------------------------------------------------------------------------------
-
 pub struct BrokerServer {
     roots: HashMap<String, PathBuf>,
     boxes: HashMap<String, FileMailbox>,
@@ -232,9 +219,6 @@ impl BrokerServer {
                 Ok(s) => s,
                 Err(_) => continue,
             };
-            // Access control is the socket's filesystem permissions (0600) plus the
-            // broker's fixed resident roots: a caller can only ever address the
-            // configured roots, by grant display name.
             let mut reader = BufReader::new(match stream.try_clone() {
                 Ok(s) => s,
                 Err(_) => continue,

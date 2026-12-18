@@ -1,11 +1,3 @@
-# VPS disk layout, for nixos-anywhere. Simple by choice: one BIOS-boot partition,
-# one ext4 root. Why BIOS and not the ESP+systemd-boot pattern: the box boots
-# legacy (OVH's own image keeps an unused /boot/efi, but /sys/firmware/efi is
-# absent — verified 2026-11-23), and nixos-anywhere's kexec installer inherits
-# the running boot mode. grub on MBR-surrogate is the shape that matches the machine.
-#
-# Device verified on the box 2026-11-23: /dev/sda (KVM QEMU disk; the stable
-# by-id path is /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi0-0-0-0).
 {
   disko.devices = {
     disk = {
@@ -24,7 +16,6 @@
               content = {
                 type = "filesystem";
                 format = "ext4";
-                # Required: disko mounts this at /mnt for nixos-install.
                 mountpoint = "/";
               };
             };

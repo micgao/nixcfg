@@ -1,16 +1,3 @@
-//! relay-gate: one resident's production execution gate on XDDD (design §5.2).
-//! Owns no mailbox files: mailbox operations go to the broker service; room
-//! operations go to Relay over authenticated HTTP; the resident runtime is the
-//! real `household-letta` process, supervised as a child (§4.2).
-//!
-//! Config (JSON):
-//! {
-//!   "resident": "Puck", "credential_file": "...", "room_url": "http://10.37.1.20:8400",
-//!   "broker_socket": "...", "service_dir": "...", "log_path": "...",
-//!   "tool_socket": "...", "heartbeat_ms": 30000, "tick_ms": 500,
-//!   "letta": { "agent_id": "...", "cmd": ["household-letta"], "runs_root": "...",
-//!              "env": [["K","V"]], "prompt_suffix": "...", "max_run_ms": 900000 }
-//! }
 use relay_core::adapters::HouseholdLetta;
 use relay_core::clock::SystemClock;
 use relay_core::ops::RoomOp;
@@ -98,7 +85,6 @@ fn main() {
     .unwrap_or_else(|e| panic!("open gate for {}: {e}", cfg.resident));
     let mut room = HttpRoom::new(&cfg.room_url);
 
-    // Tool socket thread: runtime-bound room tools for this gate's runtimes.
     {
         let socket_path = cfg.tool_socket.clone();
         let broker_socket = cfg.broker_socket.clone();
@@ -160,9 +146,6 @@ fn main() {
         });
     }
 
-    // Route health: this door's lane is ready (supervisor + broker + room reachable
-    // is re-verified continuously by operation; READY here means the gate process
-    // itself is up and stepping).
     use relay_core::clock::Clock as _;
     let boot = relay_core::clock::SystemClock.now_ms();
     let _ = room.call(
@@ -174,8 +157,6 @@ fn main() {
     eprintln!("relay-gate[{}]: running (door of {})", cfg.resident, cfg.room_url);
     loop {
         door.step(&mut room);
-        // Reconcile terminations: a grant Relay has closed must not leave a live
-        // child process behind (§3.6 — termination is observed, not assumed).
         for runtime_id in supervisor.live_runtime_ids() {
             if let Ok(Some(rt)) = door.journal.runtime(&runtime_id) {
                 if door.journal.is_closed(&rt.grant_id).unwrap_or(false) {

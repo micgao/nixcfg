@@ -1,11 +1,9 @@
 { config, lib, ... }:
 
-# Opt-in persistence for the ephemeral root. See docs/storage.md#persistence-persistnix
 let
   cfg = config.persist;
   inherit (lib) mkOption types;
 
-  # See docs/storage.md#bind-mounts
   tmpfiles = "systemd-tmpfiles-setup-sysroot.service";
 
   common = {

@@ -6,7 +6,6 @@ import subprocess
 import sys
 import tempfile
 
-
 def install(out, launcher):
     app = out / 'libexec' / 'languid'
     bin_dir = out / 'bin'
@@ -14,8 +13,6 @@ def install(out, launcher):
     shutil.copytree(Path.cwd(), app, symlinks=True)
     (app / 'nix-node').symlink_to(os.environ['LANGUID_NODE'])
 
-    # pnpm's workspace shim points into its virtual store; keep it aimed at the
-    # package's entry so the copied tree works from the Nix store.
     pi_workspace = app / 'packages' / 'pi-languid' / 'node_modules'
     pi_package = pi_workspace / '@earendil-works' / 'pi-coding-agent'
     pi_manifest = json.loads((pi_package / 'package.json').read_text())
@@ -41,7 +38,6 @@ def install(out, launcher):
         executable.chmod(0o755)
     (bin_dir / 'marshell').symlink_to('languid')
 
-
 def check(out):
     app = out / 'libexec' / 'languid'
     executable = out / 'bin' / 'languid'
@@ -63,7 +59,6 @@ def check(out):
         assert update.returncode == 1 and 'managed by Nix' in update.stderr, update.stderr
         env['PATH'] = str(Path(os.environ['LANGUID_NODE']).parent)
         subprocess.run([pi, '--version'], env=env, check=True)
-
 
 if __name__ == '__main__':
     out = Path(os.environ['out'])

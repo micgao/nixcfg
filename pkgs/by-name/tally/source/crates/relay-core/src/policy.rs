@@ -1,17 +1,11 @@
-//! The enforced policy (design §2.1). The dispatcher reads it directly; a schema check
-//! rejects unknown or inconsistent values (`deny_unknown_fields` + `validate`).
 use crate::clock::{HOUR, MINUTE, SECOND};
 use chrono_tz::Tz;
 use serde::{Deserialize, Serialize};
 
-/// Identities that belong to the real household. The prototype refuses to enrol,
-/// address or wake any of them (design §6.1 "They use no production resident identity").
 pub const PRODUCTION_IDENTITIES: &[&str] =
     &["Michael", "Skye", "Puck", "Slork", "Nova", "Kit", "Astra", "Languid"];
 
-/// The test charter policy shipped with the prototype.
 pub const TEST_POLICY_YAML: &str = include_str!("../../../charter/policy.yaml");
-/// The test charter text (founding charter of design §2, marked as a test charter).
 pub const TEST_CHARTER_MD: &str = include_str!("../../../charter/CHARTER.md");
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -105,18 +99,15 @@ impl Policy {
         Ok(p)
     }
 
-    /// The shipped test charter policy.
     pub fn test_charter() -> Policy {
         Policy::parse(TEST_POLICY_YAML).expect("shipped test policy is valid")
     }
 
-    /// The test charter with a different (still test-only) roster, for protocol fixtures (env F).
     pub fn with_residents(mut self, residents: &[&str]) -> Policy {
         self.residents = residents.iter().map(|s| s.to_string()).collect();
         self
     }
 
-    /// Schema and consistency checks (design §2.1 "A schema check rejects unknown or inconsistent values").
     pub fn validate(&self) -> Result<(), String> {
         let w = &self.work;
         let a = &self.autonomous_turns;
@@ -176,8 +167,6 @@ impl Policy {
         }
     }
 
-    /// Prototype separation guard (design §6.1, §6.8 test 36): the roster must consist of
-    /// disposable test identities only.
     pub fn validate_prototype(&self) -> Result<(), String> {
         for r in self.residents.iter().chain(self.eligible_guests.iter()) {
             ensure_test_identity(r)?;
@@ -193,9 +182,6 @@ impl Policy {
         self.residents.iter().any(|r| r == name)
     }
 
-    /// A guest identity from the charter's eligibility list (§2.4). Decision 1 (15 Dec
-    /// 2026) generalised sponsorship to any guest; the list names the founding-eligible
-    /// guests, and provisioning an identity is what makes a future guest addressable.
     pub fn is_guest(&self, name: &str) -> bool {
         self.eligible_guests.iter().any(|g| g == name)
     }
@@ -208,7 +194,6 @@ impl Policy {
         self.autonomous_turns.compose_windows.iter().filter_map(|s| parse_hhmm(s)).collect()
     }
 
-    // ---- derived durations (milliseconds) ----
     pub fn timed_yield_ms(&self) -> i64 { self.work.timed_yield_minutes as i64 * MINUTE }
     pub fn root_lifetime_ms(&self) -> i64 { self.work.root_lifetime_hours as i64 * HOUR }
     pub fn return_lifetime_ms(&self) -> i64 { self.work.final_return_lifetime_hours as i64 * HOUR }
@@ -221,21 +206,18 @@ impl Policy {
     pub fn max_execution_ms(&self) -> i64 { self.delivery.maximum_execution_minutes as i64 * MINUTE }
     pub fn termination_grace_ms(&self) -> i64 { self.delivery.termination_grace_minutes as i64 * MINUTE }
     pub fn queue_delay_ms(&self) -> i64 { self.account.queue_delay_minutes as i64 * MINUTE }
-    /// Delay before presentation `n+1` after `n` presentations (n >= 1).
     pub fn retry_delay_ms(&self, presentations: u32) -> i64 {
         let idx = presentations.saturating_sub(1) as usize;
         self.delivery.retry_delays_minutes.get(idx).copied().unwrap_or(0) as i64 * MINUTE
     }
 }
 
-/// Identity names: ASCII letters, digits and '-', 1..=32 characters.
 pub fn valid_identity(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 32
         && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 
-/// Hard guard used by enrolment and by every adapter test double.
 pub fn ensure_test_identity(name: &str) -> Result<(), String> {
     if PRODUCTION_IDENTITIES.iter().any(|p| p.eq_ignore_ascii_case(name)) {
         return Err(format!(
@@ -252,7 +234,6 @@ pub fn ensure_test_identity(name: &str) -> Result<(), String> {
 mod tests {
     use super::*;
 
-    /// The test charter must carry exactly the design's numbers (§2.1); only the roster differs.
     #[test]
     fn test_policy_uses_the_design_numbers() {
         let design = include_str!("../../../design.md");

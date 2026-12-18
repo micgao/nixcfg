@@ -1,10 +1,3 @@
-//! One isolated door: mailbox broker + execution gate + household-letta wake adapter +
-//! the disposable resident runtime behind it (design §3.6, §4.2).
-//!
-//! Every step is driven from the gate's durable journal, so the door can be interrupted at
-//! any point and resumed: an action is recorded before staging, `WAKING` is recorded before
-//! the external wake (a restart that finds `WAKING` reports `Ambiguous` and never re-wakes),
-//! and admission, installation, receipt and termination are each journaled.
 use crate::gate::{ActionRec, GateJournal, RuntimeRec};
 use crate::mailbox::FileMailbox;
 use crate::resident::{Resident, ResidentLog, RunState, TurnCtx};
@@ -25,7 +18,6 @@ pub struct MailboxDoor<M: ResidentMailbox = FileMailbox> {
     behaviour: Box<dyn Resident>,
     clock: Arc<dyn Clock>,
     heartbeat_ms: i64,
-    /// Simulates an unreachable XDDD / isolated gate: the door does nothing while paused.
     pub paused: bool,
     pub log: ResidentLog,
 }
@@ -51,10 +43,6 @@ impl MailboxDoor<FileMailbox> {
 }
 
 impl<M: ResidentMailbox> MailboxDoor<M> {
-    /// Production construction (§5.2): the mailbox is supplied by the caller (on XDDD,
-    /// a client of the separate broker service), gate state lives in `service_dir`,
-    /// and production identities are permitted. Everything else — the gate journal,
-    /// admission state machine, evidence flow — is the same code the prototype proved.
     #[allow(clippy::too_many_arguments)]
     pub fn open_with(
         resident: &str,
@@ -101,12 +89,10 @@ impl<M: ResidentMailbox> MailboxDoor<M> {
         Ok(door)
     }
 
-    /// The door's service credential (tests use it to attempt forbidden operations).
     pub fn credential(&self) -> &str {
         &self.credential
     }
 
-    /// Door restart: runtimes executing in a previous door process did not survive it.
     fn recover(&self) -> Result<(), String> {
         for rt in self.journal.runtimes_in(&LIVE).map_err(|e| e.to_string())? {
             self.end_runtime(&rt, None, "runtime did not survive a door restart");
@@ -118,7 +104,6 @@ impl<M: ResidentMailbox> MailboxDoor<M> {
         self.clock.now_ms()
     }
 
-    /// Earliest time at which this door has timed work (heartbeats, slow residents).
     pub fn next_timer(&self) -> Option<i64> {
         let mut t: Vec<i64> = self
             .journal
@@ -133,39 +118,31 @@ impl<M: ResidentMailbox> MailboxDoor<M> {
         t.into_iter().min()
     }
 
-    /// One pass of the door's event loop. Returns true if anything changed.
     pub fn step(&mut self, room: &mut dyn Room) -> bool {
         if self.paused {
             return false;
         }
         let mut progress = false;
-        // 1. retrieve published actions over the authenticated outbound connection
         if let Ok(OpResult::Actions { actions }) = room.call(&self.credential, "", RoomOp::PullActions) {
             for a in actions {
                 if self.journal.record_action(&a, self.now()).expect("gate journal") {
                     progress = true;
                 } else if let Ok(Some(rec)) = self.journal.action(&a.action_id) {
                     if rec.state == "ACKED" {
-                        // Relay did not record our acknowledgement (e.g. it restarted): repeat the
-                        // acknowledgement from the journal. Nothing external is repeated.
                         let _ = self.send_ack(room, &rec);
                     }
                 }
             }
         }
-        // 2. advance every unacknowledged action from its journaled state
         for rec in self.journal.unacked_actions().expect("gate journal") {
             progress |= self.advance_action(room, rec);
         }
-        // 3. runtime starts observed by the admission wrapper
         for start in self.letta.poll_runtime_starts(&self.resident) {
             progress |= self.on_runtime_start(start);
         }
-        // 4. advance runtimes
         for rt in self.journal.runtimes_in(&["STARTING", "ADMITTED", "INSTALLED", "RUNNING", "TERMINATED"]).expect("gate journal") {
             progress |= self.advance_runtime(room, rt);
         }
-        // 5. service heartbeats for admitted runtimes
         self.heartbeats(room);
         progress
     }
@@ -229,7 +206,6 @@ impl<M: ResidentMailbox> MailboxDoor<M> {
                     }
                 }
                 "STAGED" => {
-                    // Journal before attempting the external wake (design §3.6 Entry step 2).
                     self.journal.set_action(&id, "WAKING", None).unwrap();
                     let item = a.relay_item.clone().unwrap_or_default();
                     let msg = WakeMessage {
@@ -252,7 +228,6 @@ impl<M: ResidentMailbox> MailboxDoor<M> {
                     }
                 }
                 "WAKING" => {
-                    // Found after an interruption: the wake may or may not have left. Never repeat it.
                     ev.wake = WakeOutcome::Ambiguous;
                     self.journal.set_action(&id, "WAKE_AMBIGUOUS", Some(&ev)).unwrap();
                 }
@@ -308,7 +283,6 @@ impl<M: ResidentMailbox> MailboxDoor<M> {
                 match room.call(&self.credential, &format!("enter:{}:{}", a.grant_id, rt.runtime_id), op) {
                     Ok(OpResult::Admitted { .. }) => {
                         if self.journal.is_closed(&a.grant_id).unwrap() {
-                            // A delayed acknowledgement cannot resurrect a closed execution (§3.6).
                             self.end_runtime(&rt, None, "admission acknowledgement arrived after local closure");
                         } else {
                             self.journal.set_runtime(&rt.runtime_id, "ADMITTED").unwrap();
@@ -405,8 +379,6 @@ impl<M: ResidentMailbox> MailboxDoor<M> {
         }
     }
 
-    /// Observe termination: collect the designated reply (or final text), remove working
-    /// files into service-only archive, close the admission and record the terminal event.
     fn end_runtime(&self, rt: &RuntimeRec, final_text: Option<String>, note: &str) {
         let Some(rec) = self.journal.action(&rt.action_id).unwrap() else { return };
         let display = rec.action.grant_display;

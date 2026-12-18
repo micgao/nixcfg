@@ -1,11 +1,3 @@
-//! A file mailbox broker for one disposable test resident (design §4.2, §6.1 item 2).
-//!
-//! ```text
-//! <root>/service/staging/   service-only: staged grant files (temp → fsync → rename)
-//! <root>/service/archive/   service-only: working files removed from the mailbox at termination
-//! <root>/service/gate.sqlite, credential
-//! <root>/mailbox/inbox/     resident-visible: installed grant file + designated reply files
-//! ```
 use relay_core::adapters::{Installed, ResidentMailbox, StagedEvidence};
 use relay_core::ids::sha256_hex;
 use relay_core::ops::{DeliveryAction, ReplyEvidence, ReplyKind};
@@ -46,7 +38,6 @@ impl FileMailbox {
     fn inbox(&self, name: &str) -> PathBuf {
         self.root.join("mailbox/inbox").join(name)
     }
-    /// Files currently visible to the resident (test evidence for isolation).
     pub fn visible_files(&self) -> Vec<String> {
         let mut v: Vec<String> = fs::read_dir(self.root.join("mailbox/inbox"))
             .map(|r| r.flatten().map(|e| e.file_name().to_string_lossy().to_string()).collect())

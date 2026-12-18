@@ -1,16 +1,3 @@
-//! relay-bridge: the gadget-lane execution gate (design §4.3 Skye, §4.4 Nova).
-//!
-//! Same gate state machine as the Letta door (relay-doors), with the lane's own
-//! mechanics: staging/installation are bridge-local files the resident reads only
-//! through the bridge's tool socket; the wake is a Muse Gadget SDK pointer message
-//! into the resident's fixed side chat; the resident's turn end (the gadget call's
-//! `--wait` return) is the termination evidence. A gadget turn cannot be
-//! force-stopped from outside: Relay's seal is the enforcement, and the bridge
-//! records that honestly when a termination lands mid-turn.
-//!
-//! `send_enabled: false` is the rehearsal posture: wakes are journaled as simulated
-//! and no message ever reaches the resident's real chat; a rehearsal driver
-//! completes turns with `simulate-turn`.
 use base64::Engine as _;
 use relay_core::clock::{Clock, SystemClock};
 use relay_core::ids::sha256_hex;
@@ -94,7 +81,6 @@ impl Bridge {
     }
 
     fn step(&mut self) {
-        // 1. pull actions; journal new ones; re-ack any whose evidence is complete.
         if let Ok(OpResult::Actions { actions }) = self.call("", RoomOp::PullActions) {
             for a in actions {
                 match self.journal.action(&a.action_id) {
@@ -110,19 +96,16 @@ impl Bridge {
                 }
             }
         }
-        // 2. advance actions
         if let Ok(recs) = self.journal.unacked_actions() {
             for rec in recs {
                 self.advance_action(rec.action, &rec.state);
             }
         }
-        // 3. advance runtimes
         if let Ok(rts) = self.journal.runtimes_in(&["STARTING", "ADMITTED", "INSTALLED", "RUNNING", "TERMINATED"]) {
             for rt in rts {
                 self.advance_runtime(&rt);
             }
         }
-        // 4. heartbeats
         let now = self.now();
         if let Ok(rts) = self.journal.runtimes_in(&["RUNNING"]) {
             for rt in rts {
@@ -239,7 +222,6 @@ impl Bridge {
                 }
             },
             "STAGED" => {
-                // Journal the wake attempt before any external effect (§3.6).
                 let _ = self.journal.set_action(&id, "WAKING", None);
                 let runtime_id = format!("gadget-{id}");
                 let item = a.relay_item.clone().unwrap_or_default();
@@ -294,7 +276,6 @@ impl Bridge {
                         note: Some("SIMULATED wake: send disabled; no message reached the resident".into()),
                     }
                 };
-                // Preserve the staged digests recorded in the STAGED evidence.
                 let mut ev = ev;
                 if let Ok(Some(rec)) = self.journal.action(&id) {
                     if let Some(prev) = rec.evidence {
@@ -457,7 +438,6 @@ impl Bridge {
         } else {
             None
         };
-        // Working files move to the bridge's service-only archive.
         let archive = self.cfg.state_dir.join("archive").join(&display);
         let _ = std::fs::create_dir_all(&archive);
         let _ = std::fs::rename(self.installed_path(&display), archive.join("letter.eml"));
@@ -467,8 +447,6 @@ impl Bridge {
     }
 }
 
-/// Tool socket for the gadget lane: same protocol as the XDDD gate, backed by
-/// bridge-local files instead of the broker.
 fn handle_bridge_tool(
     req: &ToolRequest,
     journal: &GateJournal,
@@ -620,8 +598,6 @@ fn main() {
             let action = get("--action").expect("--action");
             let final_text = get("--final-text").unwrap_or_default();
             let journal = GateJournal::open(&cfg.state_dir.join("bridge.sqlite")).expect("bridge journal");
-            // Find the runtime for this action and wait for the serve loop to bring
-            // it to RUNNING; then drop the completion marker it is waiting for.
             let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
             loop {
                 let rts = journal.runtimes_in(&["STARTING", "ADMITTED", "INSTALLED", "RUNNING"]).unwrap_or_default();
@@ -674,7 +650,6 @@ fn serve(cfg: BridgeConfig) {
     let credential = std::fs::read_to_string(&cfg.credential_file).expect("read bridge credential").trim().to_string();
     let journal = GateJournal::open(&cfg.state_dir.join("bridge.sqlite")).expect("open bridge journal");
 
-    // Tool socket thread.
     {
         let socket_path = cfg.tool_socket.clone();
         let state_dir = cfg.state_dir.clone();

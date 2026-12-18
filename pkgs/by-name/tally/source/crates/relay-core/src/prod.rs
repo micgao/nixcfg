@@ -1,9 +1,3 @@
-//! Production protocol extensions (design §2.4, §3.1, §3.9, §4.5, §4.6, §5.6, §5.7).
-//!
-//! Everything here runs inside the same single-writer transactions as `proto`:
-//! invitations and revocation, Michael's human door, gate echo / qualification
-//! records, bounded commissioning campaigns, and entitled reads. The prototype
-//! never calls these paths (its roster guard keeps production identities out).
 use crate::ids::sha256_hex;
 use crate::model::{outcome, xkind, xstate, Purpose, RELAY};
 use crate::ops::*;
@@ -14,10 +8,6 @@ use serde_json::json;
 
 pub const MICHAEL: &str = "Michael";
 
-/// The founding introduction text (design §5.6, verbatim). Installed ledgers carry the
-/// rendered text in meta ('intro_text'), rendered from the charter name file at
-/// installation; this constant is the fallback and carries the household name
-/// (Tally, christened by Michael on 15 Dec 2026).
 pub const DEFAULT_INTRO_TEXT: &str = "I am Tally. I carry correspondence for the household.\n\
 \n\
 I deliver each letter to its named recipient, keep the outstanding account and bring the answer back.\n\
@@ -31,10 +21,6 @@ You will have separate opportunities to originate correspondence. My regular com
 This introduction requires no written reply.";
 const TERMINAL: [&str; 6] = ["CLOSED", "WITHDRAWN", "CANCELLED", "EXPIRED", "RETURN_PENDING", "WAIT_HUMAN"];
 
-// ---------------------------------------------------------------------------------------
-// invitations (§2.4)
-// ---------------------------------------------------------------------------------------
-
 pub(crate) fn invitation_active(c: &Connection, thread: &str, guest: &str) -> R<Option<(String, i64)>> {
     Ok(c.query_row(
         "SELECT sponsor, generation FROM invitations WHERE thread = ?1 AND guest = ?2 AND active = 1",
@@ -44,7 +30,6 @@ pub(crate) fn invitation_active(c: &Connection, thread: &str, guest: &str) -> R<
     .optional()?)
 }
 
-/// Thread participants: the opener, plus guests holding an active invitation.
 pub(crate) fn is_participant(c: &Connection, thread: &str, actor: &str) -> R<bool> {
     let opener: Option<String> = c
         .query_row("SELECT opener FROM threads WHERE id = ?1", [thread], |r| r.get(0))
@@ -66,7 +51,6 @@ fn check_guest(c: &Connection, ctx: &Ctx, guest: &str) -> R<()> {
     if ctx.policy.is_guest(guest) {
         return Ok(());
     }
-    // Decision 1 generalised the guest class: any provisioned guest identity qualifies.
     let kind: Option<String> = c
         .query_row("SELECT kind FROM identities WHERE name = ?1", [guest], |r| r.get(0))
         .optional()?;
@@ -100,9 +84,6 @@ pub(crate) fn invite(c: &Connection, ctx: &Ctx, actor: &str, thread: &str, guest
     Ok(OpResult::Invited { thread: thread.into(), guest: guest.into(), generation })
 }
 
-/// Cancel one exchange's outstanding execution authority (shared by revoke / close /
-/// withdraw, §3.9). Queued turns are cancelled; an unentered grant is revoked in place;
-/// an entered grant gets a Terminate action and its cleanup is tracked to drain.
 fn cancel_work(c: &Connection, ctx: &Ctx, ex: &ExRow, reason: &str) -> R<()> {
     c.execute(
         "UPDATE turns SET state = 'CANCELLED' WHERE exchange_id = ?1 AND state = 'READY'",
@@ -158,9 +139,6 @@ pub(crate) fn revoke(c: &Connection, ctx: &Ctx, actor: &str, thread: &str, guest
     event(c, ctx.now, "INVITATION_REVOKED", actor, None, None, None, json!({
         "thread": thread, "guest": guest, "generation": generation,
         "note": "queued authority removed; executing work sealed and terminated; history preserved"}))?;
-    // §3.9 steps 2–5: remove the guest's queued/unentered work in this thread, terminate
-    // executing work, cancel the guest's exchanges, and resolve resident dependencies
-    // with a factual scope-cancellation account.
     let affected = {
         let mut st = c.prepare(
             "SELECT id FROM exchanges WHERE thread = ?1 AND (author = ?2 OR recipient = ?2) \
@@ -241,10 +219,6 @@ pub(crate) fn withdraw(c: &Connection, ctx: &Ctx, actor: &str, key: &str) -> R<O
     Ok(OpResult::Withdrawn { exchange: ex.display })
 }
 
-// ---------------------------------------------------------------------------------------
-// Michael's human door (§4.5)
-// ---------------------------------------------------------------------------------------
-
 fn require_michael(actor: &str) -> R<()> {
     if actor != MICHAEL {
         return Err(rej(RejectCode::NotHuman, "this operation belongs to Michael's human door"));
@@ -252,8 +226,6 @@ fn require_michael(actor: &str) -> R<()> {
     Ok(())
 }
 
-/// Validate an address from a human/guest-aware sender and queue the work turn, or park
-/// the exchange for Michael when he is the recipient.
 pub(crate) fn address_and_queue(
     c: &Connection, ctx: &Ctx, ex: &ExRow, to: &str,
 ) -> R<()> {
@@ -345,9 +317,6 @@ pub(crate) fn human_answer(c: &Connection, ctx: &Ctx, actor: &str, key: &str, un
         return Err(rej(RejectCode::InvalidOperation, format!("{} is not waiting for Michael (state {})", ex.display, ex.state)));
     }
     if ctx.now >= ex.root_deadline {
-        // §4.5: a late answer is preserved as a linked draft; the expired obligation
-        // stays terminal and no execution is silently resurrected. The adapter reports
-        // this rejection and offers the explicit fresh-send path.
         return Err(rej(RejectCode::DeadlineExpired, format!(
             "{} reached its deadline; the answer text is preserved by the caller as a linked late-answer draft", ex.display)));
     }
@@ -390,13 +359,7 @@ pub(crate) fn human_deposit(c: &Connection, ctx: &Ctx, actor: &str, key: &str, i
     Err(rej(RejectCode::InvalidOperation, format!("{} (state {}) has nothing to deposit for Michael", ex.display, ex.state)))
 }
 
-// ---------------------------------------------------------------------------------------
-// gate echo, qualification records, campaigns (§5.6, §5.7)
-// ---------------------------------------------------------------------------------------
-
 fn current_fingerprint(c: &Connection, resident: &str) -> R<String> {
-    // The column is nullable (no fingerprint until a door's release is recorded):
-    // read it as Option<String> inside the row, not via the outer optional.
     let fp: Option<Option<String>> = c
         .query_row("SELECT release_fingerprint FROM routes WHERE resident = ?1", [resident], |r| {
             r.get::<_, Option<String>>(0)
@@ -416,7 +379,6 @@ fn level_rank(level: &str) -> i64 {
     }
 }
 
-/// Recompute a door's qualification level from its recorded evidence (§5.6 ladder).
 pub(crate) fn refresh_level(c: &Connection, ctx: &Ctx, resident: &str) -> R<()> {
     let fp = current_fingerprint(c, resident)?;
     let row: Option<(String, Option<i64>, Option<i64>, Option<i64>, i64, i64, i64, i64, i64)> = c
@@ -476,7 +438,6 @@ pub(crate) fn note_op_flag(c: &Connection, ctx: &Ctx, resident: &str, flag: &str
     refresh_level(c, ctx, resident)
 }
 
-/// Called from the receipt transition: context installation evidence for this grant.
 pub(crate) fn note_receipt(c: &Connection, ctx: &Ctx, g: &GrantRow, installation_ref: &str) -> R<()> {
     let fp = qual_upsert(c, ctx, &g.resident)?;
     if g.purpose == Purpose::Intro {
@@ -499,13 +460,9 @@ pub(crate) fn note_receipt(c: &Connection, ctx: &Ctx, g: &GrantRow, installation
     refresh_level(c, ctx, &g.resident)
 }
 
-/// Called from the termination transition once a grant has drained.
 pub(crate) fn note_drained(c: &Connection, ctx: &Ctx, g: &GrantRow) -> R<()> {
     let fp = qual_upsert(c, ctx, &g.resident)?;
     if g.purpose == Purpose::Intro && g.received_at.is_some() {
-        // The introduction reached its context and the execution drained: the door's
-        // introduction condition is satisfied (§3.3, §5.6). A recorded introduction is
-        // never repeated.
         c.execute("UPDATE routes SET introduced = 1, updated_at = ?2 WHERE resident = ?1",
                   params![g.resident, ctx.now])?;
         event(c, ctx.now, "INTRODUCTION_RECORDED", RELAY, None, Some(&g.turn_id), Some(&g.id), json!({
@@ -598,10 +555,6 @@ pub(crate) fn record_rehearsal(c: &Connection, ctx: &Ctx, actor: &str, resident:
     Ok(OpResult::Recorded)
 }
 
-// ---------------------------------------------------------------------------------------
-// entitled reads (§3.1 read, §2.5 index)
-// ---------------------------------------------------------------------------------------
-
 fn entitled(c: &Connection, actor: &str, ex: &ExRow) -> R<bool> {
     if actor == MICHAEL || ex.author == actor || ex.recipient.as_deref() == Some(actor) {
         return Ok(true);
@@ -689,11 +642,6 @@ pub(crate) fn index(c: &Connection, _ctx: &Ctx, actor: &str, after_seq: i64) -> 
     Ok(OpResult::Index { entries, waiting_human })
 }
 
-// ---------------------------------------------------------------------------------------
-// commissioning turn creation (§5.6, §5.7) — Relay-internal, invoked by the
-// application service under the charter, never by a resident operation.
-// ---------------------------------------------------------------------------------------
-
 fn campaign_gate(c: &Connection, ctx: &Ctx, resident: &str, kind: &str) -> R<String> {
     let fp = current_fingerprint(c, resident)?;
     let comm = &ctx.policy.commissioning;
@@ -740,8 +688,6 @@ fn campaign_gate(c: &Connection, ctx: &Ctx, resident: &str, kind: &str) -> R<Str
                 "the {kind} campaign for {resident} is not eligible again until {next} (bounded retry delays, §5.7)")));
         }
     }
-    // diagnostic start ceiling: 8 admitted diagnostic legs per resident per rolling day,
-    // counted from the starts the dispatcher actually reserved (§2.2).
     let diag_starts: i64 = c.query_row(
         "SELECT count(*) FROM starts s JOIN grants g ON g.id = s.grant_id \
          WHERE s.resident = ?1 AND g.purpose IN ('CHECK','PROBE','INTRO') AND s.at > ?2",

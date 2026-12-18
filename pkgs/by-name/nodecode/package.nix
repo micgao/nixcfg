@@ -15,8 +15,6 @@
 
 let
   version = "0.1.23";
-  # Asset names carry the commit a release was built from:
-  # nodecode-<rev>-<platform>.tar.gz. update.nu rewrites it with the version.
   rev = "4512b74b2";
 in
 stdenv.mkDerivation (finalAttrs: {

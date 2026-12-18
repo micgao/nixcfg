@@ -1,14 +1,11 @@
 #!/usr/bin/env nu
-# Bump package.nix to the newest magpie release on GitHub.
 
 const repo = "yetone/magpie"
 
-# "0.1.1825" -> {major minor patch} as ints, for numeric ordering.
 def ver-key [v: string] {
   $v | parse -r '^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)' | first | into int major minor patch
 }
 
-# True if version a is strictly newer than version b.
 def is-newer [a: string, b: string] {
   let diff = ver-key $a | values | zip (ver-key $b | values) | where {|p| $p.0 != $p.1 }
   ($diff | is-not-empty) and ($diff.0.0 > $diff.0.1)
@@ -37,7 +34,6 @@ def main [] {
     return
   }
 
-  # Resolve the tag to a commit; annotated tags point at a tag object first.
   mut obj = http get --headers $headers $"($api)/git/ref/tags/($tag)" | get object
   while $obj.type == "tag" {
     $obj = http get --headers $headers $obj.url | get object
@@ -46,7 +42,6 @@ def main [] {
 
   let hash = nix flake prefetch --json $"github:($repo)/($rev)" | from json | get hash
 
-  # Write everything but vendorHash, then let a failed build tell us the real one.
   $src
   | set-attr version $version
   | set-attr hash $hash

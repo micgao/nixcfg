@@ -1,24 +1,3 @@
-// Give openai-compatible BYOK providers real model metadata.
-//
-// Upstream (src/backend/dev/pi-openai-compatible-provider.ts) discovers
-// models from `{base_url}/models`, which returns bare IDs only. Every
-// discovered model therefore lands on LOCAL_ENDPOINT_DEFAULT_CONTEXT_WINDOW
-// (128000, the legacy sentinel), reasoning: false, and a hard-coded
-// compat.supportsReasoningEffort: false — so a pinned reasoning_effort is
-// never sent and context windows clamp to 128k on every new conversation.
-// Verified against letta 0.34.75 during the 2026-11-30 settings-flap
-// investigation (Slork journal 2026-11-30-heartbeat-timer.md).
-//
-// Three edits:
-//  1. trust endpoint-reported contextLength instead of clamping to 128k;
-//  2. let buildModel pass metadata.thinkingLevelMap through to the model;
-//  3. openAICompatibleDiscover consults a house hint table (regex →
-//     metadata) before falling back to the bare id.
-//  4. widen the discovery timeout (2s is tight under shared-quota latency).
-//
-// getSupportedThinkingLevels then advertises real levels for compat models,
-// so /model and `model set --reasoning` work the same as on built-in
-// providers.
 import { readFileSync, writeFileSync } from "node:fs";
 
 const [bundlePath] = process.argv.slice(2);
@@ -37,25 +16,18 @@ function replaceOnce(label, from, to) {
   bundle = bundle.replace(from, () => to);
 }
 
-// 1. context-length trust (unique, count verified against 0.34.75)
 replaceOnce(
   "clamp",
   "const contextWindow = Math.min(metadata.contextLength ?? LOCAL_ENDPOINT_DEFAULT_CONTEXT_WINDOW, LOCAL_ENDPOINT_DEFAULT_CONTEXT_WINDOW)",
   "const contextWindow = metadata.contextLength ?? LOCAL_ENDPOINT_DEFAULT_CONTEXT_WINDOW",
 );
 
-// 2. thinkingLevelMap passthrough in buildModel's return
 replaceOnce(
   "levelmap",
   "reasoning: metadata.thinking === true,",
   "reasoning: metadata.thinking === true,\n      ...(metadata.thinkingLevelMap ? { thinkingLevelMap: metadata.thinkingLevelMap } : {}),",
 );
 
-// 3. hint table for openai-compatible discovery. Mirror the built-in
-// catalog entry for each model (levels exactly as the vendor's map defines
-// them — qwen3.8-flash genuinely has no "high": off/minimal/high/max are
-// null upstream, so only low/medium/xhigh are advertised). Whole-function
-// replacement: the map line alone also exists in another local provider.
 const discover = [
   "var openAICompatibleDiscover = async (context3) => {",
   "  const list = await context3.fetchJson(`${context3.openAIBaseURL}/models`);",
@@ -77,7 +49,6 @@ const discovered = [
 ].join("\n");
 replaceOnce("discover-hint", discover, discovered);
 
-// 4. discovery timeout 2s -> 5s (shared-quota endpoints answer slowly).
 replaceOnce(
   "timeout",
   "LOCAL_ENDPOINT_DISCOVERY_TIMEOUT_MS = 2000",

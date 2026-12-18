@@ -1,19 +1,3 @@
-//! relay-tool: the runtime-side CLI for a Tally working turn (design §3.2).
-//! It carries no credential and no mailbox path: the runtime binding (runtime ID +
-//! the wake's action reference) and the tool endpoint come from the environment or
-//! a small config file, and the gate/bridge resolves everything else from its
-//! journal.
-//!
-//! Transports:
-//!   unix: RELAY_TOOL_SOCKET=/path/tool.sock            (same host as the gate)
-//!   ssh:  RELAY_TOOL_SSH_HOST=bogg RELAY_TOOL_SSH_CONFIG=... \
-//!         RELAY_TOOL_REMOTE_SOCKET=/path/tool.sock     (via relay-tool-serve-once)
-//!
-//! Usage:
-//!   relay-tool await [--timeout-ms N]     wait for the letter to be installed
-//!   relay-tool read                       print the installed letter to stdout
-//!   relay-tool tool '<ToolCall JSON>'     call a room tool (finish/consult/...)
-//!   relay-tool reply DONE|UNFINISHED [FILE]  write the designated reply file
 use base64::Engine as _;
 use relay_core::ops::ToolCall;
 use relay_doors::toolproto::{tool_call_unix, ToolRequest, ToolResponse};
