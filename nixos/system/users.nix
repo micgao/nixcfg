@@ -85,6 +85,7 @@ in
           inputs.llm-agents.packages.${system}.dsh
           inputs.llm-agents.packages.${system}.jcode
           letta-patched
+	  letta-acp
           nodecode
           freehand
           unsloth-nix
