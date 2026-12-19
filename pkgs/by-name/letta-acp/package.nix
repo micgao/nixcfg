@@ -2,59 +2,48 @@
   lib,
   pkgs,
   buildNpmPackage,
-  fetchurl,
   importNpmLock,
   nodejs_22,
-  python3,
-  gnumake,
-  gcc,
 }:
 let
-  # Full nodejs, not slim: node-gyp needs the Python that comes with it.
   nodejs = nodejs_22;
 
-  # The registry tarball ships no lockfile. This one was generated from its
-  # package.json (`npm install --package-lock-only`); regenerate on a bump.
-  packageLock = lib.importJSON ./package-lock.json;
+  # The household's fork of Cameron Pfiffer's languid ACP adapter, on a Letta
+  # backend (see its README): it replaces @letta-ai/letta-acp 0.1.11, whose
+  # prompts hung while background runs (reflection, dreams) were active.
+  # The repo is outside this flake, and pure evaluation refuses its absolute
+  # path, so a pinned commit of it is fetched by git. To take new work, set
+  # rev to `git -C /srv/goodfellow/repos/letta-acp rev-parse HEAD`.
+  rev = "548c0a0ef0ff013782fceb21558da1de734f6d0d";
+  src = builtins.fetchGit {
+    url = "file:///srv/goodfellow/repos/letta-acp";
+    ref = "main";
+    inherit rev;
+  };
 in
-buildNpmPackage (finalAttrs: {
+buildNpmPackage {
   pname = "letta-acp";
-  version = "0.1.11";
+  version = (lib.importJSON "${src}/package.json").version;
+  inherit src nodejs;
 
-  src = fetchurl {
-    url = "https://registry.npmjs.org/@letta-ai/letta-acp/-/letta-acp-${finalAttrs.version}.tgz";
-    hash = "sha256-h0NuX9S8eBwPYOLC/Pjtpcizwkv6GMd6kcPVqXzR1Yc=";
-  };
-
-  inherit nodejs;
-
-  # importNpmLock fetches each dependency by its lockfile integrity and its
-  # hook puts the lockfile in place, so the source needs no patching.
-  npmDeps = importNpmLock {
-    package = packageLock.packages."";
-    inherit packageLock;
-  };
-  # The hook's nodejs supplies node-gyp's headers; build against the runtime.
+  # importNpmLock reads the repo's package.json and package-lock.json and
+  # fetches each dependency by its lockfile integrity.
+  npmDeps = importNpmLock { npmRoot = src; };
   npmConfigHook = importNpmLock.npmConfigHook.override {
     callPackages = lib.callPackagesWith (pkgs // { inherit nodejs; });
   };
 
-  # node-pty (via @letta-ai/letta-code) compiles a native addon with node-gyp.
-  nativeBuildInputs = [
-    python3
-    gnumake
-    gcc
-  ];
+  # The Letta SDK names @letta-ai/letta-code as a peer, but the adapter only
+  # uses its remote client: the peer (and its native node-pty) stays out, so
+  # nothing compiles. The repo's .npmrc says the same; this covers every npm
+  # step here, prune included.
+  npmFlags = [ "--legacy-peer-deps" ];
 
-  # dist/ ships prebuilt. npm pack runs `prepare` (tsc, with no tsconfig in
-  # the tarball) even under --ignore-scripts, so the patch drops it.
-  dontNpmBuild = true;
-  patches = [ ./drop-prepare.patch ];
+  # npmBuildHook runs `npm run build`: tsc compiles src/ to dist/.
 
   meta = {
-    description = "ACP adapter that exposes a Letta agent to ACP clients";
-    homepage = "https://github.com/letta-ai/letta-acp";
-    license = lib.licenses.asl20;
+    description = "ACP adapter that exposes a Letta agent to ACP clients (household fork of languid's)";
+    license = lib.licenses.mit;
     mainProgram = "letta-acp";
   };
-})
+}
