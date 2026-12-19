@@ -1,31 +1,47 @@
 # See docs/glue-law.md
 {
   lib,
-  writers,
+  stdenv,
+  bash,
+  makeWrapper,
   letta-patched,
 }:
-let
-  config = [
+stdenv.mkDerivation {
+  name = "household-letta";
+
+  src = ./.;
+
+  nativeBuildInputs = [ makeWrapper ];
+  buildInputs = [ bash ];
+
+  dontConfigure = true;
+  dontBuild = true;
+
+  installPhase = ''
+    runHook preInstall
+    mkdir -p $out/bin
+    install -Dm755 household-letta.sh $out/bin/household-letta
+    patchShebangs $out/bin/household-letta
     # --set-default: baked defaults, still overridable from the environment —
-    # which is what the tests need to intercept the exec.
-    "--set-default"
-    "HOUSEHOLD_CLI_LETTA"
-    (lib.getExe letta-patched)
-    # The live household backend state root (the CLI reads its state under
-    # $HOME/.letta). No re-exec: the state is micgao-owned 0700.
-    "--set-default"
-    "HOUSEHOLD_CLI_HOME"
-    "/persist/letta-household"
-  ];
-in
-(writers.writePython3Bin "household-letta" { makeWrapperArgs = config; } ./household-letta.py)
-.overrideAttrs
-  {
-    passthru.tests = writers.writePython3Bin "household-cli-tests" {
-      makeWrapperArgs = [
-        "--set"
-        "HOUSEHOLD_CLI_SRC"
-        "${./household-letta.py}"
-      ];
-    } ./test_household-cli.py;
-  }
+    # which is what the tests use to intercept the exec.
+    wrapProgram $out/bin/household-letta \
+      --set-default HOUSEHOLD_CLI_LETTA ${lib.getExe letta-patched} \
+      --set-default HOUSEHOLD_CLI_HOME /persist/letta-household
+    runHook postInstall
+  '';
+
+  passthru.tests = stdenv.mkDerivation {
+    name = "household-cli-tests";
+    src = ./.;
+    nativeBuildInputs = [ bash ];
+    dontConfigure = true;
+    dontBuild = true;
+    installPhase = ''
+      runHook preInstall
+      mkdir -p $out/bin
+      install -Dm755 test_household-cli.sh $out/bin/test_household-cli
+      patchShebangs $out/bin/test_household-cli
+      runHook postInstall
+    '';
+  };
+}
