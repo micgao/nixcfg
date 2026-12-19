@@ -83,14 +83,16 @@ in
           inputs.llm-agents.packages.${system}.herdr-core
           inputs.llm-agents.packages.${system}.omp
           inputs.llm-agents.packages.${system}.dsh
-          inputs.llm-agents.packages.${system}.jcode
+	  antigravity-acp
           letta-patched
-	  letta-acp
+          letta-acp
           nodecode
           freehand
           unsloth-nix
           magpie
           reaper-wayland
+	  yabridge
+	  yabridgectl
           claude-code
           languid
           telegram-desktop
