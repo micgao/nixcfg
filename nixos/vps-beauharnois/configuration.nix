@@ -100,7 +100,6 @@
     letta-patched
     nodejs
     inputs.llm-agents.packages.${stdenv.hostPlatform.system}.herdr-core
-    inputs.llm-agents.packages.${stdenv.hostPlatform.system}.paperclip
   ];
   environment.shells = with pkgs; [
     nushell
