@@ -22,6 +22,15 @@
       url = "github:micgao/stoop";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Source only, not a flake: pinned so Gradient's restricted evaluation
+    # can fetch it as a flake.lock input. A builtins.fetchGit inside the
+    # package fails there ("the input fetch failed") because eval fetches
+    # are limited to inputs pinned in flake.lock. To take new work, bump
+    # the rev here and run: nix flake update clappercp
+    clappercp = {
+      url = "github:micgao/clappercp/548c0a0ef0ff013782fceb21558da1de734f6d0d";
+      flake = false;
+    };
     fsel = {
       url = "github:Mjoyufull/fsel";
       inputs.nixpkgs.follows = "nixpkgs";

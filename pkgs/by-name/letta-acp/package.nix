@@ -4,6 +4,7 @@
   buildNpmPackage,
   importNpmLock,
   nodejs_22,
+  inputs,
 }:
 let
   nodejs = nodejs_22;
@@ -11,15 +12,10 @@ let
   # The household's fork of Cameron Pfiffer's languid ACP adapter, on a Letta
   # backend (see its README): it replaces @letta-ai/letta-acp 0.1.11, whose
   # prompts hung while background runs (reflection, dreams) were active.
-  # The repo is outside this flake, and pure evaluation refuses its absolute
-  # path, so a pinned commit of it is fetched by git. To take new work, set
-  # rev to `git -C /srv/goodfellow/repos/letta-acp rev-parse HEAD`.
-  rev = "548c0a0ef0ff013782fceb21558da1de734f6d0d";
-  src = builtins.fetchGit {
-    url = "https://github.com/micgao/clappercp.git";
-    ref = "main";
-    inherit rev;
-  };
+  # The repo is outside this flake; it comes in as a pinned flake input
+  # (see flake.nix) so restricted CI evaluation can fetch it. The overlay
+  # already passes inputs into every package's scope.
+  src = inputs.clappercp;
 in
 buildNpmPackage {
   pname = "letta-acp";
