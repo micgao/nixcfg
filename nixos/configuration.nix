@@ -30,6 +30,7 @@
     ./desktop/gaming.nix
     ./desktop/polkitagent.nix
     ./desktop/clip-persist.nix
+    ./desktop/hyprpaper.nix
     ./desktop/rex.nix
 
     ./audio/pipewire.nix
