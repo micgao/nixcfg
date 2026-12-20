@@ -83,7 +83,9 @@ in
           inputs.llm-agents.packages.${system}.herdr-core
           inputs.llm-agents.packages.${system}.omp
           inputs.llm-agents.packages.${system}.dsh
-	  antigravity-acp
+          inputs.llm-agents.packages.${system}.hermes-agent
+          inputs.llm-agents.packages.${system}.hermes-desktop
+          antigravity-acp
           letta-patched
           letta-acp
           nodecode
@@ -91,8 +93,8 @@ in
           unsloth-nix
           magpie
           reaper-wayland
-	  yabridge
-	  yabridgectl
+          yabridge
+          yabridgectl
           claude-code
           languid
           telegram-desktop
