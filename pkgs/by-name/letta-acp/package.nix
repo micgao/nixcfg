@@ -16,7 +16,7 @@ let
   # rev to `git -C /srv/goodfellow/repos/letta-acp rev-parse HEAD`.
   rev = "548c0a0ef0ff013782fceb21558da1de734f6d0d";
   src = builtins.fetchGit {
-    url = "file:///srv/goodfellow/repos/letta-acp";
+    url = "https://github.com/micgao/clappercp.git";
     ref = "main";
     inherit rev;
   };
