@@ -43,7 +43,6 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
     hyprland.url = "github:hyprwm/Hyprland";
     neovim.url = "github:nix-community/neovim-nightly-overlay";
-    yazi.url = "github:sxyazi/yazi";
     rex.url = "https://pkgs.superlogical.com/rex/nix/snapshot.tar.gz";
   };
 

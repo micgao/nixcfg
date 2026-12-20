@@ -97,6 +97,7 @@ in
           yabridgectl
           claude-code
           languid
+	  yazi
           telegram-desktop
           arduino-ide
           spotify

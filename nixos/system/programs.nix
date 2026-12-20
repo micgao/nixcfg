@@ -32,9 +32,5 @@ in
       defaultEditor = true;
       viAlias = true;
     };
-    yazi = {
-      enable = true;
-      package = inputs.yazi.packages.${system}.default;
-    };
   };
 }
