@@ -14,18 +14,18 @@ in
       "f58ee0"
       "9ae6a0"
       "f0d48a"
-      "c58fff"
+      "d2a6ff"
       "fdfdfe"
       "ffbb88"
-      "868690"
+      "9898a4"
       "131317"
       "f58ee0"
       "9ae6a0"
       "f0d48a"
-      "c58fff"
+      "d2a6ff"
       "fdfdfe"
       "ffbb88"
-      "868690"
+      "9898a4"
     ];
   };
 
