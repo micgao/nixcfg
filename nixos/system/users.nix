@@ -71,6 +71,7 @@ in
           inputs.wezterm.packages.${system}.default
           inputs.fsel.packages.${system}.default
           inputs.llm-agents.packages.${system}.claude-desktop
+          inputs.llm-agents.packages.${system}.claude-code
           inputs.llm-agents.packages.${system}.pi
           inputs.llm-agents.packages.${system}.aven
           inputs.llm-agents.packages.${system}.antigravity-hub
@@ -83,8 +84,6 @@ in
           inputs.llm-agents.packages.${system}.herdr-core
           inputs.llm-agents.packages.${system}.omp
           inputs.llm-agents.packages.${system}.dsh
-          inputs.llm-agents.packages.${system}.hermes-agent
-          inputs.llm-agents.packages.${system}.hermes-desktop
           antigravity-acp
           letta-patched
           letta-acp
@@ -95,7 +94,6 @@ in
           reaper-wayland
           yabridge
           yabridgectl
-          claude-code
           languid
 	  yazi
           telegram-desktop

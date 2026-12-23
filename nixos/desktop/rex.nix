@@ -1,5 +1,9 @@
-{ ... }:
+{ inputs, pkgs, ... }:
 {
+  environment.systemPackages = [
+    inputs.rex-rune.packages.${pkgs.stdenv.hostPlatform.system}.default
+  ];
+
   services.rex.loginServer = {
     enable = true;
     socketActivation = true;

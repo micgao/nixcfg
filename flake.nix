@@ -44,6 +44,10 @@
     hyprland.url = "github:hyprwm/Hyprland";
     neovim.url = "github:nix-community/neovim-nightly-overlay";
     rex.url = "https://pkgs.superlogical.com/rex/nix/snapshot.tar.gz";
+    rex-rune = {
+      url = "github:shuv1337/rex-rune/v0.23.1";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
