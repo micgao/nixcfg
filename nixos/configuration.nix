@@ -35,6 +35,7 @@
 
     ./audio/pipewire.nix
     ./audio/audirvana.nix
+    ./audio/mpd.nix
     ./audio/gmediarender.nix
     ./audio/reaper.nix
 
