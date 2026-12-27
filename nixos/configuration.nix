@@ -32,6 +32,7 @@
     ./desktop/clip-persist.nix
     ./desktop/hyprpaper.nix
     ./desktop/rex.nix
+    ./desktop/a11y.nix
 
     ./audio/pipewire.nix
     ./audio/audirvana.nix

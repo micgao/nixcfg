@@ -87,6 +87,7 @@ in
           antigravity-acp
           letta-patched
           letta-acp
+	  pi-roam
           nodecode
           freehand
           unsloth-nix
