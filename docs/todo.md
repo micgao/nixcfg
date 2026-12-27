@@ -4,19 +4,6 @@ Open work only; completed decisions belong in the relevant operational doc.
 
 ## TODO
 
-### Convert the rest of the shell glue
-
-Runtime scripts to convert under the [glue law](glue-law.md):
-
-- `storage/ephemeral-root.nix`: `wipe-root` runs in the initrd, so it needs
-  Python there or a different answer;
-- `hardware/gpu-wedge-capture.nix`: a `writeShellScript`;
-- `ai/slork-door.nix`: `slork-heartbeat`'s `script` (an awk pipe into
-  `slork-talk`);
-- `ai/household-backend-sync.nix`: its `script` (one `rsync` call, which
-  could be a plain `ExecStart`);
-- `search/`: `refresh.sh` and the `qmd-history-refresh` wrapper.
-
 ### Nix memory growth while substituting
 
 A candidate cause of the desktop freezes, beside the GPU wedges that

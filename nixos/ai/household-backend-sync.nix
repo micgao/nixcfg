@@ -2,7 +2,7 @@
 # backup. The desktop holds the whole household's agent state (both
 # agents' conversations and memory live in one backend tree on
 # /persist); if its disk dies, everything since the last MemFS push
-# would die with it. This unit rsyncs that tree to slork@pi over
+# would die with it. This unit rsyncs that tree to the pi over
 # tailscale, so a copy exists on a second machine.
 #
 # Trial run 2026-12-04, verified byte-level: 16,885 files / 573MB in
@@ -25,9 +25,10 @@
 }:
 let
   backendDir = "${config.household.appServer.home}/.letta/lc-local-backend";
-  # slork's own tailscale-ssh identity on the pi; the trial proved this
-  # path works as micgao with no key files.
-  target = "slork@100.96.39.105:desktop-backend-snapshot/";
+  # tailscale ssh as micgao@ works with no key files (Authenticated using
+  # "none"). After the dec 20 rebuild the pi is 100.81.36.82 and has no
+  # slork account.
+  target = "micgao@100.81.36.82:desktop-backend-snapshot/";
 in
 {
   config = {
@@ -49,16 +50,11 @@ in
         Group = "users";
         # The trial took under a minute; leave room for a slow link.
         TimeoutStartSec = "30min";
+        # -a preserves everything; --stats lands the transfer report in the
+        # journal so each run is auditable. Credentials never leave the box:
+        # secrets/ and providers/auth.json are excluded, full stop.
+        ExecStart = "${pkgs.rsync}/bin/rsync -a --stats --exclude=secrets --exclude=providers/auth.json ${backendDir}/ ${target}";
       };
-      # -a preserves everything; --stats lands the transfer report in the
-      # journal so each run is auditable. Credentials never leave the box:
-      # secrets/ and providers/auth.json are excluded, full stop.
-      script = ''
-        rsync -a --stats \
-          --exclude='secrets' \
-          --exclude='providers/auth.json' \
-          ${backendDir}/ ${target}
-      '';
     };
 
     systemd.timers.household-backend-sync = {

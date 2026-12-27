@@ -53,26 +53,18 @@ in
       requisite = [ "${config.household.appServer.unit}.service" ];
       unitConfig.ConditionPathExists = "${promptFile}";
       environment.HOME = appServer.home;
-      # gawk on the unit PATH: `script` below strips the prompt's YAML
-      # frontmatter with awk, and the service's default closure
-      # (coreutils/findutils/grep/sed/systemd) does not carry gawk. Without this
-      # line every fire dies: awk not found -> slork-talk empty message -> exit 2.
-      path = [ pkgs.gawk ];
       serviceConfig = {
         Type = "oneshot";
         User = "micgao";
         Group = "users";
         # slork-talk gives the turn ten minutes; this is the wedge backstop.
         TimeoutStartSec = "15min";
+        # slork-heartbeat strips the prompt file's YAML frontmatter (memory
+        # metadata, not waking text) and pipes the rest to slork-talk. Exit 0
+        # only on a completed turn; failures show in `systemctl status
+        # slork-heartbeat.service` and in the door's own line.
+        ExecStart = "${pkgs.slork-heartbeat}/bin/slork-heartbeat ${promptFile}";
       };
-      # The wrapper named slork-talk runs the stdin-contract body script with
-      # the declared token and agent. The awk strips the prompt file's YAML
-      # frontmatter — memory metadata, not waking text. Exit 0 only on a
-      # completed turn; failures show in `systemctl status
-      # slork-heartbeat.service` and in the door's own line.
-      script = ''
-        awk 'c<2 { if ($0=="---") c++; next } 1' ${promptFile} | ${pkgs.slork-door}/bin/slork-talk
-      '';
     };
 
     systemd.timers.slork-heartbeat = {

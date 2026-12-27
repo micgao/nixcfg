@@ -95,7 +95,8 @@ in
           yabridge
           yabridgectl
           languid
-	  yazi
+          pi-roam
+          yazi
           telegram-desktop
           arduino-ide
           spotify

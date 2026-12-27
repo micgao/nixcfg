@@ -85,6 +85,21 @@ records for its own system, so ASDF judges the fasls stale and compiles
 cell folders into `src/fasl/`, which is read-only in the store. Without
 them, cells compile once into the user's own ASDF cache.
 
+### Pi Roam
+
+`pi-roam` is `pkgs/by-name/pi-roam`, installed in `users.users.micgao.packages`.
+It packages the prebuilt pieces from the upstream stable manifest on
+`dl.earendil.com` (the command-line installer's source), because Pi Roam's
+runtime is a matched Node 26.15.1 with esbuild 0.28.2 plus its pi-env daemons,
+not a plain npm install. `install.py` lays the pieces out as the command-line
+install does: the launcher reads its build's `node` and `pi-env` links, pi-env
+ships every system's daemon because a server deploys them over SSH, and the
+Node binary is patched to NixOS's loader while keeping its bundled libatomic
+on the RUNPATH. `update.nu` reads the stable manifest, updates every piece hash
+and the package version from the build's commit, and does not use the
+installer itself. Run from the store, the package is read-only; update it with
+`update.nu` and rebuild instead of `pi-roam upgrade`.
+
 ### Letta history search
 
 Run `qmd-history-refresh` manually to export transcripts and update the history

@@ -22,11 +22,6 @@
       url = "github:micgao/stoop";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Source only, not a flake: pinned so Gradient's restricted evaluation
-    # can fetch it as a flake.lock input. A builtins.fetchGit inside the
-    # package fails there ("the input fetch failed") because eval fetches
-    # are limited to inputs pinned in flake.lock. To take new work, bump
-    # the rev here and run: nix flake update clappercp
     clappercp = {
       url = "github:micgao/clappercp/548c0a0ef0ff013782fceb21558da1de734f6d0d";
       flake = false;
@@ -44,10 +39,6 @@
     hyprland.url = "github:hyprwm/Hyprland";
     neovim.url = "github:nix-community/neovim-nightly-overlay";
     rex.url = "https://pkgs.superlogical.com/rex/nix/snapshot.tar.gz";
-    rex-rune = {
-      url = "github:shuv1337/rex-rune/v0.23.1";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs =

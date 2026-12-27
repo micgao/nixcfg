@@ -27,7 +27,7 @@ sudo nixos-rebuild switch --flake .               # apply on the host
 sudo nixos-rebuild boot --flake .                 # apply at next boot (needed for initrd changes)
 nix build .#audirvana-studio                      # build one local package (any dir under pkgs/by-name)
 nix flake update [input]                          # bump flake.lock
-pkgs/by-name/audirvana-studio/update.sh           # bump that package's version/hash
+pkgs/by-name/audirvana-studio/update.nu           # bump that package's version/hash
 pkgs/by-name/unsloth-nix/update.nu                # same, in nushell
 pkgs/by-name/magpie/update.nu                     # same, also refreshes rev and vendorHash
 ```

@@ -7,7 +7,7 @@
 let
   backup = writers.writePython3Bin "rustic-backup" {
     makeWrapperArgs = [
-      "--prefix"
+      "--suffix"
       "PATH"
       ":"
       (lib.makeBinPath [ rustic ])

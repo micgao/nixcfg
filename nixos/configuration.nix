@@ -45,9 +45,8 @@
     ./ai/puck-jobs.nix
     ./ai/stoop-client.nix
     ./ai/puck.nix
-    ./ai/tally.nix
     ./ai/ollama.nix
-    ./ai/open-webui.nix
+    # ./ai/open-webui.nix
 
     ./search/letta-history-index.nix
 

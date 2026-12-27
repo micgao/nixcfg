@@ -14,16 +14,17 @@ in
     after = [ rootDeviceUnit ];
     before = [ "sysroot.mount" ];
     unitConfig.DefaultDependencies = false;
-    serviceConfig.Type = "oneshot";
-    script = ''
-      mkdir -p /wipe-root
-      mount -t btrfs -o subvolid=5 ${rootDevice} /wipe-root
-      if [ -e /wipe-root/root ]; then
-        btrfs subvolume delete --recursive /wipe-root/root
-      fi
-      btrfs subvolume create /wipe-root/root
-      umount /wipe-root
-    '';
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = [
+        "/bin/mkdir -p /wipe-root"
+        "/bin/mount -t btrfs -o subvolid=5 ${rootDevice} /wipe-root"
+        # - prefix: absent root subvolume on a fresh disk is not an error.
+        "-/bin/btrfs subvolume delete --recursive /wipe-root/root"
+        "/bin/btrfs subvolume create /wipe-root/root"
+        "/bin/umount /wipe-root"
+      ];
+    };
   };
 
   fileSystems."/persist".neededForBoot = true;

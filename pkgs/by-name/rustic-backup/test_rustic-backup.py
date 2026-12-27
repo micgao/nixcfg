@@ -2,6 +2,7 @@
 
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -16,7 +17,7 @@ class Backup(unittest.TestCase):
         self.log = os.path.join(tmp, "rustic.log")
         fake = os.path.join(tmp, "rustic")
         with open(fake, "w") as f:
-            f.write("#!/usr/bin/env python3\n"
+            f.write("#!" + sys.executable + "\n"
                     "import sys\n"
                     f"open({self.log!r}, 'a').write("
                     "' '.join(sys.argv[1:]) + '\\n')\n")
