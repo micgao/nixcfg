@@ -26,6 +26,10 @@
       url = "github:micgao/clappercp/548c0a0ef0ff013782fceb21558da1de734f6d0d";
       flake = false;
     };
+    colibri-bridge = {
+      url = "path:/srv/goodfellow/repos/colibri-bridge";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     fsel = {
       url = "github:Mjoyufull/fsel";
       inputs.nixpkgs.follows = "nixpkgs";

@@ -35,6 +35,13 @@ in
       { path = "/var/lib/tailscale"; }
       { path = "/var/lib/systemd/timers"; }
       {
+        path = "/var/lib/colibri-bridge";
+        bind = false;
+        inherit (config.users.users.micgao) uid;
+        inherit (config.users.groups.users) gid;
+        mode = "0700";
+      }
+      {
         path = "/srv/goodfellow";
         inherit (config.users.users.micgao) uid;
         inherit (config.users.groups.goodfellow) gid;

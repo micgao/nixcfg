@@ -41,6 +41,7 @@
     ./audio/reaper.nix
 
     ./ai/letta-household.nix
+    ./ai/colibri-bridge.nix
     ./ai/slork-door.nix
     ./ai/household-backend-sync.nix
     ./ai/puck-jobs.nix

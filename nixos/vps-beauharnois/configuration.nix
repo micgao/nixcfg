@@ -14,6 +14,7 @@
     ./disko.nix
     (modulesPath + "/profiles/qemu-guest.nix")
     inputs.disko.nixosModules.disko
+    inputs.rex.nixosModules.default
   ];
 
   nixpkgs.hostPlatform = "x86_64-linux";
@@ -23,16 +24,17 @@
     "flakes"
   ];
 
+  virtualisation = {
+    docker = {
+      enable = true;
+      rootless.enable = true;
+    };
+  };
+
   boot = {
-    # BIOS/legacy boot: /sys/firmware/efi is absent on this box, so
-    # systemd-boot has no door. grub on the GPT BIOS-boot partition.
-    # disko sets grub.devices from the EF02 partition; do not set it again.
     loader.grub.enable = true;
   };
 
-  # Root mount by physical partition path: bios-boot is partition 1, root is
-  # partition 2 (disko partitions in declaration order). The by-label device
-  # hung the first boot forever — physical paths just exist.
   fileSystems."/".device = lib.mkForce "/dev/sda2";
 
   networking = {
@@ -57,6 +59,7 @@
   };
 
   services.tailscale.enable = true;
+  services.rex.enable = true;
 
   users.users = {
     root.openssh.authorizedKeys.keys = [
@@ -66,6 +69,10 @@
     ];
     micgao = {
       isNormalUser = true;
+      extraGroups = [
+        "rex"
+	"docker"
+      ];
       shell = pkgs.nushell;
       openssh.authorizedKeys.keys = [
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINTNRGoX7I7lW1xE/PRII9J+g2COFiovW9AdnG/+bAXP micgao@pm.me"
@@ -100,6 +107,8 @@
     letta-patched
     nodejs
     inputs.llm-agents.packages.${stdenv.hostPlatform.system}.herdr-core
+    inputs.llm-agents.packages.${stdenv.hostPlatform.system}.claude-code
+    inputs.llm-agents.packages.${stdenv.hostPlatform.system}.codex
   ];
   environment.shells = with pkgs; [
     nushell
