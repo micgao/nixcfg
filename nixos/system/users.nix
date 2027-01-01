@@ -108,6 +108,10 @@ in
           kitty
           ghostty
           zed-editor
+	  copilot-language-server
+	  marksman
+	  markdown-oxide
+	  nixd
           discord
           protonplus
           wiremix

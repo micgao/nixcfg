@@ -67,7 +67,10 @@
         final: prev:
         import ./pkgs {
           inherit (prev) lib;
-          callPackage = final.newScope { inherit inputs; };
+          callPackage = final.newScope {
+            inherit inputs;
+            nushellStock = prev.nushell;
+          };
         };
       formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
       packages = forAllSystems (
