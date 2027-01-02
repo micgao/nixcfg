@@ -1,5 +1,3 @@
-# VPS in Beauharnois (OVH), the succession trial's second platform. The
-# trial's candidates are retired; see ./README.md for what is left.
 {
   inputs,
   lib,
@@ -71,7 +69,7 @@
       isNormalUser = true;
       extraGroups = [
         "rex"
-	"docker"
+        "docker"
       ];
       shell = pkgs.nushell;
       openssh.authorizedKeys.keys = [

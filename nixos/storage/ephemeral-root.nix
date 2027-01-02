@@ -19,7 +19,6 @@ in
       ExecStart = [
         "/bin/mkdir -p /wipe-root"
         "/bin/mount -t btrfs -o subvolid=5 ${rootDevice} /wipe-root"
-        # - prefix: absent root subvolume on a fresh disk is not an error.
         "-/bin/btrfs subvolume delete --recursive /wipe-root/root"
         "/bin/btrfs subvolume create /wipe-root/root"
         "/bin/umount /wipe-root"
@@ -84,7 +83,6 @@ in
     ConditionPathIsMountPoint = "/etc/machine-id";
   };
 
-  # See docs/storage.md#varlog-at-shutdown
   systemd.units."var-log.mount" = {
     overrideStrategy = "asDropin";
     text = ''

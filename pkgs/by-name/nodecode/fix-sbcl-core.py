@@ -25,7 +25,7 @@ fails the build instead of shipping a binary that cannot start.
 import struct
 import sys
 
-TRAILER = struct.Struct("<QQ")  # (image file offset, CORE_MAGIC)
+TRAILER = struct.Struct("<QQ")
 U64 = struct.Struct("<Q")
 
 
@@ -57,7 +57,7 @@ def fix(pristine, patched):
         raise ValueError(f"{patched}: trailer magic changed, refusing")
 
     if magic_at(patched, stale) == magic:
-        return None  # the image did not move
+        return None
 
     with open(patched, "rb") as f:
         size = f.seek(0, 2)

@@ -1,8 +1,3 @@
-# The household App Server (Puck's agent, Slork's room, stoop, relay, door),
-# running under User=micgao.
-#
-# Consumers (puck-jobs.nix, stoop-client.nix) read url/unit/tokenFile from
-# household.appServer, so one flag moves all of them together.
 {
   config,
   pkgs,
@@ -13,17 +8,13 @@ let
   cfg = config.household.appServer;
   package = pkgs.letta-patched;
 
-  # Git refuses repositories owned by another user unless listed.
   gitConfig = pkgs.writeText "household-gitconfig" ''
     [safe]
         directory = /srv/goodfellow/repos/*
   '';
 
-  # Same port as before, so nothing that dials 4610 (stoop, door, Slork's
-  # wrappers, the Pi relay's tunnel) needs a new URL.
   port = 4610;
 
-  # Not micgao's ~/.letta: that is a different backend's state.
   dataHome = "/persist/letta-household";
 in
 {
@@ -66,9 +57,6 @@ in
   };
 
   config = {
-    # Owner micgao, group goodfellow: house readers. The door client only
-    # refuses WORLD-readable credentials (common.mjs readToken, mode & 0o007),
-    # but it gets its own 0600 file below anyway.
     sops.secrets."letta-household/token" = {
       sopsFile = ../../secrets/letta-household.yaml;
       owner = "micgao";
@@ -76,9 +64,6 @@ in
       mode = "0440";
     };
 
-    # The same key, second file: sops-nix's documented way to hand one secret to two
-    # principals with different rights. The door runs as micgao now; its client still
-    # refuses a world-readable credential (common.mjs readToken: mode & 0o007).
     sops.secrets."letta-household/token-door" = {
       key = "letta-household/token";
       sopsFile = ../../secrets/letta-household.yaml;
@@ -87,8 +72,6 @@ in
       mode = "0600";
     };
 
-    # /persist is not wiped, so no persist entry. 0700: the agents' memory was
-    # puck-only before and stays one-principal now.
     systemd.tmpfiles.rules = [ "d ${dataHome} 0700 micgao users -" ];
 
     systemd.services.letta-server-household = {
@@ -108,11 +91,9 @@ in
         pkgs.git
         pkgs.openssh
       ];
-      # Refuses to start on an empty dir: the state must be copied in by hand first.
       unitConfig.ConditionPathExists = "${dataHome}/.letta/settings.json";
       environment = {
         HOME = dataHome;
-        # safe.directory list for turns that touch other people's repos.
         GIT_CONFIG_GLOBAL = toString gitConfig;
       };
       serviceConfig = {

@@ -1,10 +1,3 @@
-# stoop-chat profiles for micgao, generated — not maintained by hand.
-#
-# stoop-chat reads ~/.config/stoop/<name>.env for the profile selected
-# at launch (--profile, STOOP_PROFILE, or DEFAULT_PROFILE in
-# ~/.config/stoop/config). One file per resident, each derived from the
-# same bindings the server side reads, so a home or token move
-# propagates. Both stoop-chat and stoop-gpui read these profiles.
 {
   config,
   pkgs,
@@ -12,8 +5,6 @@
   ...
 }:
 let
-  # From letta-household.nix. No /ws suffix: that is the door's PUCK_URL,
-  # a different consumer of the same server.
   appServer = config.household.appServer;
   micgaoHome = config.users.users.micgao.home;
 
@@ -21,8 +12,6 @@ let
     DEFAULT_PROFILE=puck
   '';
 
-  # Puck's state and registry are pinned at their per-profile paths, so
-  # his resume target and created-thread list stay put across rebuilds.
   puckEnv = pkgs.writeText "stoop-puck-env" ''
     PUCK_APP_URL=${appServer.url}
     PUCK_TOKEN_FILE=${appServer.tokenFile}
@@ -32,7 +21,6 @@ let
     STOOP_CHAT_REGISTRY=${micgaoHome}/.config/stoop-chat/puck/registry.json
   '';
 
-  # Slork has no conversation pin: her profile opens her thread catalog.
   slorkEnv = pkgs.writeText "stoop-slork-env" ''
     PUCK_APP_URL=${appServer.url}
     PUCK_TOKEN_FILE=${config.sops.secrets."slork-door/token".path}

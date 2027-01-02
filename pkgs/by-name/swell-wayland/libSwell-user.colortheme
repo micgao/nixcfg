@@ -1,11 +1,3 @@
-# libSwell-user.colortheme — REAPER's native menus, dialogs and controls on Linux.
-#
-# SWELL draws these widgets itself, so no GTK theme reaches them; this file is
-# the only lever. Place at ~/.config/REAPER/libSwell-user.colortheme (the REAPER
-# resource path). Read ONCE at startup — restart REAPER after editing.
-#
-# Palette: cool neutral dark, one accent. Change the four accent lines marked
-# ACCENT to restyle everything in one step.
 
 default_font_face Noto Sans
 default_font_size 13
@@ -17,7 +9,6 @@ scrollbar_width 10
 scrollbar_min_thumb_height 10
 combo_height 20
 
-# --- surfaces -----------------------------------------------------------
 _3dface #232428
 _3dshadow #141416
 _3dhilight #2e3138
@@ -37,22 +28,22 @@ combo_text #e4e4e7
 combo_text_disabled #6b6d75
 
 checkbox_bg #1b1b1e
-checkbox_fg #6c8cff                 # ACCENT (tick)
+checkbox_fg #6c8cff
 checkbox_inter #1b1b1e
 checkbox_text #e4e4e7
 checkbox_text_disabled #6b6d75
 
 edit_bg #1b1b1e
 edit_bg_disabled #232428
-edit_bg_sel #6c8cff                # ACCENT (selection)
+edit_bg_sel #6c8cff
 edit_cursor #e4e4e7
 edit_hilight #2e3138
 edit_shadow #141416
 edit_text #e4e4e7
 edit_text_disabled #6b6d75
-edit_text_sel #0f1115              # dark text on the accent
+edit_text_sel #0f1115
 
-focus_hilight #6c8cff              # ACCENT (focus ring)
+focus_hilight #6c8cff
 focusrect #1b1b1e
 
 group_hilight #2e3138
@@ -66,7 +57,7 @@ label_text #e4e4e7
 label_text_disabled #6b6d75
 
 listview_bg #1b1b1e
-listview_bg_sel #6c8cff            # ACCENT
+listview_bg_sel #6c8cff
 listview_hdr_arrow #e4e4e7
 listview_hdr_bg #232428
 listview_hdr_hilight #2e3138
@@ -75,9 +66,8 @@ listview_hdr_text #e4e4e7
 listview_text #e4e4e7
 listview_text_sel #0f1115
 
-# --- menus and menubar (the complaint this file exists for) --------------
 menu_bg #1b1b1e
-menu_bg_sel #6c8cff                # ACCENT
+menu_bg_sel #6c8cff
 menu_hilight #2e3138
 menu_scroll #232428
 menu_scroll_arrow #e4e4e7
@@ -94,7 +84,7 @@ menubar_text #e4e4e7
 menubar_text_disabled #6b6d75
 menubar_text_sel #e4e4e7
 
-progress #6c8cff                   # ACCENT
+progress #6c8cff
 
 scrollbar #2e3138
 scrollbar_bg #1b1b1e
@@ -110,6 +100,6 @@ trackbar_track #232428
 
 treeview_arrow #e4e4e7
 treeview_bg #1b1b1e
-treeview_bg_sel #6c8cff            # ACCENT
+treeview_bg_sel #6c8cff
 treeview_text #e4e4e7
 treeview_text_sel #0f1115

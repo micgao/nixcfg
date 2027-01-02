@@ -16,8 +16,6 @@
 
 let
   version = "0.1.23";
-  # Asset names carry the commit a release was built from:
-  # nodecode-<rev>-<platform>.tar.gz. update.nu rewrites it with the version.
   rev = "4512b74b2";
 in
 stdenv.mkDerivation {
@@ -35,7 +33,6 @@ stdenv.mkDerivation {
     python3
   ];
 
-  # Catch a trailer repair (below) that broke startup.
   nativeInstallCheckInputs = [ versionCheckHook ];
   doInstallCheck = true;
 
@@ -117,7 +114,7 @@ stdenv.mkDerivation {
     homepage = "https://nodecode.ai";
     license = lib.licenses.mit;
     sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
-    platforms = [ "x86_64-linux" ]; # upstream ships no aarch64-linux build
+    platforms = [ "x86_64-linux" ];
     mainProgram = "nodecode";
   };
 }

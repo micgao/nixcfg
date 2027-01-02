@@ -70,7 +70,6 @@ in
         packages = with pkgs; [
           inputs.wezterm.packages.${system}.default
           inputs.fsel.packages.${system}.default
-          inputs.llm-agents.packages.${system}.claude-desktop
           inputs.llm-agents.packages.${system}.claude-code
           inputs.llm-agents.packages.${system}.pi
           inputs.llm-agents.packages.${system}.aven
@@ -84,6 +83,9 @@ in
           inputs.llm-agents.packages.${system}.herdr-core
           inputs.llm-agents.packages.${system}.omp
           inputs.llm-agents.packages.${system}.dsh
+          inputs.llm-agents.packages.${system}.xibe
+          inputs.llm-agents.packages.${system}.pi-bolt
+          inputs.llm-agents.packages.${system}.magpie
           antigravity-acp
           letta-patched
           letta-acp
@@ -91,7 +93,6 @@ in
           nodecode
           freehand
           unsloth-nix
-          magpie
           reaper-wayland
           yabridge
           yabridgectl
@@ -108,12 +109,12 @@ in
           kitty
           ghostty
           zed-editor
-	  copilot-language-server
-	  marksman
-	  markdown-oxide
-	  nixd
+          copilot-language-server
+          marksman
+          markdown-oxide
+          nixd
+	  nil
           discord
-          protonplus
           wiremix
           obsidian
           feather

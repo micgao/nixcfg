@@ -9,9 +9,6 @@ stdenvNoCC.mkDerivation {
   pname = "vps-pulse";
   version = "1.0";
 
-  # The tool itself is one zero-dependency Node script, kept as a real
-  # file beside this package (see its header for provenance). Nix only
-  # puts it in the store and pins its interpreter.
   src = ./vps-pulse.js;
   dontUnpack = true;
 

@@ -1,8 +1,3 @@
-//
-// Logs the reflection error that classifyReflectionConfigurationError() discards.
-// Diagnostic, not a cure. debugLog is hoisted at top level (letta.js:4214), so it is
-// in scope here. Lines are an array because a template literal in this position needs
-// escaped backticks and ${}, which is how the first draft of this file broke.
 import { readFileSync, writeFileSync } from "node:fs";
 
 const [bundlePath] = process.argv.slice(2);

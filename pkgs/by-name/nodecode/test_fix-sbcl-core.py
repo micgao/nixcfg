@@ -18,8 +18,8 @@ import unittest
 
 FIXER = os.environ.get("SBCL_CORE_FIXER", "fix-sbcl-core.py")
 TRAILER = struct.Struct("<QQ")
-MAGIC = 0x5342434C  # SBCL's CORE_MAGIC, "LBCS" on disk
-IMAGE = struct.pack("<QQQ", MAGIC, 3, 4)  # 24 bytes, starts with the magic
+MAGIC = 0x5342434C
+IMAGE = struct.pack("<QQQ", MAGIC, 3, 4)
 
 
 def make_exe(path, runtime=b"runtime", pad=4096, magic=MAGIC):
@@ -116,12 +116,11 @@ class Trailer(unittest.TestCase):
         self.assertIn("trailer", result.stderr)
 
     def test_refuses_when_the_image_is_gone(self):
-        # something rewrote the file and dropped the image entirely
         self.grown_copy()
         with open(self.patched, "rb") as f:
             data = f.read()
         with open(self.patched, "wb") as f:
-            f.write(data[:-40] + data[-16:])  # image out, stale offset kept
+            f.write(data[:-40] + data[-16:])
 
         result = run_fixer(self.pristine, self.patched)
         self.assertNotEqual(result.returncode, 0)

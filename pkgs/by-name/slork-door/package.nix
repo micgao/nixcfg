@@ -1,4 +1,3 @@
-# See docs/glue-law.md
 {
   lib,
   writers,
@@ -6,10 +5,6 @@
   nodejs,
 }:
 let
-  # --set-default, not --set: baked defaults the caller's environment
-  # can still override — which is what the tests use to point the door
-  # at a fake token and body. SLORK_DOOR_NAME below stays --set: it is
-  # the binary's identity, not configuration.
   config = [
     "--set-default"
     "SLORK_DOOR_AGENT"
@@ -22,10 +17,6 @@ let
     ":"
     (lib.makeBinPath [ nodejs ])
   ];
-  # The name is baked in per binary: dispatch on argv[0] does not
-  # survive makeWrapper — each binary execs its own hidden
-  # .<name>-wrapped script, so argv[0] is that script's path, never
-  # the command name. Before this, every name ran the slork-talk body.
   mk =
     name:
     writers.writePython3Bin name {

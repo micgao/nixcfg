@@ -37,8 +37,6 @@ class Door(unittest.TestCase):
         fake_exe(os.path.join(self.door_dir, "slork-talk.mjs"), "")
         bin_dir = os.path.join(tmp, "bin")
         os.makedirs(bin_dir)
-        # The fake node runs under this test's own interpreter: a
-        # /usr/bin/env python3 shebang is not on PATH in the test env.
         node = os.path.join(bin_dir, "node")
         fake_exe(node, ECHO_ENV)
         with open(node) as f:

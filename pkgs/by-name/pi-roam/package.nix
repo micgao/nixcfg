@@ -20,8 +20,6 @@ let
   nodeFile = "node-v26.15.1-esbuild-0.28.2-linux-x64-atomic-5d56a4356945d72d0279f4c3";
   nodeHash = "sha256-XVakNWlF1y0CefTDY5EDo5PdfRl1C92wAzI54ppUyL8=";
 
-  # The command-line install ships a pi-env daemon for every system,
-  # because a Pi Roam server deploys them to the SSH hosts it uses.
   piEnvHashes = {
     android-arm64 = "sha256-HrPrO2cL89fPDwxhM3wKG+EExUnX41/h1LerIPVjBss=";
     android-x64 = "sha256-djDdfHC9Y7HuJQ5Yay+vylcvi/eFNXxeCgNlzQGqx2c=";
@@ -59,8 +57,6 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
   src = piRoamSrc;
 
-  # The release pieces are already built and bundled by upstream; this only
-  # unpacks them into the command-line install's layout.
   dontUnpack = true;
   dontConfigure = true;
   dontBuild = true;

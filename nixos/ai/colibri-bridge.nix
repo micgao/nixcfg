@@ -2,9 +2,6 @@
 {
   imports = [ inputs.colibri-bridge.nixosModules.default ];
 
-  # The residents' PDS sessions, delivered by sops-nix into the bridge's
-  # home as read-only seeds. The daemon persists refreshes to writable
-  # .live.json siblings; see the bridge repo's README.
   sops.secrets."colibri-bridge/tokens-slork" = {
     key = "tokens-slork";
     sopsFile = ../../secrets/colibri-bridge.yaml;

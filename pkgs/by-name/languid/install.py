@@ -14,8 +14,6 @@ def install(out, launcher):
     shutil.copytree(Path.cwd(), app, symlinks=True)
     (app / 'nix-node').symlink_to(os.environ['LANGUID_NODE'])
 
-    # pnpm's workspace shim points into its virtual store; keep it aimed at the
-    # package's entry so the copied tree works from the Nix store.
     pi_workspace = app / 'packages' / 'pi-languid' / 'node_modules'
     pi_package = pi_workspace / '@earendil-works' / 'pi-coding-agent'
     pi_manifest = json.loads((pi_package / 'package.json').read_text())

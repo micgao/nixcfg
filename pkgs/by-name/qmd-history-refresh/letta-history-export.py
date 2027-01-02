@@ -31,8 +31,8 @@ from pathlib import Path
 
 try:
     from zoneinfo import ZoneInfo
-except ImportError:  # pragma: no cover
-    ZoneInfo = None  # type: ignore
+except ImportError:
+    ZoneInfo = None
 
 REMINDER_RE = re.compile(r"<system-reminder>.*?</system-reminder>", re.S)
 SCHEDULED_RE = re.compile(r'Scheduled task "([^"]+)" is firing')
@@ -106,7 +106,6 @@ def clean_user_text(text: str) -> tuple[str, str | None]:
         return f"Background task {status or 'update'}: {summary[:200]}", "task"
     if text.startswith("<system-alert>"):
         return f"System alert: {_tag_value(text, 'system-alert')[:200]}", "alert"
-    # Any other message that is a single harness XML envelope.
     envelope = re.fullmatch(r"<([a-z][a-z0-9_-]*)\b[^>]*>.*</\1>", text, re.S)
     if envelope:
         return f"Harness message ({envelope.group(1)}).", "harness"
@@ -136,7 +135,7 @@ def describe_tool_call(call: dict) -> str:
                 detail = value.strip().replace("\n", " ")
                 break
     if re.search(r"\bqmd\s+(query|search|vsearch|get|multi-get)\b|\bmessages\s+search\b", detail):
-        detail = "(searched conversation history)"  # avoid indexing old queries as content
+        detail = "(searched conversation history)"
     if len(detail) > MAX_TOOL_LINE:
         detail = detail[: MAX_TOOL_LINE - 1] + "…"
     return f"`{name}`" + (f" — {detail}" if detail else "")
@@ -191,7 +190,6 @@ class Renderer:
             if not text:
                 return None
             return "summary", f"#### {stamp} · Context compaction summary\n\n{text}"
-        # system_message, tool returns, approval responses: not useful for recall.
         return None
 
 
@@ -203,9 +201,6 @@ def run_letta(letta_bin: str, backend: str | None, args: list[str],
     cmd += args
     env = dict(os.environ, DISABLE_AUTOUPDATER="1")
     if home:
-        # The CLI finds its local-backend state under $HOME/.letta; the
-        # household state lives at /persist/letta-household, which is not
-        # the service user's home.
         env["HOME"] = str(home)
     proc = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=600)
     if proc.returncode != 0:
@@ -251,13 +246,8 @@ def local_conversations(storage_dir: Path, agent_id: str) -> list[str]:
             data = json.loads(record.read_text())
         except (OSError, ValueError):
             continue
-        # A conversation directory with conversation.json but no messages.jsonl is a
-        # stub (created by a spawn that never spoke). Walking it costs a full 600 s
-        # CLI timeout and, once one stub is in the list, the whole source raises and
-        # nothing after it is exported — so the index silently stops growing.
         if data.get("agent_id") == agent_id and data.get("id") and (entry / "messages.jsonl").is_file():
             found.append(data["id"])
-    # The default conversation's key is "default:<agent>", id "default".
     return found
 
 
@@ -293,7 +283,7 @@ def export_messages(messages, *, source_cfg, renderer, out_dir: Path, conversati
             if role in counts:
                 counts[role] += 1
         if counts["user"] == 0 and counts["agent"] == 0:
-            continue  # only tool noise / events that day
+            continue
         times = [w for _, w in items if w]
         title = f"{renderer.agent_name} — {day} ({conversation})"
         front = [
@@ -373,7 +363,7 @@ def main() -> int:
             total_written += w
             all_paths += paths
             print(f"[{source_cfg['label']}] {len(paths)} day files, {w} changed", file=sys.stderr)
-        except Exception as exc:  # keep other sources going
+        except Exception as exc:
             failures += 1
             print(f"[{source_cfg.get('label', '?')}] FAILED: {exc}", file=sys.stderr)
 

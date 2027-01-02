@@ -15,7 +15,6 @@ in
     };
   };
 
-  # Reachable on Wi-Fi interfaces only.
   networking.firewall.interfaces."wl+" = {
     allowedTCPPorts = [ port ];
     allowedUDPPorts = [ 1900 ];

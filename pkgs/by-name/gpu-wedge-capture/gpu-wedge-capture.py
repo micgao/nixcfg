@@ -26,7 +26,6 @@ def run(argv):
 
 
 def journal(argv):
-    # `|| true` in the shell: an unreadable journal is an empty one.
     result = run(["journalctl", *argv])
     return result.returncode, result.stdout.rstrip("\n")
 
@@ -41,7 +40,6 @@ def main() -> int:
     os.umask(0o002)
     os.makedirs(capture_dir, exist_ok=True)
 
-    # First timestamp of the previous boot, ISO form — the capture's name.
     code, short = journal(["-b", "-1", "--no-pager", "-o", "short-iso"])
     if code != 0:
         return code
@@ -53,7 +51,6 @@ def main() -> int:
     if os.path.lexists(out):
         return 0
 
-    # The kernel log and the last 300 lines of the whole previous boot.
     _, klog = journal(["-b", "-1", "-k", "--no-pager"])
     _, full = journal(["-b", "-1", "--no-pager"])
     tail_all = "\n".join(full.split("\n")[-300:]) if full else ""

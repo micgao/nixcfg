@@ -14,8 +14,6 @@ stdenv.mkDerivation (finalAttrs: {
   pname = "audirvana-studio";
   version = "3.5.0";
 
-  # Versioned file from Audirvana's apt repo. The download page's link always
-  # points at the latest release, so it can't be pinned. Run ./update.nu to bump.
   src = fetchurl {
     url = "https://audirvana.com/delivery/linux/apt-repo/pool/non-free/audirvana-studio/audirvana-studio_${finalAttrs.version}_amd64.deb";
     hash = "sha256-6jR8y8ROpWeBLAz+1ivjjr97G7ZrCK8aVUl7Jb/Qb3g=";
@@ -26,14 +24,12 @@ stdenv.mkDerivation (finalAttrs: {
     autoPatchelfHook
   ];
 
-  # Matches the .deb's Depends. Everything else (icu, taglib, libsmb2, ...)
-  # is bundled next to the binary and found by autoPatchelf from $out.
   buildInputs = [
     alsa-lib
     avahi
     curl
-    systemdLibs # libudev
-    (lib.getLib stdenv.cc.cc) # libstdc++, libgcc_s
+    systemdLibs
+    (lib.getLib stdenv.cc.cc)
   ];
 
   dontConfigure = true;

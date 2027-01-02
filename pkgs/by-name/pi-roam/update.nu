@@ -1,5 +1,4 @@
 #!/usr/bin/env nu
-# Bump package.nix to the newest Pi Roam stable build on dl.earendil.com.
 
 const manifest_url = "https://dl.earendil.com/pi-roam/stable/manifest.json"
 

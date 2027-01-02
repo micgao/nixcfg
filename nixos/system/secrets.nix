@@ -1,4 +1,3 @@
-# See docs/secrets.md
 {
   sops = {
     defaultSopsFile = ../../secrets/secrets.yaml;

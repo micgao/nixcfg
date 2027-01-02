@@ -1,5 +1,4 @@
 #!/usr/bin/env nu
-# Bump package.nix to the newest audirvana-studio in Audirvana's apt repo.
 
 const index = "https://audirvana.com/delivery/linux/apt-repo/dists/stable/non-free/binary-amd64/Packages"
 

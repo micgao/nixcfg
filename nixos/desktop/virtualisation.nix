@@ -1,7 +1,7 @@
 { pkgs, ... }:
 {
   virtualisation = {
-    podman.enable = true;
+    docker.enable = true;
     libvirtd = {
       enable = true;
       onBoot = "ignore";
@@ -12,7 +12,6 @@
       };
     };
   };
-
   programs = {
     virt-manager.enable = true;
   };
